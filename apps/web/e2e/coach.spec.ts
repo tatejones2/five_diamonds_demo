@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { expectNoA11yViolations, expectNoHorizontalScroll, login } from './helpers';
 
-test('coach signs up, verifies, builds a roster with import preview, and registers @phone', async ({ page, request }) => {
+// Runs with email verification off (the dev default, ADR-020): sign-up signs the coach straight in.
+test('coach signs up, builds a roster with import preview, and registers @phone', async ({ page }) => {
   const email = `e2e.coach.${Date.now()}@test.invalid`;
   await page.goto('/auth/sign-up');
   await page.getByLabel('Full name').fill('E2E Coach');
@@ -12,14 +13,8 @@ test('coach signs up, verifies, builds a roster with import preview, and registe
   await page.getByLabel('Password').fill('a-long-test-password');
   await page.getByLabel(/18 or older/).check();
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Add a team' })).toBeVisible();
 
-  const box = await (await request.get(`/api/dev/mailbox?to=${encodeURIComponent(email)}`)).json();
-  const link = /https?:\/\/\S+/.exec(box.find((m: any) => m.template === 'verify_email').text)![0];
-  await page.goto(link);
-  await expect(page.getByRole('heading', { name: 'Email verified' })).toBeVisible();
-
-  await page.getByRole('link', { name: 'Add a team' }).click();
   await page.getByLabel('Team name').fill('E2E Hurricanes');
   await page.getByLabel('Age group').fill('10U');
   await page.getByRole('button', { name: /Create team/ }).click();

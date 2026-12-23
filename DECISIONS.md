@@ -71,6 +71,19 @@ Auth endpoints use better-auth's DB-backed limiter (works across instances). The
 the contact-form limiter are in-memory per instance. Add a shared store (Redis) if exact global limits are
 needed with several API instances.
 
+### ADR-020 Email verification off for the pre-launch demo — Owner decision (2026-10-17), temporary
+The owner turned off email verification so people trying the demo can sign up without a mail step.
+It's a setting, not a removal: `EMAIL_VERIFICATION_REQUIRED` (default `false`). When `true`, everything
+works as originally built: verification email on sign-up, no sign-in until verified (`EMAIL_NOT_VERIFIED`),
+manager endpoints require a verified email, and staff roles can only go to verified accounts.
+When `false`, sign-up signs the user straight in and those three checks are skipped. The emails,
+`/auth/verify-email` page, resend button and `user.email_verified` column are all left in place.
+- **To turn it back on:** set `EMAIL_VERIFICATION_REQUIRED=true` in `.env` and restart. Nothing else to change.
+- **Production refuses to start with it off**, because without it anyone could sign up with someone
+  else's address (and be granted a staff role under it).
+- API integration tests run with it **on** (`apps/api/vitest.config.ts`) so the full flow stays tested;
+  the E2E coach sign-up runs with it **off**.
+
 ### ADR-006 Same-origin API + cookie sessions + CSRF guard — Assumption
 Web is served with `/api` on the same origin (Vite proxy in dev; reverse proxy in prod).
 Cookies are `HttpOnly`, `SameSite=Lax`, `Secure` in production. All state-changing requests

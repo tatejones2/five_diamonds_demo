@@ -48,11 +48,11 @@ export function getContext(req: FastifyRequest): Promise<RequestContext> {
 
 export type AuthedContext = RequestContext & { user: SessionUser };
 
-/** Any signed-in, email-verified adult account (the implicit "manager" role). */
+/** Any signed-in adult account (the implicit "manager" role), email-verified when EMAIL_VERIFICATION_REQUIRED. */
 export async function requireUser(req: FastifyRequest): Promise<AuthedContext> {
   const ctx = await getContext(req);
   if (!ctx.user) throw new ApiError('UNAUTHENTICATED', 'Please sign in.');
-  if (!ctx.user.emailVerified) throw new ApiError('EMAIL_NOT_VERIFIED', 'Verify your email address to continue.');
+  if (config.EMAIL_VERIFICATION_REQUIRED && !ctx.user.emailVerified) throw new ApiError('EMAIL_NOT_VERIFIED', 'Verify your email address to continue.');
   return ctx as AuthedContext;
 }
 

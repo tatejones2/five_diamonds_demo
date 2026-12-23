@@ -93,9 +93,12 @@ export function Login() {
 }
 
 export function SignUp() {
+  const [params] = useSearchParams();
   const { signUp } = useAuthActions();
   const [f, setF] = useState({ name: '', email: '', password: '', adult: false });
   const m = useMutation({ mutationFn: () => signUp({ name: f.name.trim(), email: f.email.trim(), password: f.password }) });
+  // Signed in straight away when email verification is off; otherwise wait for the emailed link.
+  if (m.isSuccess && m.data?.token) return <Navigate to={params.get('next') ? safeNext(params.get('next')) : '/dashboard/teams/new'} replace />;
   if (m.isSuccess) return <Navigate to={`/auth/verify-email?email=${encodeURIComponent(f.email.trim())}`} replace />;
   const tooShort = f.password.length > 0 && f.password.length < 10;
   return (

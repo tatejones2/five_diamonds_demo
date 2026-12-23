@@ -35,7 +35,7 @@ behavior and permissions.
 
 ## Permission legend
 
-`public` = anyone · `user` = verified adult account (manager) · `owner` = user who owns the team/registration ·
+`public` = anyone · `user` = signed-in adult account (manager; must be email-verified when `EMAIL_VERIFICATION_REQUIRED=true`) · `owner` = user who owns the team/registration ·
 `director(T)` = super admin, org-wide director, or director assigned to tournament T ·
 `org-director` = super admin or org-wide director · `scorer(G)` = director(T) or scorekeeper for T **assigned to game G** ·
 `editor` = super admin or content editor · `admin` = super admin. All checks are in `apps/api/src/lib/policy.ts`.

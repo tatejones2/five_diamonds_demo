@@ -23,7 +23,8 @@ candidate, but nothing here depends on it.
 ## Environment (production)
 
 Copy `.env.example` into the host's secret manager. The API **refuses to start** in production if:
-`PAYMENT_PROVIDER=simulated`, `MAIL_DRIVER=dev-mailbox`, `APP_ORIGIN` isn't `https://`, or `STORAGE_DRIVER=local`.
+`PAYMENT_PROVIDER=simulated`, `MAIL_DRIVER=dev-mailbox`, `APP_ORIGIN` isn't `https://`, `STORAGE_DRIVER=local`,
+or `EMAIL_VERIFICATION_REQUIRED` isn't `true` (it's off in development, see ADR-020).
 Also set `STAFF_MFA_REQUIRED=true` and a 32+ character random `AUTH_SECRET` (`openssl rand -base64 32`).
 Dev-only routes (`/api/dev/*`) are not registered in production.
 

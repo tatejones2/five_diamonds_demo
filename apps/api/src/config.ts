@@ -21,6 +21,8 @@ const schema = z
     STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
     STORAGE_LOCAL_DIR: z.string().default('.uploads'),
     STAFF_MFA_REQUIRED: bool,
+    // Off for the pre-launch demo (ADR-020). The verification flow is intact; set true to restore it.
+    EMAIL_VERIFICATION_REQUIRED: bool,
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   })
   .superRefine((env, ctx) => {
@@ -34,6 +36,9 @@ const schema = z
     }
     if (!env.APP_ORIGIN.startsWith('https://')) {
       ctx.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'Production APP_ORIGIN must be https.' });
+    }
+    if (!env.EMAIL_VERIFICATION_REQUIRED) {
+      ctx.addIssue({ code: 'custom', path: ['EMAIL_VERIFICATION_REQUIRED'], message: 'Email verification must be on in production.' });
     }
     if (env.STORAGE_DRIVER === 'local') {
       ctx.addIssue({ code: 'custom', path: ['STORAGE_DRIVER'], message: 'Use S3-compatible storage in production.' });

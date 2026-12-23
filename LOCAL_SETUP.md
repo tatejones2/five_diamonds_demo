@@ -53,8 +53,9 @@ Click **Coach sign in** (top right). Every DEMO account uses the password **`dem
 You can also just browse as a parent, with no sign-in: try **Game Day** and the **DEMO Fall Classic** schedule,
 brackets and standings. To see the phone layout, make your browser window narrow.
 
-**Creating your own account:** no real email is sent. To get the verification link, open
-`http://localhost:5173/api/dev/mailbox?to=YOUR-EMAIL` in your browser and copy the link from the message.
+**Creating your own account:** click **Create an account** and fill in the form. You're signed in right
+away; there's no email to confirm. (Password-reset emails aren't really sent either: open
+`http://localhost:5173/api/dev/mailbox?to=YOUR-EMAIL` in your browser and copy the link from the message.)
 
 ## 5. Start over with fresh DEMO data
 

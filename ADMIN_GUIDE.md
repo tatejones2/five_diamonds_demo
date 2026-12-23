@@ -7,7 +7,7 @@ with your name.
 ## Before you start
 
 - **Turn on two-factor authentication:** Account → Two-factor authentication. Required for staff at launch.
-- **Roles:** a *super admin* grants roles under **Staff & roles**. People must create and verify an account first.
+- **Roles:** a *super admin* grants roles under **Staff & roles**. People must create an account first (and verify it, when email verification is on).
   - *Tournament director:* everything for their assigned tournaments (or all tournaments if org-wide).
   - *Scorekeeper:* can enter scores only for games they're assigned to. Can't move games or change final results.
   - *Content editor:* pages, news, partners, staff directory, FAQs, inquiries.

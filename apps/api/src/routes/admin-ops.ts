@@ -15,6 +15,7 @@ import {
 import { and, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { config } from '../config';
 import { db } from '../db/client';
 import { announcements, auditEvents, brackets, fields, gameAssignments, games, roleAssignments, teams, tournaments, user, venues } from '../db/schema';
 import { audit } from '../lib/audit';
@@ -249,8 +250,8 @@ export const adminOpsRoutes: FastifyPluginAsync = async (app) => {
     assert(canManageStaff(ctx));
     const body = parse(roleAssignmentInput, req.body);
     const [u] = await db.select().from(user).where(eq(user.email, body.email.toLowerCase()));
-    if (!u) throw new ApiError('VALIDATION_FAILED', 'No verified account uses that email. Ask the person to create an account first.', { fields: { email: 'No account' } });
-    if (!u.emailVerified) throw new ApiError('VALIDATION_FAILED', 'That account has not verified its email yet.', { fields: { email: 'Not verified' } });
+    if (!u) throw new ApiError('VALIDATION_FAILED', 'No account uses that email. Ask the person to create an account first.', { fields: { email: 'No account' } });
+    if (config.EMAIL_VERIFICATION_REQUIRED && !u.emailVerified) throw new ApiError('VALIDATION_FAILED', 'That account has not verified its email yet.', { fields: { email: 'Not verified' } });
     try {
       const [r] = await db.insert(roleAssignments).values({ userId: u.id, role: body.role, tournamentId: body.tournamentId, grantedBy: ctx.user.id }).returning();
       await audit(db, ctx, { action: 'role.grant', entityType: 'user', entityId: u.id, tournamentId: body.tournamentId, summary: body.role });
