@@ -102,7 +102,7 @@ builds · Docker images smoke-tested together (proxy, SPA fallback, 301s, securi
 |---|---|---|
 | 1 Foundation + first flow | ✅ | Monorepo, migrations, DEMO seed, auth (verify/reset/2FA), roles/policies, tournaments/divisions/venues, registration w/ capacity locking + waitlist, admin registrations, native schedule → public |
 | 2 Rosters | ✅ | Manual, bulk paste, CSV/XLSX preview with row errors, atomic save, lock + immutable snapshots, staff revisions, safe CSV export, template |
-| 3 Brackets/scores/standings | ✅ | Single elimination 2–64 with byes, graph integrity, advancement on final only, `DOWNSTREAM_CONFLICT` resolution, configurable tie-breakers (unofficial until signed off), desktop tree + mobile list |
+| 3 Brackets/scores/standings | ✅ | Single (2–64) and double (3–64) elimination with byes, pool/bracket/schedule generator, graph integrity, advancement on final only, `DOWNSTREAM_CONFLICT` resolution, configurable tie-breakers (unofficial until signed off), desktop tree + mobile list |
 | 4 Game day & notices | ✅ | Scoped notices, severity, expiry, all-clear, affected games, history, author; `/game-day`; 30 s polling; email outbox w/ retry + DLQ, opt-in |
 | 5 Content & SEO | 🟡 | Pages (draft/preview/publish/revisions, legal approval gate), news, partners, staff directory, FAQs, contact (honeypot + rate limit), sitemap, robots, canonical, 301 map. **Media uploads not built** (table only; `/media` is a CMS text page) |
 | 6 Hardening | 🟡 | Automated a11y, IDOR, concurrency and permission tests done. **Not done:** load test run (script ready), manual keyboard + screen-reader review, backup/restore drill, monitoring, real SMTP deliverability, legal review |
@@ -115,7 +115,7 @@ builds · Docker images smoke-tested together (proxy, SPA fallback, 301s, securi
 - **Suggested pool-play generator** (stretch) and schedule CSV import/export: not built.
 - **Additional coaches / team ownership transfer:** schema only (`team_memberships`), no workflow.
 - **Waitlist promotion** is manual (director confirms, with capacity override if full). No automatic offers.
-- **Bracket formats** other than single elimination are not supported and are labeled as such.
+- **Bracket formats** other than single elimination (with or without consolation games) and double elimination are not supported.
 - **Payments:** simulated provider only. Real provider integration is deferred by decision C11.
 - **Staff MFA** is enforceable (`STAFF_MFA_REQUIRED=true`) but off in dev. Must be on for launch.
 - **API rate limits** (non-auth) are per-instance in memory (ADR-019).
@@ -134,5 +134,5 @@ builds · Docker images smoke-tested together (proxy, SPA fallback, 301s, securi
 ## 5. Launch blockers (owner input required)
 
 See `DECISIONS.md §Pending owner decisions`. Highest risk to real-event operation:
-bracket formats beyond single elimination, tie-breaker hierarchy, age eligibility,
+bracket formats beyond single and double elimination, tie-breaker hierarchy, age eligibility,
 registration review/waitlist/payment policy, official brand assets, venue data, legal copy.

@@ -111,7 +111,7 @@ async function eligibleTeams(tx: DbOrTx, tournamentId: string, statuses: Registr
   return map;
 }
 
-async function tournamentFieldIds(tx: DbOrTx, tournamentId: string) {
+export async function tournamentFieldIds(tx: DbOrTx, tournamentId: string) {
   const rows = await tx
     .select({ id: fields.id })
     .from(fields)

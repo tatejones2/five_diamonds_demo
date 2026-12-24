@@ -1,7 +1,7 @@
 import type { PublicAnnouncement, PublicBracket, PublicGame, PublicSchedule, PublicStandingsDivision, PublicTeamRef, PublicTournamentDetail } from '@fd/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, MapPin, RefreshCw } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useOutletContext, useParams, useSearchParams } from 'react-router';
 import { AlertBanner } from '../../components/alerts';
 import { BracketView } from '../../components/Bracket';
@@ -12,7 +12,10 @@ import { TournamentBadges } from '../../components/status';
 import { Badge, Button, cx, DemoTag, EmptyState, ErrorState, LinkButton, SectionTitle, SelectField, Skeleton, SkeletonList } from '../../components/ui';
 import { api } from '../../lib/api';
 import { easternDateKey, formatDateRange, formatEasternLongDay, formatEasternStamp, relativeTime } from '../../lib/format';
+import { useMe } from '../../lib/auth';
 import { useSeo } from '../../lib/seo';
+
+const GenerateOnPublicPage = lazy(() => import('../admin/GenerateBrackets'));
 
 const POLL = 30_000;
 
@@ -351,6 +354,21 @@ export function TournamentSchedule({ scoresOnly }: { scoresOnly?: boolean }) {
 export const TournamentScores = () => <TournamentSchedule scoresOnly />;
 
 export function TournamentBrackets() {
+  const t = useT();
+  const me = useMe();
+  return (
+    <>
+      {me.data?.roles.some((r) => r.role === 'super_admin') && (
+        <Suspense fallback={null}>
+          <GenerateOnPublicPage key={t.id} tournamentId={t.id} />
+        </Suspense>
+      )}
+      <BracketList />
+    </>
+  );
+}
+
+function BracketList() {
   const t = useT();
   const q = useQuery({ queryKey: ['brackets', t.slug], queryFn: () => api<PublicBracket[]>(`/tournaments/${t.slug}/brackets`), refetchInterval: POLL });
   if (q.isPending) return <SkeletonList rows={2} />;

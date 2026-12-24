@@ -146,7 +146,7 @@ export async function seed() {
     created.push(g.id);
   }
   // Bracket: top 4 → semis + final tomorrow (seeds set manually; standings are unofficial).
-  const b = await createBracket(adminCtx, tA.id, { divisionId: div10.id, name: '10U Championship Bracket', size: 4, entrants: 4 });
+  const b = await createBracket(adminCtx, tA.id, { divisionId: div10.id, name: '10U Championship Bracket', format: 'single_elimination', size: 4, entrants: 4 });
   const bv = async () => (await db.select().from(brackets).where(eq(brackets.id, b.id)))[0]!;
   await setSeeds(adminCtx, b.id, { version: (await bv()).version, seeds: [{ seed: 1, teamId: T('DEMO Thunder') }, { seed: 2, teamId: T('DEMO Storm') }, { seed: 3, teamId: T('DEMO Lightning') }, { seed: 4, teamId: T('DEMO Cyclones') }], reason: null });
   const ms = await db.select().from(bracketMatchups).where(eq(bracketMatchups.bracketId, b.id));

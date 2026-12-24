@@ -129,8 +129,21 @@ rejected at startup when `NODE_ENV=production`. Browser return URLs never mark a
 
 ### ADR-014 Tie-breakers and formats are not assumed — Confirmed by spec §10
 Standings show W/L/T, runs scored/allowed and differential, labeled **Unofficial** until a
-director configures and signs off tie-breakers. Seeds are always manually settable. Only
-single-elimination brackets are implemented; other formats are listed as unsupported.
+director configures and signs off tie-breakers. Seeds are always manually settable.
+Single and double elimination are implemented; other formats are listed as unsupported.
+
+### ADR-021 Bracket generator writes drafts — Owner request (2026-12-23)
+Directors can generate pools, brackets and a schedule per division (`services/generate.ts`). The default is
+pool play on every day but the last and single elimination on the last. Times come from a simple first-fit
+planner; games that don't fit are created without a time and reported, never stacked. Output is always a draft,
+drafts are replaced only on request, and divisions with published or started games are skipped. Seeding from
+standings is a suggestion the director saves, because tie-breakers are not confirmed (ADR-014).
+
+### ADR-022 Default format, consolation and seeding — Owner decision (2026-12-23)
+Two pool games per team, then single elimination on the last day. First-game losers play one consolation game;
+teams that lose after a win are done. Seeds: record, then runs allowed, then runs scored (`DEFAULT_TIEBREAKERS`),
+ranked across the division. The generator sets these tie-breakers on divisions that have none; it does not sign
+off standings. The director still reviews and saves the seeds.
 
 ## Content/brand assumptions
 

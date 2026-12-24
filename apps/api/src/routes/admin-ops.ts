@@ -3,6 +3,7 @@ import {
   announcementInput,
   bracketCreate,
   bracketGameLink,
+  bracketGenerate,
   bracketOverride,
   bracketSeeding,
   gameAssignmentInput,
@@ -26,6 +27,7 @@ import { assert, canManageStaff, canManageTournament, isSuperAdmin, managedTourn
 import { parse } from '../lib/validate';
 import { actOnAnnouncement, adminAnnouncements, createAnnouncement, updateAnnouncement } from '../services/announcements';
 import { bracketView, createBracket, deleteBracket, listBrackets, overrideSlot, publishBracket, scheduleMatchup, setSeeds } from '../services/brackets';
+import { generateBrackets } from '../services/generate';
 import { gameHistory, loadGameForStaff, updateGame } from '../services/games';
 import { deleteDraftGame, listAdminGames, previewSchedule, publishSchedule, saveDraftGame, scheduleHistory, serializeAdminGame } from '../services/schedule';
 
@@ -168,6 +170,13 @@ export const adminOpsRoutes: FastifyPluginAsync = async (app) => {
     assert(canManageTournament(ctx, id));
     const b = await createBracket(ctx, id, parse(bracketCreate, req.body));
     return reply.status(201).send(await bracketView(b, serializeAdminGame, { publicTeamNames: true }));
+  });
+
+  app.post('/tournaments/:id/brackets/generate', async (req) => {
+    const ctx = await requireStaff(req);
+    const { id } = parse(tidParam, req.params);
+    assert(canManageTournament(ctx, id));
+    return generateBrackets(ctx, id, parse(bracketGenerate, req.body));
   });
 
   const withBracket = async (req: FastifyRequest) => {

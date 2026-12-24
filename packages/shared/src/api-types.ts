@@ -1,5 +1,6 @@
 // Response DTOs. Public types are deliberately narrow "safe projections" (spec §14):
 // they never contain player names, contact details or payment data.
+import type { BracketFormat, BracketSide } from './bracket';
 import type {
   AnnouncementCategory,
   AnnouncementScope,
@@ -161,7 +162,8 @@ export interface PublicBracket {
   divisionName: string;
   name: string;
   size: number;
-  rounds: { round: number; name: string }[];
+  format: BracketFormat;
+  rounds: { round: number; name: string; side: BracketSide }[];
   matchups: PublicBracketMatchup[];
   publishedAt: string | null;
   updatedAt: string;
@@ -354,4 +356,28 @@ export interface AuditEventDto {
   tournamentId: string | null;
   reason: string | null;
   summary: string | null;
+}
+
+/** What the generator created, or would create on a dry run. */
+export interface GenerateResult {
+  divisions: {
+    divisionId: string;
+    divisionName: string;
+    teams: number;
+    /** Why nothing is generated for this division; null when it is included. */
+    skipped: string | null;
+    pools: number[];
+    poolGames: number;
+    /** Fewest and most pool games any team plays. */
+    poolGamesPerTeam: [number, number] | null;
+    bracketTeams: number;
+    /** Every bracket game, consolation included. */
+    bracketGames: number;
+    consolationGames: number;
+    /** Draft games and brackets that would be deleted. */
+    existing: { games: number; brackets: number };
+    unplaced: number;
+  }[];
+  days: { date: string; games: number; firstStart: string; lastStart: string }[];
+  unplaced: number;
 }

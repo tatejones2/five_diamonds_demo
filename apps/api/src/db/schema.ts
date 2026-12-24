@@ -32,6 +32,7 @@ import {
   REGISTRATION_STATUSES,
   REVIEW_MODES,
   STAFF_ROLES,
+  SUPPORTED_BRACKET_FORMATS,
   TOURNAMENT_STATUSES,
   type Tiebreaker,
 } from '@fd/shared';
@@ -519,7 +520,7 @@ export const brackets = pgTable('brackets', {
     .notNull()
     .references(() => divisions.id, { onDelete: 'restrict' }),
   name: text('name').notNull(),
-  format: text('format', { enum: ['single_elimination'] }).notNull().default('single_elimination'),
+  format: text('format', { enum: SUPPORTED_BRACKET_FORMATS }).notNull().default('single_elimination'),
   size: integer('size').notNull(),
   entrants: integer('entrants').notNull(),
   status: bracketStatus('status').notNull().default('draft'),
@@ -598,10 +599,12 @@ export const bracketAdvancementEdges = pgTable(
       .notNull()
       .references(() => bracketMatchups.id, { onDelete: 'cascade' }),
     toSlot: slotPosition('to_slot').notNull(),
+    /** Which team moves along this edge. Losers only move in double elimination. */
+    outcome: text('outcome', { enum: ['winner', 'loser'] }).notNull().default('winner'),
   },
   (t) => [
-    // Each winner advances to exactly one place, and each slot is fed by at most one matchup.
-    uniqueIndex('bracket_edges_from_unique').on(t.fromMatchupId),
+    // Winner and loser each go to at most one place, and each slot is fed by at most one matchup.
+    uniqueIndex('bracket_edges_from_unique').on(t.fromMatchupId, t.outcome),
     uniqueIndex('bracket_edges_dest_unique').on(t.toMatchupId, t.toSlot),
     check('bracket_edges_no_self_ck', sql`${t.fromMatchupId} <> ${t.toMatchupId}`),
   ],

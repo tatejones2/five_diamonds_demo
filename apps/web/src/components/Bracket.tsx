@@ -36,30 +36,57 @@ function MatchupBox({ m }: { m: PublicBracketMatchup }) {
   );
 }
 
+type Round = PublicBracket['rounds'][number] & { matchups: PublicBracketMatchup[] };
+
+const UNIT = 124; // px per matchup in the fullest round (box height + gap)
+
+function Tree({ rounds, heading: Heading }: { rounds: Round[]; heading: 'h3' | 'h4' }) {
+  const height = Math.max(...rounds.map((r) => r.matchups.length)) * UNIT;
+  return (
+    <div className="flex gap-10">
+      {rounds.map((r, ri) => (
+        <div key={r.round} className="flex shrink-0 flex-col">
+          <Heading className="mb-3 font-bold">{r.name}</Heading>
+          <ol className="flex flex-1 flex-col">
+            {r.matchups.map((m) => (
+              <li key={m.id} className="relative flex items-center" style={{ height: height / r.matchups.length }}>
+                <MatchupBox m={m} />
+                {ri < rounds.length - 1 && <span aria-hidden className="absolute -right-10 top-1/2 h-px w-10 bg-line-strong" />}
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const SIDES = [
+  ['winners', 'Winners bracket'],
+  ['losers', 'Losers bracket'],
+  ['consolation', 'Consolation'],
+  ['final', 'Championship'],
+] as const;
+
 /** Desktop: visual tree. Mobile: round-by-round list. Both are real DOM (no canvas), spec §10. */
 export function BracketView({ b }: { b: PublicBracket }) {
-  const rounds = b.rounds.map((r) => ({ ...r, matchups: b.matchups.filter((m) => m.round === r.round).sort((a, c) => a.position - c.position) }));
-  const firstCount = rounds[0]?.matchups.length ?? 1;
-  const unit = 124; // px per first-round matchup slot (box height + gap)
+  const rounds: Round[] = b.rounds.map((r) => ({ ...r, matchups: b.matchups.filter((m) => m.round === r.round).sort((a, c) => a.position - c.position) }));
   return (
     <div>
       {/* Desktop tree */}
       <div className="hidden overflow-x-auto pb-4 md:block" role="region" aria-label={`${b.name} bracket diagram`} tabIndex={0}>
-        <div className="flex gap-10" style={{ minHeight: firstCount * unit }}>
-          {rounds.map((r, ri) => (
-            <div key={r.round} className="flex shrink-0 flex-col">
-              <h3 className="mb-3 font-bold">{r.name}</h3>
-              <ol className="flex flex-1 flex-col justify-around">
-                {r.matchups.map((m) => (
-                  <li key={m.id} className="relative flex items-center" style={{ height: unit * 2 ** ri }}>
-                    <MatchupBox m={m} />
-                    {ri < rounds.length - 1 && <span aria-hidden className="absolute -right-10 top-1/2 h-px w-10 bg-line-strong" />}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ))}
-        </div>
+        {rounds.some((r) => r.side !== 'winners') ? (
+          <div className="space-y-8">
+            {SIDES.filter(([side]) => rounds.some((r) => r.side === side)).map(([side, title]) => (
+              <section key={side} aria-label={title}>
+                <h3 className="mb-3 text-lg font-bold">{b.format === 'single_elimination' && side === 'winners' ? 'Main bracket' : title}</h3>
+                <Tree rounds={rounds.filter((r) => r.side === side)} heading="h4" />
+              </section>
+            ))}
+          </div>
+        ) : (
+          <Tree rounds={rounds} heading="h3" />
+        )}
       </div>
       {/* Mobile list */}
       <div className="space-y-6 md:hidden">

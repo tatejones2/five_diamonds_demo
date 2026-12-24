@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSingleElimination, downstreamOf, seedOrder, validateBracketGraph } from '../src/bracket';
+import { buildDoubleElimination, buildSingleElimination, downstreamOf, nextPowerOfTwo, seedOrder, validateBracketGraph, withConsolation } from '../src/bracket';
 
 describe('seedOrder', () => {
   it('produces standard order', () => {
@@ -41,6 +41,86 @@ describe('buildSingleElimination', () => {
       );
       expect(problems).toEqual([]);
       expect(p.matchups).toHaveLength(size - 1);
+    }
+  });
+});
+
+describe('buildDoubleElimination', () => {
+  const graph = (entrants: number) => {
+    const p = buildDoubleElimination({ size: nextPowerOfTwo(entrants), entrants });
+    const problems = validateBracketGraph(
+      p.matchups.map((m) => ({ id: m.key, round: m.round })),
+      p.edges.map((e) => ({ fromMatchupId: e.from, toMatchupId: e.to, toSlot: e.toSlot, outcome: e.outcome })),
+    );
+    return { p, problems };
+  };
+
+  it('is a sound graph where every team is out after exactly two losses, for 3 to 64 teams', () => {
+    for (let n = 3; n <= 64; n++) {
+      const { p, problems } = graph(n);
+      expect(problems, `${n} teams`).toEqual([]);
+      const byes = p.matchups.filter((m) => m.slots.some((s) => s.isBye));
+      // 2n - 2 games, plus the second championship game if it is needed.
+      expect(p.matchups.length - byes.length, `${n} teams`).toBe(2 * n - 1);
+
+      // Play it out with mixed results and count losses.
+      const slots = new Map<string, number | null>(p.matchups.flatMap((m) => m.slots.map((s) => [`${m.key}:${s.position}`, s.isBye ? null : s.seed] as const)));
+      const losses = new Map<number, number>();
+      for (const m of p.matchups.filter((x) => x.key !== 'GF2')) {
+        const teams = [slots.get(`${m.key}:top`) ?? null, slots.get(`${m.key}:bottom`) ?? null];
+        const bye = m.slots.some((s) => s.isBye);
+        if (!bye) expect(teams, `${n} teams ${m.key}`).not.toContain(null);
+        const w = bye ? (teams[0] === null ? 1 : 0) : (m.position * 7 + m.round + n) % 2;
+        if (!bye && m.key !== 'GF') losses.set(teams[1 - w]!, (losses.get(teams[1 - w]!) ?? 0) + 1);
+        for (const e of p.edges.filter((x) => x.from === m.key)) slots.set(`${e.to}:${e.toSlot}`, teams[e.outcome === 'loser' ? 1 - w : w]!);
+      }
+      const finalists = [slots.get('GF:top')!, slots.get('GF:bottom')!];
+      expect(finalists.map((t) => losses.get(t) ?? 0)).toEqual([0, 1]);
+      for (let t = 1; t <= n; t++) if (!finalists.includes(t)) expect(losses.get(t), `${n} teams, seed ${t}`).toBe(2);
+    }
+  });
+
+  it('names rounds in playing order and drops losers to the far side of the draw', () => {
+    const { p } = graph(8);
+    expect(p.rounds.map((r) => r.name)).toEqual([
+      'Winners Round 1', 'Winners Round 2', 'Losers Round 1', 'Losers Round 2', 'Losers Round 3', 'Winners Final', 'Losers Final', 'Championship', 'Championship Game 2 (if needed)',
+    ]);
+    expect(p.edges).toContainEqual({ from: 'R2M1', outcome: 'loser', to: 'L2M2', toSlot: 'bottom' });
+    expect(() => buildDoubleElimination({ size: 2, entrants: 2 })).toThrow(/at least 3/);
+  });
+});
+
+describe('withConsolation', () => {
+  it('sends the four first-round losers of an 8-team bracket to two consolation games', () => {
+    const p = withConsolation(buildSingleElimination({ size: 8, entrants: 8 }));
+    expect(p.matchups.filter((m) => m.key.startsWith('C')).map((m) => m.key)).toEqual(['C1', 'C2']);
+    expect(p.edges.filter((e) => e.outcome === 'loser').map((e) => [e.from, e.to])).toEqual([['R1M1', 'C1'], ['R1M2', 'C1'], ['R1M3', 'C2'], ['R1M4', 'C2']]);
+  });
+
+  it('gives every team at least two games, for 4 to 64 teams', () => {
+    for (let n = 4; n <= 64; n++) {
+      const p = withConsolation(buildSingleElimination({ size: nextPowerOfTwo(n), entrants: n }));
+      expect(validateBracketGraph(
+        p.matchups.map((m) => ({ id: m.key, round: m.round })),
+        p.edges.map((e) => ({ fromMatchupId: e.from, toMatchupId: e.to, toSlot: e.toSlot, outcome: e.outcome })),
+      ), `${n} teams`).toEqual([]);
+      // Favorites always win, underdogs always win, and a mix.
+      for (const pick of [() => 0, () => 1, (i: number) => (i * 7 + n) % 2]) {
+        const slots = new Map<string, number | null>(p.matchups.flatMap((m) => m.slots.map((s) => [`${m.key}:${s.position}`, s.isBye ? null : s.seed] as const)));
+        const played = new Map<number, number>();
+        p.matchups.forEach((m, i) => {
+          const teams = [slots.get(`${m.key}:top`) ?? null, slots.get(`${m.key}:bottom`) ?? null];
+          const bye = m.slots.some((s) => s.isBye);
+          if (!bye) {
+            expect(teams, `${n} teams ${m.key}`).not.toContain(null);
+            expect(teams[0], `${n} teams ${m.key}`).not.toBe(teams[1]);
+            for (const t of teams) played.set(t!, (played.get(t!) ?? 0) + 1);
+          }
+          const w = bye ? (teams[0] === null ? 1 : 0) : pick(i);
+          for (const e of p.edges.filter((x) => x.from === m.key)) slots.set(`${e.to}:${e.toSlot}`, teams[e.outcome === 'loser' ? 1 - w : w]!);
+        });
+        for (let t = 1; t <= n; t++) expect(played.get(t), `${n} teams, seed ${t}`).toBeGreaterThanOrEqual(2);
+      }
     }
   });
 });

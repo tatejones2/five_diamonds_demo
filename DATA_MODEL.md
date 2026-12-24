@@ -50,7 +50,7 @@ erDiagram
 | payment_attempts, payment_events | same | Unique `idempotency_key`. Unique `(provider, provider_event_id)` makes webhooks idempotent. |
 | schedule_versions | same | Unique (tournament, version_number), plus change summary and acknowledged warnings. |
 | games, game_versions | same | Checks: non-negative scores, final ⇒ both scores or a forfeit winner, home ≠ away, 15–360 min duration. Unique `bracket_matchup_id`. |
-| brackets, bracket_rounds, bracket_matchups, bracket_slots, bracket_advancement_edges | same | Unique edge source; unique edge destination `(to_matchup, to_slot)`; no self edge; a bye slot can't hold a team. Acyclicity: edges always go to a later round (validated in `validateBracketGraph`). |
+| brackets, bracket_rounds, bracket_matchups, bracket_slots, bracket_advancement_edges | same | Unique edge source per outcome (`winner`, or `loser` in double elimination); unique edge destination `(to_matchup, to_slot)`; no self edge; a bye slot can't hold a team. Acyclicity: edges always go to a later round (validated in `validateBracketGraph`). |
 | standings_snapshots | **not stored** | Standings are computed from final games on read, so corrections can't leave stale standings. |
 | announcements | `announcements`, `announcement_games` | Scope + scope_id validated to belong to the tournament. |
 | notification_preferences, notification_deliveries | same | The deliveries table doubles as the email outbox (status, attempts, next_attempt_at, last_error). |

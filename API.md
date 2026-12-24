@@ -118,6 +118,7 @@ a password reset revokes other sessions.
 | GET | `/my-games` | staff (scorekeepers see assigned games only) |
 | POST | `/game-assignments` `{email\|userId, gameIds}` | director(T). Assignee must hold the scorekeeper role for T. |
 | GET/POST | `/tournaments/:id/brackets` | director(T) |
+| POST | `/tournaments/:id/brackets/generate` `{format, divisionIds, poolGames, advance, firstStart, lastStart, replace, dryRun}` | director(T). Creates drafts for whole divisions; `dryRun` only returns the plan. |
 | POST | `/brackets/:id/seeds` · `/schedule-matchup` · `/override` · `/publish` · DELETE `/brackets/:id` | director(T) |
 
 **Notices, staff, audit**

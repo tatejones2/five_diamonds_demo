@@ -52,6 +52,9 @@ export function winnerSide(r: ResultInput): 'home' | 'away' | null {
 export const TIEBREAKERS = ['head_to_head', 'runs_allowed', 'run_differential', 'runs_scored'] as const;
 export type Tiebreaker = (typeof TIEBREAKERS)[number];
 
+/** Owner policy for seeding out of pool play; divisions can override it. */
+export const DEFAULT_TIEBREAKERS: Tiebreaker[] = ['runs_allowed', 'runs_scored'];
+
 export const TIEBREAKER_LABELS: Record<Tiebreaker, string> = {
   head_to_head: 'Head-to-head result (two-team ties only)',
   runs_allowed: 'Fewest runs allowed',

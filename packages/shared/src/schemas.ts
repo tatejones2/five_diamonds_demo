@@ -13,6 +13,8 @@ import {
   STAFF_ROLES,
   TOURNAMENT_STATUSES,
 } from './enums';
+import { SUPPORTED_BRACKET_FORMATS } from './bracket';
+import { TOURNAMENT_FORMATS } from './generate';
 import { TIEBREAKERS } from './results';
 
 export const ERROR_CODES = [
@@ -269,9 +271,28 @@ export const gameOperationalUpdate = z.object({
 export const bracketCreate = z.object({
   divisionId: uuid,
   name: required(80),
+  format: z.enum(SUPPORTED_BRACKET_FORMATS).default('single_elimination'),
   size: z.number().int(),
   entrants: z.number().int(),
 });
+
+/** Generate pools, brackets and a draft schedule for whole divisions at once. */
+export const bracketGenerate = z
+  .object({
+    format: z.enum(TOURNAMENT_FORMATS).default('pool_to_single'),
+    divisionIds: z.array(uuid).min(1).max(100),
+    poolGames: z.number().int().min(2).max(3).default(2),
+    /** Teams per division that go on from pool play; null = all of them. */
+    advance: z.number().int().min(2).max(64).nullable().default(null),
+    firstStart: wallTime.default('08:00'),
+    lastStart: wallTime.default('20:00'),
+    /** Delete the selected divisions' existing draft games and brackets first. */
+    replace: z.boolean().default(false),
+    /** Only report what would be created. */
+    dryRun: z.boolean().default(false),
+  })
+  .refine((v) => v.firstStart <= v.lastStart, { path: ['lastStart'], message: 'Must be after the first game time.' });
+export type BracketGenerateInput = z.output<typeof bracketGenerate>;
 
 export const bracketSeeding = z.object({
   version,

@@ -50,10 +50,32 @@ approved change after the lock, open the registration's roster and save with a r
 
 ## 4. Brackets
 
-**Brackets → New bracket:** choose the division and number of teams. Byes go to the top seeds automatically.
+**Brackets → Generate bracket** (also on the public tournament page's Brackets tab when you're signed in as an
+admin) builds pools, brackets and game times for whole divisions at once from the
+confirmed teams. Choose a format:
+
+- **Pool play, then single elimination with consolation** (default): pool games on every day but the last, bracket on the last
+  day (Saturday and Sunday for a weekend event). You choose 2 or 3 pool games per team and whether everyone or
+  only the top 8, 4 or 2 make the bracket. A team that loses its first bracket game plays one consolation game;
+  a team that wins and then loses is done. With byes, round 2 losers join the consolation games when it may be
+  their first game, so in those brackets a few teams can play one extra.
+- **Single elimination**, **double elimination**, or **round robin** (no bracket).
+
+The preview shows pools, game counts and first/last start times before anything is saved, and warns if games
+don't fit your fields and hours. **Create draft** saves it. Check it in the Schedule tab, then publish the
+schedule. Running it again asks before replacing drafts, and skips divisions with published or started games.
+
+After pool play, open the bracket and use **Fill seeds from standings** (record across the
+whole division, then fewest runs allowed, then most runs scored, unless you set other tie-breakers), check the order, **Save seeds**, then
+**Publish bracket**. Formats without pool play are seeded in registration order; change the seeds if you like.
+
+In double elimination, losers move to the losers bracket automatically. If the undefeated team wins the
+championship, "Championship Game 2" is canceled for you; if they lose, it stays on.
+
+**New bracket** builds one empty bracket by hand: choose the division, format and number of teams. Byes go to the top seeds automatically.
 Assign seeds (your call while standings are unofficial), then **Schedule game** for each matchup and
 **Publish bracket**. Bracket games appear in the Schedule tab and go public with the next schedule publish.
-Only **single elimination** is supported. Double elimination and consolation aren't available yet.
+Consolation games come with the generator only.
 
 ## 5. Game day
 

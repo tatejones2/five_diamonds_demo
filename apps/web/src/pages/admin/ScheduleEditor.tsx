@@ -178,7 +178,7 @@ function BoardGame({ g, issues, teamName, divisionName, onEdit }: { g: AdminGame
       <span className="mt-0.5 block truncate">{teamName(g.awayTeamId) ?? g.awayPlaceholder ?? 'TBD'}</span>
       <span className="block truncate">@ {teamName(g.homeTeamId) ?? g.homePlaceholder ?? 'TBD'}</span>
       <span className="mt-1 flex flex-wrap gap-1">
-        {!g.isPublished ? <span className="rounded bg-warn/15 px-1 text-[10px] font-bold uppercase text-warn">New</span> : g.hasUnpublishedChanges ? <span className="rounded bg-warn/15 px-1 text-[10px] font-bold uppercase text-warn">Edited</span> : null}
+        {!g.isPublished ? <span className="rounded bg-warn-soft px-1 text-[10px] font-bold uppercase text-warn">New</span> : g.hasUnpublishedChanges ? <span className="rounded bg-warn-soft px-1 text-[10px] font-bold uppercase text-warn">Edited</span> : null}
         {g.status !== 'scheduled' && <span className="rounded bg-ink/10 px-1 text-[10px] font-bold uppercase">{STATUS_LABELS.game[g.status]}</span>}
         {err && <span className="sr-only">Has schedule errors</span>}
       </span>

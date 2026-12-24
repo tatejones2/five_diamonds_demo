@@ -45,7 +45,7 @@ flowchart TB
   the public projection. Publishing is atomic and versioned (`schedule_versions`, `game_versions`).
   Score/status changes on published games go live immediately and are also versioned.
 - **Brackets are a persisted graph**: `bracket_matchups` + `bracket_slots` + `bracket_advancement_edges`
-  with unique constraints (one outgoing edge per matchup, one feeder per slot) and integrity checks
+  with unique constraints (one winner edge and one loser edge per matchup, one feeder per slot) and integrity checks
   (`validateBracketGraph`). Bracket games are ordinary `games` rows linked by `bracket_matchup_id`,
   so the schedule is the single source of truth.
 - **Advancement only on `final`**: a correction that changes a winner while later games have started

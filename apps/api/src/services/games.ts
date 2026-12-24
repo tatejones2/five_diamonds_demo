@@ -18,7 +18,7 @@ import { audit } from '../lib/audit';
 import type { AuthedContext } from '../lib/context';
 import { ApiError, forbidden, notFound, versionConflict } from '../lib/errors';
 import { canManageTournament, canScoreGame } from '../lib/policy';
-import { placeWinner, syncMatchupGame } from './brackets';
+import { advanceTeams, syncMatchupGame } from './brackets';
 import { serializeAdminGame, toProjection, validateLiveReschedule, type GameRow } from './schedule';
 
 export interface GameUpdateInput {
@@ -174,12 +174,13 @@ async function propagate(
   if (!m) return null;
   const edges = await tx.select().from(bracketAdvancementEdges).where(eq(bracketAdvancementEdges.bracketId, m.bracketId));
   const chain = downstreamOf(m.id, edges);
-  const chainIds = chain.map((c) => c.matchupId);
+  // The chain starts with this game's own destinations: the winner's and, in double elimination, the loser's.
+  const own = chain.slice(0, edges.filter((e) => e.fromMatchupId === m.id).length);
+  const chainIds = [...new Set(chain.map((c) => c.matchupId))];
   const downstreamGames = chainIds.length
     ? (await tx.select().from(games).where(inArray(games.bracketMatchupId, chainIds)).for('update')).filter((x) => !x.deletedAt)
     : [];
   const startedDownstream = downstreamGames.filter(isStarted);
-  const nextTeam = nextSide === 'home' ? g.homeTeamId : nextSide === 'away' ? g.awayTeamId : null;
   const winnerSlot = nextSide === 'home' ? 'top' : nextSide === 'away' ? 'bottom' : null;
 
   if (prevSide !== null && startedDownstream.length) {
@@ -197,15 +198,18 @@ async function propagate(
     if (input.downstreamResolution === 'keep_downstream') {
       // Director keeps later results as played; the advanced team stays as an explicit override.
       await tx.update(bracketMatchups).set({ winnerSlot }).where(eq(bracketMatchups.id, m.id));
-      const first = chain[0]!;
-      await tx.update(bracketSlots).set({ filledBy: 'override' }).where(and(eq(bracketSlots.matchupId, first.matchupId), eq(bracketSlots.position, first.viaSlot)));
+      for (const c of own) {
+        await tx.update(bracketSlots).set({ filledBy: 'override' }).where(and(eq(bracketSlots.matchupId, c.matchupId), eq(bracketSlots.position, c.viaSlot)));
+      }
       await audit(tx, ctx, { action: 'bracket.keep_downstream', entityType: 'game', entityId: g.id, tournamentId: g.tournamentId, reason: input.reason, summary: `Kept ${startedDownstream.length} downstream result(s)` });
       return `(kept ${startedDownstream.length} downstream result(s) by director override)`;
     }
     // reset_downstream: clear later results along the chain, then re-advance.
     const now = new Date();
+    const [second] = await tx.select({ id: bracketMatchups.id }).from(bracketMatchups).where(and(eq(bracketMatchups.bracketId, m.bracketId), eq(bracketMatchups.key, 'GF2')));
     for (const d of downstreamGames) {
-      if (!isStarted(d)) continue;
+      // A second championship game that was called off may be needed again.
+      if (!isStarted(d) && !(d.status === 'canceled' && d.bracketMatchupId === second?.id)) continue;
       const [reset] = await tx
         .update(games)
         .set({ status: 'scheduled', resultType: 'played', homeScore: null, awayScore: null, forfeitWinner: null, finalizedAt: null, finalizedBy: null, version: d.version + 1, updatedAt: now })
@@ -220,19 +224,19 @@ async function propagate(
       await tx.insert(gameVersions).values({ gameId: d.id, kind: 'bracket_reset', snapshot: toProjection(reset!), actorUserId: ctx.user.id, reason: input.reason });
     }
     await tx.update(bracketMatchups).set({ winnerSlot: null }).where(inArray(bracketMatchups.id, chainIds));
-    for (const c of chain.slice(1)) {
+    for (const c of chain.slice(own.length)) {
       await tx.update(bracketSlots).set({ teamId: null, filledBy: null }).where(and(eq(bracketSlots.matchupId, c.matchupId), eq(bracketSlots.position, c.viaSlot)));
       await syncMatchupGame(tx, ctx, c.matchupId, input.reason);
     }
     await tx.update(bracketMatchups).set({ winnerSlot }).where(eq(bracketMatchups.id, m.id));
-    await placeWinner(tx, ctx, edges, m.id, nextTeam, 'advancement', input.reason);
+    await advanceTeams(tx, ctx, edges, m, g, nextSide, input.reason);
     await audit(tx, ctx, { action: 'bracket.reset_downstream', entityType: 'game', entityId: g.id, tournamentId: g.tournamentId, reason: input.reason, summary: `Reset ${startedDownstream.length} downstream result(s)` });
     return `(reset ${startedDownstream.length} downstream result(s))`;
   }
 
   await tx.update(bracketMatchups).set({ winnerSlot }).where(eq(bracketMatchups.id, m.id));
-  await placeWinner(tx, ctx, edges, m.id, nextTeam, 'advancement', nextTeam ? 'Winner advanced' : 'Result reopened');
-  return nextTeam ? '(winner advanced)' : '(advancement cleared)';
+  await advanceTeams(tx, ctx, edges, m, g, nextSide, nextSide ? 'Winner advanced' : 'Result reopened');
+  return nextSide ? '(winner advanced)' : '(advancement cleared)';
 }
 
 export async function gameHistory(gameId: string) {

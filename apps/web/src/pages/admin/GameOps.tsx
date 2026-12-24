@@ -1,5 +1,5 @@
-import type { AdminGame, AdminRegistrationDto, AnnouncementCategory, AnnouncementScope, AnnouncementSeverity, GameStatus, PublicAnnouncement } from '@fd/shared';
-import { ANNOUNCEMENT_CATEGORIES, ANNOUNCEMENT_SEVERITIES, easternDateKey, easternTimeKey, easternWallTimeToUtc, GAME_STATUSES, nextPowerOfTwo, STATUS_LABELS } from '@fd/shared';
+import type { AdminGame, AdminRegistrationDto, AnnouncementCategory, AnnouncementScope, AnnouncementSeverity, BracketFormat, GameStatus, GenerateResult, PublicAnnouncement } from '@fd/shared';
+import { ANNOUNCEMENT_CATEGORIES, ANNOUNCEMENT_SEVERITIES, computeStandings, DEFAULT_TIEBREAKERS, easternDateKey, easternTimeKey, easternWallTimeToUtc, FORMAT_LABELS, GAME_STATUSES, nextPowerOfTwo, STATUS_LABELS, SUPPORTED_BRACKET_FORMATS } from '@fd/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Minus, Plus, Trophy } from 'lucide-react';
 import { useState } from 'react';
@@ -10,6 +10,7 @@ import { Alert, Badge, Button, Card, Checkbox, cx, Dialog, EmptyState, ErrorStat
 import { api, ApiRequestError } from '../../lib/api';
 import { formatEasternStamp, formatEasternTime, formatEasternDay } from '../../lib/format';
 import { useAdminT, useVenues } from './AdminCore';
+import { GenerateDialog, GeneratedNotice } from './GenerateBrackets';
 
 // ---- Score entry -----------------------------------------------------------------------------------
 
@@ -209,6 +210,7 @@ interface AdminBracket {
   divisionName: string;
   name: string;
   size: number;
+  format: BracketFormat;
   entrants: number;
   status: string;
   version: number;
@@ -221,19 +223,26 @@ export function BracketAdmin() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['admin-brackets', t.id], queryFn: () => api<AdminBracket[]>(`/admin/tournaments/${t.id}/brackets`) });
   const [creating, setCreating] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [created, setCreated] = useState<GenerateResult | null>(null);
   if (q.isPending) return <SkeletonList />;
   if (q.isError) return <ErrorState error={q.error} retry={() => q.refetch()} />;
   return (
     <>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Brackets</h2>
-          <p className="text-sm text-ink-muted">Single elimination with seeding and byes. Other formats (double elimination, consolation) are not supported yet.</p>
+          <p className="text-sm text-ink-muted">Generate pools, brackets and game times together, or build one empty bracket by hand.</p>
         </div>
-        <Button onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden /> New bracket</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden /> New bracket</Button>
+          <Button onClick={() => setGenerating(true)}>Generate bracket</Button>
+        </div>
       </div>
+      {created && <GeneratedNotice tournamentId={t.id} result={created} />}
       {q.data.length === 0 ? <EmptyState title="No brackets yet" /> : q.data.map((b) => <BracketEditorCard key={b.id} b={b} onChange={() => qc.invalidateQueries({ queryKey: ['admin-brackets', t.id] })} />)}
       {creating && <CreateBracketDialog onClose={() => setCreating(false)} />}
+      {generating && <GenerateDialog t={t} onClose={() => setGenerating(false)} onDone={(r) => (setCreated(r), setGenerating(false))} />}
     </>
   );
 }
@@ -241,15 +250,16 @@ export function BracketAdmin() {
 function CreateBracketDialog({ onClose }: { onClose: () => void }) {
   const t = useAdminT();
   const qc = useQueryClient();
-  const [f, setF] = useState({ divisionId: t.divisions[0]?.id ?? '', name: 'Championship Bracket', entrants: 4 });
+  const [f, setF] = useState({ divisionId: t.divisions[0]?.id ?? '', name: 'Championship Bracket', format: 'single_elimination' as BracketFormat, entrants: 4 });
   const size = nextPowerOfTwo(Math.max(2, f.entrants));
   const m = useMutation({ mutationFn: () => api(`/admin/tournaments/${t.id}/brackets`, { body: { ...f, entrants: Number(f.entrants), size } }), onSuccess: () => (qc.invalidateQueries({ queryKey: ['admin-brackets', t.id] }), onClose()) });
   return (
-    <Dialog open onClose={onClose} title="New single-elimination bracket" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => m.mutate()} loading={m.isPending}>Create</Button></>}>
+    <Dialog open onClose={onClose} title="New bracket" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => m.mutate()} loading={m.isPending}>Create</Button></>}>
       <div className="space-y-4">
         <FormError error={m.error} />
         <SelectField label="Division" value={f.divisionId} onChange={(e) => setF({ ...f, divisionId: e.target.value })}>{t.divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</SelectField>
         <TextField label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <SelectField label="Format" value={f.format} onChange={(e) => setF({ ...f, format: e.target.value as BracketFormat })}>{SUPPORTED_BRACKET_FORMATS.map((x) => <option key={x} value={x}>{FORMAT_LABELS[x]}</option>)}</SelectField>
         <TextField label="Number of teams" type="number" min={2} max={64} value={f.entrants} onChange={(e) => setF({ ...f, entrants: Number(e.target.value) })} hint={`${size}-team draw${size > f.entrants ? ` with ${size - f.entrants} bye${size - f.entrants === 1 ? '' : 's'} for the top seeds` : ''}.`} />
       </div>
     </Dialog>
@@ -268,6 +278,27 @@ function BracketEditorCard({ b, onChange }: { b: AdminBracket; onChange: () => v
   const [reason, setReason] = useState('');
   const [sched, setSched] = useState<AdminBracket['matchups'][number] | null>(null);
   const saveSeeds = useMutation({ mutationFn: () => api(`/admin/brackets/${b.id}/seeds`, { body: { version: b.version, seeds: Object.entries(seeds).map(([seed, teamId]) => ({ seed: Number(seed), teamId: teamId || null })), reason: reason || null } }), onSuccess: onChange });
+  // Ranks the whole division together, across pools. Nothing is saved until "Save seeds".
+  const fill = useMutation({
+    mutationFn: async () => {
+      const division = t.divisions.find((d) => d.id === b.divisionId)!;
+      const pool = (await api<AdminGame[]>(`/admin/tournaments/${t.id}/games`)).filter((g) => g.divisionId === b.divisionId && g.stage === 'pool' && g.status !== 'canceled');
+      const finals = pool.flatMap((g) => (g.status === 'final' && g.homeTeamId && g.awayTeamId ? [{ ...g, homeTeamId: g.homeTeamId, awayTeamId: g.awayTeamId }] : []));
+      const { rows } = computeStandings(
+        regs.data!.map((r) => ({ id: r.team.id, name: r.team.name })),
+        finals,
+        { tiebreakers: division.tiebreakers.length ? division.tiebreakers : DEFAULT_TIEBREAKERS, runDifferentialCap: division.runDifferentialCap, signedOff: division.standingsSignedOff },
+      );
+      return { rows: finals.length ? rows : [], waiting: pool.length - finals.length };
+    },
+    onSuccess: ({ rows }) => rows.length > 0 && setSeeds(Object.fromEntries(Array.from({ length: b.entrants }, (_, i) => [i + 1, rows[i]?.teamId ?? '']))),
+  });
+  const fillNote = !fill.data ? null : !fill.data.rows.length ? 'No pool results yet. Enter final scores first.' : [
+    'Filled by record, then tie-breakers.',
+    fill.data.waiting > 0 && `${fill.data.waiting} pool ${fill.data.waiting === 1 ? 'game is' : 'games are'} not final yet, so this may change.`,
+    fill.data.rows.some((r) => r.unresolvedTie) && `Still tied, so check the order: ${fill.data.rows.filter((r) => r.unresolvedTie).map((r) => r.teamName).join(', ')}.`,
+    'Save seeds to keep this order.',
+  ].filter(Boolean).join(' ');
   const publish = useMutation({ mutationFn: () => api(`/admin/brackets/${b.id}/publish`, { body: { version: b.version } }), onSuccess: onChange });
   const anyStarted = b.matchups.some((m) => m.game && (m.game.status === 'final' || m.game.status === 'in_progress'));
   return (
@@ -275,7 +306,7 @@ function BracketEditorCard({ b, onChange }: { b: AdminBracket; onChange: () => v
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-xl font-bold">{b.name}</h3>
-          <p className="text-sm text-ink-muted">{b.divisionName} · {b.entrants} teams · {b.size}-team draw · {b.rounds.map((r) => r.name).join(' → ')}</p>
+          <p className="text-sm text-ink-muted">{b.divisionName} · {FORMAT_LABELS[b.format]} · {b.entrants} teams{b.size > b.entrants && ` · ${b.size - b.entrants} ${b.size - b.entrants === 1 ? 'bye' : 'byes'}`}</p>
         </div>
         <div className="flex items-center gap-2">
           {b.status === 'published' ? <Badge tone="ok">Published</Badge> : <Badge>Draft</Badge>}
@@ -287,6 +318,13 @@ function BracketEditorCard({ b, onChange }: { b: AdminBracket; onChange: () => v
         <div>
           <h4 className="mb-2 text-sm font-bold">Seeding</h4>
           <p className="mb-3 text-xs text-ink-subtle">Set seeds manually. Standings are {t.divisions.find((d) => d.id === b.divisionId)?.standingsSignedOff ? 'official for this division.' : 'unofficial, so seeds are your call.'}</p>
+          {!anyStarted && (
+            <div className="mb-3">
+              <Button variant="secondary" size="sm" onClick={() => fill.mutate()} loading={fill.isPending} disabled={!regs.data}>Fill seeds from standings</Button>
+              {fillNote && <p role="status" className="mt-2 text-xs text-ink-muted">{fillNote}</p>}
+              <FormError error={fill.error} />
+            </div>
+          )}
           {anyStarted && <Alert tone="info" title="Seeds are locked after games start." className="mb-3" />}
           <ol className="space-y-2">
             {Array.from({ length: b.entrants }, (_, i) => i + 1).map((seed) => (
