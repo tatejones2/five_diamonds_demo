@@ -46,19 +46,23 @@ function MoreMenu() {
   return (
     <div ref={ref} className="relative">
       <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 border-b-2 border-transparent px-1.5 py-2 xl:px-3 text-[15px] font-medium text-ink-muted hover:border-brand-sky hover:text-ink">
-        More <ChevronDown className={cx('size-4 transition', open && 'rotate-180')} aria-hidden />
+        More <ChevronDown className={cx('size-4 transition duration-200', open && 'rotate-180')} aria-hidden />
       </button>
-      {open && (
-        <ul className="absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-[var(--shadow-lift)]">
-          {more.map((m) => (
-            <li key={m.to}>
-              <Link to={m.to} className="block px-4 py-2 text-sm text-ink hover:bg-surface-alt">
-                {m.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Always rendered so closing can animate too; `invisible` keeps the closed links out of tab order. The negative insets leave room for the shadow. */}
+      <ul
+        className={cx(
+          'absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-[var(--shadow-lift)] transition-[clip-path,translate,visibility] ease-[cubic-bezier(0.33,1,0.68,1)]',
+          open ? 'visible translate-y-0 [clip-path:inset(0_-40px_-50px_-40px)] duration-300' : 'invisible -translate-y-2 [clip-path:inset(0_-40px_100%_-40px)] duration-200',
+        )}
+      >
+        {more.map((m) => (
+          <li key={m.to}>
+            <Link to={m.to} className="block px-4 py-2 text-sm text-ink hover:bg-surface-alt">
+              {m.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
