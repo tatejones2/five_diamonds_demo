@@ -44,14 +44,14 @@ function MoreMenu() {
   }, []);
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 rounded-lg px-3 py-2 text-[15px] font-medium text-ink-muted hover:bg-surface-sunk hover:text-ink">
+      <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 border-b-2 border-transparent px-3 py-2 text-[15px] font-medium text-ink-muted hover:border-brand-sky hover:text-ink">
         More <ChevronDown className={cx('size-4 transition', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
         <ul className="absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-[var(--shadow-lift)]">
           {more.map((m) => (
             <li key={m.to}>
-              <Link to={m.to} className="block px-4 py-2 text-sm text-ink hover:bg-surface-sunk">
+              <Link to={m.to} className="block px-4 py-2 text-sm text-ink hover:bg-surface-alt">
                 {m.label}
               </Link>
             </li>
@@ -67,7 +67,7 @@ function AccountLink({ mobile }: { mobile?: boolean }) {
   const user = me.data?.user;
   if (!user) {
     return (
-      <Link to="/auth/login" className={cx('inline-flex items-center gap-2 rounded-lg font-semibold', mobile ? 'px-3 py-2' : 'h-10 border border-line-strong px-3.5 text-sm text-ink hover:bg-surface-sunk')}>
+      <Link to="/auth/login" className={cx('inline-flex items-center gap-2 rounded-lg font-semibold', mobile ? 'px-3 py-2' : 'h-10 border border-line-strong px-3.5 text-sm text-ink hover:bg-surface-alt')}>
         <User className="size-4" aria-hidden /> Coach sign in
       </Link>
     );
@@ -110,28 +110,21 @@ export function SiteLayout() {
       <a href="#main" className="sr-only z-50 rounded bg-brand-navy px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface">
         <div className="container-page flex h-16 items-center justify-between gap-4">
           <Link to="/" className="shrink-0">
             <BrandLogo />
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
             {primary.map((p) => (
-              <NavLink key={p.to} to={p.to} className={({ isActive }) => cx('rounded-lg px-3 py-2 text-[15px] font-medium', isActive ? 'bg-brand-sky-soft text-brand-navy' : 'text-ink-muted hover:bg-surface-sunk hover:text-ink')}>
-                {p.label === 'Game Day' ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Radio className="size-4 text-brand-flame" aria-hidden />
-                    {p.label}
-                  </span>
-                ) : (
-                  p.label
-                )}
+              <NavLink key={p.to} to={p.to} className={({ isActive }) => cx('border-b-2 px-3 py-2 text-[15px] font-medium', isActive ? 'border-brand-flame text-brand-navy' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
+                {p.label}
               </NavLink>
             ))}
             <MoreMenu />
           </nav>
           <div className="hidden items-center gap-2 lg:flex">
-            <Link to="/tournaments" className="inline-flex size-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-sunk" aria-label="Find a tournament">
+            <Link to="/tournaments" className="inline-flex size-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-alt" aria-label="Find a tournament">
               <Search className="size-5" />
             </Link>
             <AccountLink />
@@ -145,7 +138,7 @@ export function SiteLayout() {
             <ul className="container-page grid grid-cols-2 gap-1 py-3">
               {[...primary, ...more].map((p) => (
                 <li key={p.to}>
-                  <NavLink to={p.to} className={({ isActive }) => cx('block rounded-lg px-3 py-3 text-[15px] font-medium', isActive ? 'bg-brand-sky-soft text-brand-navy' : 'text-ink')}>
+                  <NavLink to={p.to} className={({ isActive }) => cx('block border-l-4 px-3 py-3 text-[15px] font-medium', isActive ? 'border-brand-flame text-brand-navy' : 'border-transparent text-ink')}>
                     {p.label}
                   </NavLink>
                 </li>
@@ -158,7 +151,7 @@ export function SiteLayout() {
         )}
       </header>
       <GlobalAlerts />
-      <main id="main" className="flex-1 pb-20 lg:pb-0">
+      <main id="main" className="flex-1">
         <Outlet />
       </main>
       <Footer />
@@ -175,11 +168,11 @@ function MobileGameDayBar() {
     { to: '/dashboard', label: 'My Teams', icon: <User className="size-5" aria-hidden /> },
   ];
   return (
-    <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+    <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="grid grid-cols-3">
         {items.map((i) => (
           <li key={i.to}>
-            <NavLink to={i.to} className={({ isActive }) => cx('flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold uppercase tracking-wide', isActive ? 'text-brand-flame' : 'text-ink-muted')}>
+            <NavLink to={i.to} className={({ isActive }) => cx('flex flex-col items-center gap-0.5 border-t-2 py-2.5 text-[11px] font-semibold uppercase tracking-wide', isActive ? 'border-brand-flame text-brand-navy' : 'border-transparent text-ink-muted')}>
               {i.icon}
               {i.label}
             </NavLink>
@@ -192,7 +185,7 @@ function MobileGameDayBar() {
 
 function Footer() {
   return (
-    <footer className="mt-16 bg-brand-navy-deep text-white/80">
+    <footer className="on-navy mt-16 bg-brand-navy-deep pb-[calc(4rem+env(safe-area-inset-bottom))] text-white/80 lg:pb-0">
       <div className="container-page grid gap-10 py-12 md:grid-cols-4">
         <div className="md:col-span-1">
           <BrandLogo inverted />
@@ -205,7 +198,7 @@ function Footer() {
           { h: 'Help', links: [['/contact', 'Contact'], ['/get-involved', 'Get Involved'], ['/dashboard', 'Coach Portal'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/accessibility', 'Accessibility']] },
         ].map((col) => (
           <div key={col.h}>
-            <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-white">{col.h}</h2>
+            <h2 className="text-base font-bold text-white">{col.h}</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {col.links.map(([to, label]) => (
                 <li key={to}>

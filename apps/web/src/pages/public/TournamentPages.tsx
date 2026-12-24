@@ -1,6 +1,6 @@
 import type { PublicAnnouncement, PublicBracket, PublicGame, PublicSchedule, PublicStandingsDivision, PublicTeamRef, PublicTournamentDetail } from '@fd/shared';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, ClipboardList, ExternalLink, MapPin, RefreshCw, Trophy, Users } from 'lucide-react';
+import { ExternalLink, MapPin, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useOutletContext, useParams, useSearchParams } from 'react-router';
 import { AlertBanner } from '../../components/alerts';
@@ -9,7 +9,7 @@ import { GameCard } from '../../components/GameCard';
 import { Markdown } from '../../components/Markdown';
 import { StandingsPool } from '../../components/Standings';
 import { TournamentBadges } from '../../components/status';
-import { Badge, Button, Card, cx, DemoTag, EmptyState, ErrorState, LinkButton, SectionTitle, SelectField, Skeleton, SkeletonList } from '../../components/ui';
+import { Badge, Button, cx, DemoTag, EmptyState, ErrorState, LinkButton, SectionTitle, SelectField, Skeleton, SkeletonList } from '../../components/ui';
 import { api } from '../../lib/api';
 import { easternDateKey, formatDateRange, formatEasternLongDay, formatEasternStamp, relativeTime } from '../../lib/format';
 import { useSeo } from '../../lib/seo';
@@ -52,10 +52,9 @@ export function TournamentLayout() {
   const d = t.data;
   return (
     <>
-      <section className="relative overflow-hidden bg-brand-navy text-white">
-        <div className="diamond-grid absolute inset-0 opacity-60" aria-hidden />
-        <div className="container-page relative py-6 sm:py-12">
-          <nav aria-label="Breadcrumb" className="text-sm text-white/70">
+      <section className="on-navy bg-brand-navy text-white">
+        <div className="container-page py-6 sm:py-12">
+          <nav aria-label="Breadcrumb" className="text-sm text-white/85">
             <Link to="/tournaments" className="hover:text-white hover:underline">
               Tournaments
             </Link>{' '}
@@ -67,30 +66,26 @@ export function TournamentLayout() {
           </div>
           <h1 className="mt-2 text-3xl font-bold uppercase leading-tight sm:mt-3 sm:text-5xl">{d.title}</h1>
           <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-white/85 sm:mt-3 sm:text-base">
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="size-4" aria-hidden /> {formatDateRange(d.startsOn, d.endsOn)}
-            </span>
+            <span>{formatDateRange(d.startsOn, d.endsOn)}</span>
             {(d.venues.length > 0 || d.region) && (
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="size-4" aria-hidden /> {d.venues.map((v) => v.name).join(' · ') || d.region}
+                <MapPin className="size-4 shrink-0" aria-hidden /> {d.venues.map((v) => v.name).join(' · ') || d.region}
               </span>
             )}
             {d.ageLabels.length > 0 && (
-              <span className="inline-flex items-center gap-1.5">
-                <Users className="size-4" aria-hidden /> {d.ageLabels.join(' · ')}
-              </span>
+              <span>{d.ageLabels.join(' · ')}</span>
             )}
           </div>
           {d.registrationState === 'open' && (
             <div className="mt-6">
-              <LinkButton to={`/tournaments/${d.slug}/register`} variant="flame" size="lg">
-                <ClipboardList className="size-5" aria-hidden /> Register a Team
+              <LinkButton to={`/tournaments/${d.slug}/register`} size="lg">
+                Register a Team
               </LinkButton>
             </div>
           )}
         </div>
       </section>
-      <div className="sticky top-16 z-20 border-b border-line bg-surface/95 backdrop-blur">
+      <div className="sticky top-16 z-20 border-b border-line bg-surface">
         <nav aria-label="Tournament sections" className="container-page -mb-px flex gap-1 overflow-x-auto">
           {tabs.map((tab) => (
             <NavLink key={tab.label} to={tab.to} end={tab.end} className={({ isActive }) => cx('whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-semibold', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted hover:text-ink')}>
@@ -131,12 +126,12 @@ export function TournamentOverview() {
           {t.divisions.length === 0 ? (
             <EmptyState title="Divisions coming soon" />
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="divide-y divide-line border-y border-line">
               {t.divisions.map((d) => (
-                <li key={d.id} className="card p-4">
+                <li key={d.id} className="py-4">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h3 className="font-display text-xl font-semibold uppercase">{d.name}</h3>
+                      <h3 className="text-lg font-bold">{d.name}</h3>
                       <p className="text-sm text-ink-muted">
                         {d.ageLabel}
                         {d.classification ? ` · ${d.classification}` : ''}
@@ -166,15 +161,13 @@ export function TournamentOverview() {
         {t.rulesText && (
           <section>
             <SectionTitle>Event rules</SectionTitle>
-            <Card className="p-5">
-              <Markdown>{t.rulesText}</Markdown>
-            </Card>
+            <Markdown>{t.rulesText}</Markdown>
           </section>
         )}
       </div>
-      <aside className="space-y-4">
-        <Card className="p-5">
-          <h2 className="font-display text-lg font-semibold uppercase">Key details</h2>
+      <aside className="space-y-8 border-t border-line pt-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+        <section>
+          <h2 className="text-lg font-bold">Key details</h2>
           <dl className="mt-3 space-y-3 text-sm">
             <Detail label="Dates">{formatDateRange(t.startsOn, t.endsOn)}</Detail>
             {t.registrationOpensAt && <Detail label="Registration opens">{formatEasternStamp(t.registrationOpensAt)}</Detail>}
@@ -190,10 +183,10 @@ export function TournamentOverview() {
             )}
             {t.operationalContacts && <Detail label="Event contact">{t.operationalContacts}</Detail>}
           </dl>
-        </Card>
+        </section>
         {t.venues.length > 0 && (
-          <Card className="p-5">
-            <h2 className="font-display text-lg font-semibold uppercase">Venues</h2>
+          <section>
+            <h2 className="text-lg font-bold">Venues</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {t.venues.map((v) => (
                 <li key={v.id}>
@@ -210,14 +203,14 @@ export function TournamentOverview() {
                 </li>
               ))}
             </ul>
-          </Card>
+          </section>
         )}
         <div className="grid grid-cols-2 gap-2">
           <LinkButton to="schedule" variant="secondary">
-            <CalendarDays className="size-4" aria-hidden /> Schedule
+            Schedule
           </LinkButton>
           <LinkButton to="brackets" variant="secondary">
-            <Trophy className="size-4" aria-hidden /> Brackets
+            Brackets
           </LinkButton>
         </div>
       </aside>
@@ -228,8 +221,8 @@ export function TournamentOverview() {
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">{label}</dt>
-      <dd className="mt-0.5 text-ink">{children}</dd>
+      <dt className="text-sm text-ink-subtle">{label}</dt>
+      <dd className="mt-0.5 font-medium text-ink">{children}</dd>
     </div>
   );
 }
@@ -290,7 +283,7 @@ export function TournamentSchedule({ scoresOnly }: { scoresOnly?: boolean }) {
   if (s.isError) return <ErrorState error={s.error} retry={() => s.refetch()} />;
   if (!s.data.publishedAt && all.length === 0) {
     return (
-      <EmptyState icon={<CalendarDays className="size-6" />} title="Schedule not announced yet">
+      <EmptyState title="Schedule not announced yet">
         The tournament director hasn't published game times. Check back closer to the event{t.registrationState === 'open' ? ', or register your team now' : ''}.
       </EmptyState>
     );
@@ -331,7 +324,7 @@ export function TournamentSchedule({ scoresOnly }: { scoresOnly?: boolean }) {
       {!scoresOnly && days.length > 1 && (
         <div role="tablist" aria-label="Day" className="mb-5 flex gap-2 overflow-x-auto">
           {days.map((d) => (
-            <button key={d} role="tab" type="button" aria-selected={d === activeDay} onClick={() => setDay(d)} className={cx('whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold', d === activeDay ? 'bg-brand-navy text-white' : 'bg-surface text-ink-muted ring-1 ring-line hover:text-ink')}>
+            <button key={d} role="tab" type="button" aria-selected={d === activeDay} onClick={() => setDay(d)} className={cx('whitespace-nowrap rounded border px-4 py-2 text-sm font-semibold', d === activeDay ? 'border-brand-sky bg-brand-sky text-brand-navy-deep' : 'border-line text-ink-muted hover:border-brand-sky hover:text-ink')}>
               {d === 'tbd' ? 'Time TBD' : formatEasternLongDay(`${d}T16:00:00Z`).replace(/, \d{4}$/, '')}
             </button>
           ))}
@@ -341,8 +334,8 @@ export function TournamentSchedule({ scoresOnly }: { scoresOnly?: boolean }) {
         <EmptyState title={scoresOnly ? 'No results yet' : 'No games match these filters'}>{scoresOnly ? 'Scores appear here as staff finalize games.' : 'Try clearing a filter.'}</EmptyState>
       ) : (
         <>
-          {!scoresOnly && activeDay && activeDay !== 'tbd' && <h3 className="mb-3 font-display text-lg font-semibold uppercase text-ink-muted">{formatEasternLongDay(`${activeDay}T16:00:00Z`)}</h3>}
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {!scoresOnly && activeDay && activeDay !== 'tbd' && <h3 className="mb-3 text-lg font-bold">{formatEasternLongDay(`${activeDay}T16:00:00Z`)}</h3>}
+          <ul className="divide-y divide-line border-y border-line">
             {visible.map((g: PublicGame) => (
               <li key={g.id}>
                 <GameCard g={g} highlightTeamId={team || undefined} affected={affected.has(g.id)} />
@@ -364,7 +357,7 @@ export function TournamentBrackets() {
   if (q.isError) return <ErrorState error={q.error} retry={() => q.refetch()} />;
   if (q.data.length === 0)
     return (
-      <EmptyState icon={<Trophy className="size-6" />} title="Brackets not published yet">
+      <EmptyState title="Brackets not published yet">
         Playoff brackets appear here once seeding is set by the tournament director.
       </EmptyState>
     );
@@ -374,12 +367,11 @@ export function TournamentBrackets() {
         <section key={b.id} aria-labelledby={`b-${b.id}`}>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="eyebrow">{b.divisionName}</p>
-              <h2 id={`b-${b.id}`} className="text-2xl font-semibold uppercase">
+              <h2 id={`b-${b.id}`} className="font-display text-2xl font-semibold uppercase">
                 {b.name}
               </h2>
             </div>
-            <p className="text-xs text-ink-subtle">Updated {formatEasternStamp(b.updatedAt)}</p>
+            <p className="text-sm text-ink-subtle">{b.divisionName} · Updated {formatEasternStamp(b.updatedAt)}</p>
           </div>
           <BracketView b={b} />
         </section>
@@ -399,7 +391,7 @@ export function TournamentStandings() {
       {q.data.map((d) => (
         <section key={d.divisionId}>
           <SectionTitle>{d.divisionName}</SectionTitle>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
             {d.pools.map((p) => (
               <StandingsPool key={p.poolLabel ?? 'all'} pool={p} divisionName={d.divisionName} />
             ))}
@@ -417,17 +409,17 @@ export function TournamentTeams() {
   if (q.isError) return <ErrorState error={q.error} retry={() => q.refetch()} />;
   if (!q.data.visible) return <EmptyState title="Team list not public">The organizers have chosen not to publish registered team names for this event.</EmptyState>;
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
       {q.data.divisions.map((d) => (
-        <Card key={d.id} className="p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-semibold uppercase">{d.name}</h2>
+        <section key={d.id}>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">{d.name}</h2>
             <Badge>{d.confirmedCount} confirmed</Badge>
           </div>
           {d.teams.length === 0 ? (
             <p className="mt-3 text-sm text-ink-muted">No confirmed teams yet.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-line">
+            <ul className="mt-3 divide-y divide-line border-y border-line">
               {d.teams.map((x) => (
                 <li key={x.id} className="flex justify-between py-2 text-sm">
                   <span className="font-semibold text-ink">{x.name}</span>
@@ -442,7 +434,7 @@ export function TournamentTeams() {
             </ul>
           )}
           <p className="mt-3 text-xs text-ink-subtle">Rosters are private and never shown publicly.</p>
-        </Card>
+        </section>
       ))}
     </div>
   );
@@ -457,10 +449,9 @@ export function TournamentUpdates() {
   return (
     <div className="max-w-3xl">
       <SectionTitle>Updates & notices</SectionTitle>
-      <ol className="relative space-y-4 border-l-2 border-line pl-6">
+      <ol className="space-y-4">
         {q.data.history.map((a) => (
-          <li key={a.id} className="relative">
-            <span className={cx('absolute -left-[33px] top-4 size-4 rounded-full border-2 border-surface', a.status === 'all_clear' ? 'bg-ok' : a.severity === 'critical' ? 'bg-danger' : a.severity === 'advisory' ? 'bg-warn' : 'bg-info')} aria-hidden />
+          <li key={a.id}>
             <AlertBanner a={a} />
             {a.status === 'all_clear' && (
               <div className="mt-2 rounded-lg border border-ok/30 bg-ok-soft px-4 py-2 text-sm text-ink">

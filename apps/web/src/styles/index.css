@@ -11,17 +11,27 @@
     scroll-padding-top: 5rem;
   }
   body {
-    @apply bg-surface-alt text-ink font-sans antialiased;
+    @apply bg-surface text-ink font-sans antialiased;
     font-feature-settings: 'cv11', 'ss01';
   }
-  h1, h2, h3, .font-display {
+  h1, h2, h3 {
+    color: var(--color-brand-navy-deep);
+  }
+  .on-navy :is(h1, h2, h3) {
+    color: #fff;
+  }
+  /* Condensed caps: page titles, main section headings (SectionTitle, page copy) and the logo only. */
+  h1, .font-display {
     font-family: var(--font-display);
     letter-spacing: 0.01em;
   }
   :focus-visible {
-    outline: 3px solid var(--color-brand-sky);
+    outline: 3px solid var(--color-brand-navy);
     outline-offset: 2px;
     border-radius: 4px;
+  }
+  .on-navy :focus-visible {
+    outline-color: #fff;
   }
   .tabular {
     font-variant-numeric: tabular-nums;
@@ -36,29 +46,16 @@
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
   }
   .card {
-    @apply rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)];
-  }
-  .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.14em] text-brand-flame;
+    @apply rounded-xl border border-line bg-surface;
   }
   .prose-fd {
-    @apply max-w-none text-ink-muted leading-relaxed;
+    @apply max-w-[68ch] text-ink-muted leading-relaxed;
   }
-  .prose-fd h2 { @apply mt-8 mb-3 text-2xl font-semibold uppercase text-ink; }
-  .prose-fd h3 { @apply mt-6 mb-2 text-xl font-semibold uppercase text-ink; }
+  .prose-fd h2 { @apply mt-8 mb-3 font-display text-2xl font-semibold uppercase; }
+  .prose-fd h3 { @apply mt-6 mb-2 text-lg font-bold; }
   .prose-fd p { @apply my-3; }
   .prose-fd ul { @apply my-3 list-disc pl-6; }
   .prose-fd ol { @apply my-3 list-decimal pl-6; }
   .prose-fd a { @apply font-medium text-brand-navy underline underline-offset-2; }
   .prose-fd strong { @apply text-ink; }
-  /* Subtle diamond/stitch motif for hero sections */
-  .diamond-grid {
-    background-image:
-      linear-gradient(135deg, rgb(255 255 255 / 0.05) 25%, transparent 25%),
-      linear-gradient(225deg, rgb(255 255 255 / 0.05) 25%, transparent 25%),
-      linear-gradient(315deg, rgb(255 255 255 / 0.05) 25%, transparent 25%),
-      linear-gradient(45deg, rgb(255 255 255 / 0.05) 25%, transparent 25%);
-    background-size: 56px 56px;
-    background-position: 0 0, 28px 0, 28px -28px, 0 28px;
-  }
 }

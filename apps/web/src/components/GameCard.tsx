@@ -11,38 +11,41 @@ function Side({ name, placeholder, score, isWinner, showScore }: { name?: string
         {name ?? placeholder ?? 'TBD'}
         {isWinner && <span className="sr-only"> (winner)</span>}
       </span>
-      {showScore && <span className={cx('tabular font-display text-xl font-semibold', isWinner ? 'text-brand-navy' : 'text-ink-muted')}>{score ?? '–'}</span>}
+      {showScore && <span className={cx('tabular text-lg font-bold', isWinner ? 'text-brand-navy' : 'text-ink-muted')}>{score ?? '–'}</span>}
     </div>
   );
 }
 
-/** Mobile-first game card: time, field, teams, status and score — no horizontal scrolling. */
+/** One game as a list row: time and field, teams and score, status. Stacks on phones without sideways scrolling. */
 export function GameCard({ g, highlightTeamId, affected }: { g: PublicGame; highlightTeamId?: string; affected?: boolean }) {
   const showScore = g.status === 'final' || g.status === 'in_progress' || g.status === 'suspended' || g.homeScore !== null;
   const forfeit = g.status === 'final' && g.resultType === 'forfeit';
   const involves = highlightTeamId && (g.home?.id === highlightTeamId || g.away?.id === highlightTeamId);
   return (
-    <article className={cx('card flex flex-col gap-3 p-4', involves && 'ring-2 ring-brand-sky', affected && 'border-warn')} aria-label={`${g.away?.name ?? g.awayPlaceholder ?? 'TBD'} at ${g.home?.name ?? g.homePlaceholder ?? 'TBD'}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="tabular font-display text-lg font-semibold leading-none text-ink">{g.startsAt ? formatEasternTime(g.startsAt) : 'Time TBD'}</p>
-          <p className="mt-1 flex items-center gap-1 truncate text-xs text-ink-muted">
-            <MapPin className="size-3.5 shrink-0" aria-hidden />
-            {g.field ? `${g.field.venueName} · ${g.field.name}` : 'Field TBD'}
-          </p>
-        </div>
+    <article
+      className={cx('grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 py-4 md:grid-cols-[minmax(0,17rem)_minmax(0,24rem)_1fr] md:items-center', affected ? 'border-l-4 border-warn pl-3' : involves && 'border-l-4 border-brand-sky pl-3')}
+      aria-label={`${g.away?.name ?? g.awayPlaceholder ?? 'TBD'} at ${g.home?.name ?? g.homePlaceholder ?? 'TBD'}`}
+    >
+      <div className="min-w-0">
+        <p className="tabular font-bold text-ink">{g.startsAt ? formatEasternTime(g.startsAt) : 'Time TBD'}</p>
+        <p className="mt-0.5 flex items-center gap-1 text-sm text-ink-muted">
+          <MapPin className="size-3.5 shrink-0" aria-hidden />
+          <span className="truncate">{g.field ? `${g.field.venueName} · ${g.field.name}` : 'Field TBD'}</span>
+        </p>
+        <p className="mt-0.5 text-sm text-ink-subtle">
+          {g.divisionName}
+          {g.bracketRoundName ? ` · ${g.bracketRoundName}` : g.poolLabel ? ` · Pool ${g.poolLabel}` : ''}
+          {g.label && !g.bracketRoundName ? ` · ${g.label}` : ''}
+          <span className="sr-only">. Home team listed second.</span>
+        </p>
+      </div>
+      <div className="md:order-last md:justify-self-end">
         <GameStatusBadge status={g.status} forfeit={forfeit} />
       </div>
-      <div className="space-y-1.5 border-t border-line pt-3">
+      <div className="col-span-2 space-y-1 md:col-span-1">
         <Side name={g.away?.name} placeholder={g.awayPlaceholder} score={g.awayScore} isWinner={g.winner === 'away'} showScore={showScore && !forfeit} />
         <Side name={g.home?.name} placeholder={g.homePlaceholder} score={g.homeScore} isWinner={g.winner === 'home'} showScore={showScore && !forfeit} />
       </div>
-      <p className="text-xs text-ink-subtle">
-        {g.divisionName}
-        {g.bracketRoundName ? ` · ${g.bracketRoundName}` : g.poolLabel ? ` · Pool ${g.poolLabel}` : ''}
-        {g.label && !g.bracketRoundName ? ` · ${g.label}` : ''}
-        <span className="sr-only">. Home team listed second.</span>
-      </p>
     </article>
   );
 }

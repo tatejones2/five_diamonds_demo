@@ -30,7 +30,7 @@ export function VenuesAdmin() {
             <Card key={v.id} className="p-5">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-xl font-semibold uppercase">{v.name}</h2>
+                  <h2 className="text-xl font-bold">{v.name}</h2>
                   <p className="text-sm text-ink-muted">{[v.addressLine1, v.city, v.state].filter(Boolean).join(', ') || 'No address'}</p>
                 </div>
                 {v.isPublished ? <Badge tone="ok">Public</Badge> : <Badge>Hidden</Badge>}
@@ -99,7 +99,7 @@ export function StaffAdmin() {
     <>
       <PageHeader title="Staff & roles" description="Least privilege: scope directors and scorekeepers to specific tournaments where possible." />
       <Card className="mb-6 p-5">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider">Grant a role</h2>
+        <h2 className="mb-3 text-sm font-bold">Grant a role</h2>
         <form className="grid gap-3 sm:grid-cols-[2fr_1fr_1.5fr_auto] sm:items-end" onSubmit={(e) => (e.preventDefault(), grant.mutate())}>
           <TextField label="Account email" type="email" required hint="They must have a verified account." value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} error={fe(grant.error, 'email')} />
           <SelectField label="Role" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as StaffRole })}>{STAFF_ROLES.map((r) => <option key={r} value={r}>{roleLabel[r]}</option>)}</SelectField>
@@ -114,7 +114,7 @@ export function StaffAdmin() {
       {staff.isPending ? <SkeletonList /> : staff.isError ? <ErrorState error={staff.error} /> : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[700px] text-sm">
-            <thead className="bg-surface-alt text-left text-xs uppercase tracking-wider text-ink-muted"><tr><th className="px-4 py-2.5">Person</th><th className="px-4 py-2.5">Role</th><th className="px-4 py-2.5">Scope</th><th className="px-4 py-2.5">2FA</th><th className="px-4 py-2.5"><span className="sr-only">Actions</span></th></tr></thead>
+            <thead className="bg-surface-alt text-left text-xs text-ink-muted"><tr><th className="px-4 py-2.5">Person</th><th className="px-4 py-2.5">Role</th><th className="px-4 py-2.5">Scope</th><th className="px-4 py-2.5">2FA</th><th className="px-4 py-2.5"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody className="divide-y divide-line">
               {staff.data.map((s) => (
                 <tr key={s.id}>
@@ -185,13 +185,13 @@ function PageDialog({ p, onClose }: { p: AdminPage; onClose: () => void }) {
     onSuccess: () => (qc.invalidateQueries({ queryKey: ['admin-pages'] }), onClose()),
   });
   return (
-    <Dialog open onClose={onClose} wide title={`Edit: ${p.title}`} footer={<><Button variant="secondary" onClick={() => save.mutate()} loading={save.isPending}>Save draft</Button><Button variant="flame" onClick={() => publish.mutate()} loading={publish.isPending}>Publish</Button></>}>
+    <Dialog open onClose={onClose} wide title={`Edit: ${p.title}`} footer={<><Button variant="secondary" onClick={() => save.mutate()} loading={save.isPending}>Save draft</Button><Button onClick={() => publish.mutate()} loading={publish.isPending}>Publish</Button></>}>
       <div className="space-y-4">
         <FormError error={save.error ?? publish.error} />
         {save.isSuccess && <Alert tone="ok" title="Draft saved" />}
         <TextField label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
         <div role="tablist" className="flex gap-1">
-          {(['edit', 'preview'] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => setTab(t)} className={cx('rounded-md px-3 py-1.5 text-sm font-semibold capitalize', tab === t ? 'bg-surface-sunk' : 'text-ink-muted')}>{t}</button>)}
+          {(['edit', 'preview'] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => setTab(t)} className={cx('rounded-md px-3 py-1.5 text-sm font-semibold capitalize', tab === t ? 'bg-surface-alt' : 'text-ink-muted')}>{t}</button>)}
         </div>
         {tab === 'edit' ? <TextArea label="Body (Markdown)" rows={14} value={body} onChange={(e) => setBody(e.target.value)} hint="Headings: ## Heading. Links: [text](https://…). Raw HTML is not rendered." /> : <div className="min-h-64 rounded-lg border border-line p-4"><Markdown>{body}</Markdown></div>}
         <TextField label="Search description" hint="Optional, ~155 characters" value={seo} onChange={(e) => setSeo(e.target.value)} />
@@ -221,7 +221,7 @@ export function NewsAdmin() {
                 {n.status === 'published' ? <Badge tone="ok">Live</Badge> : <Badge>Draft</Badge>}
                 {n.status === 'published' && n.draftBody !== n.publishedBody && <Badge tone="warn">Unpublished edits</Badge>}
                 <Button size="sm" variant="secondary" onClick={() => setEditing(n)}>Edit</Button>
-                <Button size="sm" variant={n.status === 'published' ? 'ghost' : 'flame'} onClick={() => pub.mutate(n)}>{n.status === 'published' ? 'Unpublish' : 'Publish'}</Button>
+                <Button size="sm" variant={n.status === 'published' ? 'ghost' : 'primary'} onClick={() => pub.mutate(n)}>{n.status === 'published' ? 'Unpublish' : 'Publish'}</Button>
               </div>
             </div>
           ))}
@@ -266,12 +266,12 @@ export function PartnersAdmin() {
       <PageHeader title="Partners & staff" description="Partners appear publicly only when published AND owner-approved. Staff contact details appear only with permission." />
       <div className="grid gap-6 xl:grid-cols-2">
         <section>
-          <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-semibold uppercase">Partners / sponsors</h2><Button size="sm" onClick={() => setSp({ name: '', websiteUrl: '', tier: '', isPublished: false, ownerApproved: false, sortOrder: 0 })}><Plus className="size-4" aria-hidden /> Add</Button></div>
+          <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Partners / sponsors</h2><Button size="sm" onClick={() => setSp({ name: '', websiteUrl: '', tier: '', isPublished: false, ownerApproved: false, sortOrder: 0 })}><Plus className="size-4" aria-hidden /> Add</Button></div>
           {sponsors.data?.length === 0 && <EmptyState title="No partners yet" />}
           <ul className="space-y-2">{sponsors.data?.map((s) => <li key={s.id} className="card flex items-center justify-between p-3"><span className="font-semibold">{s.name}</span><span className="flex gap-2">{s.isPublished && s.ownerApproved ? <Badge tone="ok">Public</Badge> : <Badge>Hidden</Badge>}<Button size="sm" variant="ghost" onClick={() => setSp(s)}>Edit</Button></span></li>)}</ul>
         </section>
         <section>
-          <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-semibold uppercase">Staff directory</h2><Button size="sm" onClick={() => setPr({ name: '', title: '', bio: '', publicEmail: '', publicPhone: '', contactPublishingApproved: false, isPublished: false, sortOrder: 0 })}><Plus className="size-4" aria-hidden /> Add</Button></div>
+          <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">Staff directory</h2><Button size="sm" onClick={() => setPr({ name: '', title: '', bio: '', publicEmail: '', publicPhone: '', contactPublishingApproved: false, isPublished: false, sortOrder: 0 })}><Plus className="size-4" aria-hidden /> Add</Button></div>
           {profiles.data?.length === 0 && <EmptyState title="No staff profiles">Confirm names, titles and contact permissions with each person first.</EmptyState>}
           <ul className="space-y-2">{profiles.data?.map((s) => <li key={s.id} className="card flex items-center justify-between p-3"><span><span className="font-semibold">{s.name}</span> <span className="text-sm text-ink-muted">· {s.title}</span></span><span className="flex gap-2">{s.isPublished ? <Badge tone="ok">Public</Badge> : <Badge>Hidden</Badge>}<Button size="sm" variant="ghost" onClick={() => setPr(s)}>Edit</Button></span></li>)}</ul>
         </section>
@@ -387,7 +387,7 @@ export function AuditLog({ tournamentId }: { tournamentId?: string }) {
       {items.length === 0 ? <EmptyState title="No audit events" /> : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-surface-alt text-left text-xs uppercase tracking-wider text-ink-muted"><tr><th className="px-4 py-2.5">When (ET)</th><th className="px-4 py-2.5">Who</th><th className="px-4 py-2.5">Action</th><th className="px-4 py-2.5">Details</th></tr></thead>
+            <thead className="bg-surface-alt text-left text-xs text-ink-muted"><tr><th className="px-4 py-2.5">When (ET)</th><th className="px-4 py-2.5">Who</th><th className="px-4 py-2.5">Action</th><th className="px-4 py-2.5">Details</th></tr></thead>
             <tbody className="divide-y divide-line">
               {items.map((e) => (
                 <tr key={e.id}>

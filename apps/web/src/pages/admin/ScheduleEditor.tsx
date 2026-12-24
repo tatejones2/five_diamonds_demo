@@ -88,21 +88,21 @@ export function ScheduleEditor() {
         </div>
         <div className="flex gap-2">
           <Button variant="secondary" onClick={() => startNew()}><Plus className="size-4" aria-hidden /> Add game</Button>
-          <Button variant="flame" onClick={() => setPublishOpen(true)} disabled={pending === 0}><Send className="size-4" aria-hidden /> Preview & publish</Button>
+          <Button onClick={() => setPublishOpen(true)} disabled={pending === 0}><Send className="size-4" aria-hidden /> Preview & publish</Button>
         </div>
       </Card>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="tablist" aria-label="Day" className="flex gap-2 overflow-x-auto">
           {days.map((d) => (
-            <button key={d} role="tab" aria-selected={d === day} type="button" onClick={() => setDay(d)} className={cx('whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold', d === day ? 'bg-brand-navy text-white' : 'bg-surface text-ink-muted ring-1 ring-line')}>
+            <button key={d} role="tab" aria-selected={d === day} type="button" onClick={() => setDay(d)} className={cx('whitespace-nowrap rounded px-4 py-2 text-sm font-semibold', d === day ? 'bg-brand-sky text-brand-navy-deep' : 'bg-surface text-ink-muted ring-1 ring-line')}>
               {formatCalendarDate(d, { weekday: 'short', month: 'short', day: 'numeric' })} <span>({games.data.filter((g) => g.date === d).length})</span>
             </button>
           ))}
         </div>
         <div className="inline-flex rounded-lg border border-line bg-surface p-1" role="group" aria-label="View">
-          <button type="button" aria-pressed={view === 'board'} onClick={() => setView('board')} className={cx('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold', view === 'board' ? 'bg-surface-sunk' : 'text-ink-muted')}><LayoutGrid className="size-4" aria-hidden /> Board</button>
-          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')} className={cx('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold', view === 'list' ? 'bg-surface-sunk' : 'text-ink-muted')}><List className="size-4" aria-hidden /> List</button>
+          <button type="button" aria-pressed={view === 'board'} onClick={() => setView('board')} className={cx('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold', view === 'board' ? 'bg-surface-alt' : 'text-ink-muted')}><LayoutGrid className="size-4" aria-hidden /> Board</button>
+          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')} className={cx('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold', view === 'list' ? 'bg-surface-alt' : 'text-ink-muted')}><List className="size-4" aria-hidden /> List</button>
         </div>
       </div>
 
@@ -116,12 +116,12 @@ export function ScheduleEditor() {
               <TextField label="Slot every (min)" type="number" min={15} value={slotCfg.step} onChange={(e) => setSlotCfg({ ...slotCfg, step: Number(e.target.value) })} hint="Game + turnaround" />
             </div>
           </details>
-          <div className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface" role="region" aria-label={`Schedule board for ${day}`} tabIndex={0}>
+          <div className="overflow-x-auto rounded-xl border border-line bg-surface" role="region" aria-label={`Schedule board for ${day}`} tabIndex={0}>
             <table className="w-full min-w-[720px] border-collapse text-sm">
               <thead>
                 <tr className="bg-surface-alt">
-                  <th scope="col" className="sticky left-0 z-10 w-20 bg-surface-alt px-3 py-2 text-left text-xs uppercase text-ink-muted">Time</th>
-                  {fields.map((f) => <th key={f.id} scope="col" className="px-2 py-2 text-left text-xs font-semibold uppercase text-ink-muted">{f.label}</th>)}
+                  <th scope="col" className="sticky left-0 z-10 w-20 bg-surface-alt px-3 py-2 text-left text-xs text-ink-muted">Time</th>
+                  {fields.map((f) => <th key={f.id} scope="col" className="px-2 py-2 text-left text-xs font-semibold text-ink-muted">{f.label}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -170,7 +170,7 @@ const fromMin = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:$
 function BoardGame({ g, issues, teamName, divisionName, onEdit }: { g: AdminGame; issues?: ScheduleIssue[]; teamName: (id: string | null) => string | null; divisionName: string; onEdit: () => void }) {
   const err = issues?.some((i) => i.severity === 'error');
   return (
-    <button type="button" onClick={onEdit} className={cx('mb-1 block w-full rounded-lg border p-2 text-left text-xs transition hover:shadow-sm', err ? 'border-danger bg-danger-soft' : issues?.length ? 'border-warn bg-warn-soft' : g.stage === 'bracket' ? 'border-brand-flame/40 bg-brand-flame-soft' : 'border-brand-sky/40 bg-brand-sky-soft')}>
+    <button type="button" onClick={onEdit} className={cx('mb-1 block w-full rounded-lg border p-2 text-left text-xs transition hover:border-brand-sky', err ? 'border-danger bg-danger-soft' : issues?.length ? 'border-warn bg-warn-soft' : g.stage === 'bracket' ? 'border-brand-flame bg-surface' : 'border-brand-sky/40 bg-brand-sky-soft')}>
       <span className="flex items-center justify-between gap-1 font-semibold">
         <span className="tabular">{g.time ? formatEasternTime(g.startsAt!) : 'TBD'}</span>
         <span className="text-[10px] uppercase text-ink-muted">{divisionName}{g.poolLabel ? ` · ${g.poolLabel}` : ''}</span>
@@ -191,7 +191,7 @@ function GameList({ games, issuesByGame, teamName, t, fields, onEdit, onDuplicat
   return (
     <Card className="overflow-x-auto">
       <table className="w-full min-w-[900px] text-sm">
-        <thead className="bg-surface-alt text-left text-xs uppercase tracking-wider text-ink-muted">
+        <thead className="bg-surface-alt text-left text-xs text-ink-muted">
           <tr><th className="px-3 py-2">Time</th><th className="px-3 py-2">Field</th><th className="px-3 py-2">Division</th><th className="px-3 py-2">Matchup (away @ home)</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Checks</th><th className="px-3 py-2"><span className="sr-only">Actions</span></th></tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -224,7 +224,7 @@ function GameList({ games, issuesByGame, teamName, t, fields, onEdit, onDuplicat
 function IssuesPanel({ issues }: { issues: ScheduleIssue[] }) {
   return (
     <Card className="p-4">
-      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider">Schedule checks</h3>
+      <h3 className="mb-2 text-sm font-bold">Schedule checks</h3>
       <ul className="space-y-1.5 text-sm">
         {issues.map((i, idx) => (
           <li key={idx} className={cx('flex gap-2', i.severity === 'error' ? 'text-danger' : 'text-warn')}>
@@ -325,11 +325,11 @@ function PublishDialog({ preview, onClose, onPublished }: { preview: Preview; on
     );
   }
   return (
-    <Dialog open onClose={onClose} title="Review & publish schedule" footer={<><Button variant="secondary" onClick={onClose}>Back to editing</Button><Button variant="flame" onClick={() => m.mutate()} loading={m.isPending} disabled={errors.length > 0 || (warnings.length > 0 && !ack)}>Publish now</Button></>}>
+    <Dialog open onClose={onClose} title="Review & publish schedule" footer={<><Button variant="secondary" onClick={onClose}>Back to editing</Button><Button onClick={() => m.mutate()} loading={m.isPending} disabled={errors.length > 0 || (warnings.length > 0 && !ack)}>Publish now</Button></>}>
       <div className="space-y-4">
         <ul className="grid grid-cols-3 gap-2 text-center">
           {[['Added', preview.changes.added.length], ['Changed', preview.changes.changed.length], ['Removed', preview.changes.removed.length]].map(([l, n]) => (
-            <li key={l} className="rounded-lg bg-surface-alt p-3"><p className="tabular font-display text-2xl font-bold">{n}</p><p className="text-xs uppercase text-ink-muted">{l}</p></li>
+            <li key={l} className="rounded-lg bg-surface-alt p-3"><p className="tabular text-2xl font-bold">{n}</p><p className="text-xs uppercase text-ink-muted">{l}</p></li>
           ))}
         </ul>
         {errors.length > 0 && <Alert tone="danger" title={`${errors.length} error${errors.length === 1 ? '' : 's'} must be fixed first`}><ul className="list-disc pl-5">{errors.map((e, i) => <li key={i}>{e.message}</li>)}</ul></Alert>}

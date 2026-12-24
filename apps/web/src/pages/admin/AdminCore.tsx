@@ -15,7 +15,7 @@ export const useVenues = () =>
   useQuery({ queryKey: ['admin-venues'], queryFn: () => api<{ id: string; name: string; slug: string; city: string | null; state: string | null; isPublished: boolean; version: number; addressLine1: string | null; postalCode: string | null; directions: string | null; parking: string | null; policies: string | null; mapUrl: string | null; fields: { id: string; name: string; hasLights: boolean; isActive: boolean; notes: string | null }[] }[]>('/admin/venues') });
 
 const statusTone: Record<TournamentStatus, 'neutral' | 'ok' | 'info' | 'navy' | 'danger'> = { draft: 'neutral', published_open: 'ok', registration_closed: 'info', in_progress: 'navy', completed: 'neutral', canceled: 'danger' };
-export const TStatus = ({ s }: { s: TournamentStatus }) => <Badge tone={statusTone[s]} dot>{STATUS_LABELS.tournament[s]}</Badge>;
+export const TStatus = ({ s }: { s: TournamentStatus }) => <Badge tone={statusTone[s]}>{STATUS_LABELS.tournament[s]}</Badge>;
 
 export function AdminLayout() {
   useSeo({ title: 'Admin', noindex: true });
@@ -40,11 +40,11 @@ export function AdminLayout() {
   return (
     <div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[230px_1fr]">
       <nav aria-label="Admin" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-        <p className="mb-2 hidden px-3 text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle lg:block">Staff tools</p>
+        <p className="mb-2 hidden px-3 text-xs font-semibold text-ink-subtle lg:block">Staff tools</p>
         <ul className="flex gap-1 overflow-x-auto lg:flex-col">
           {items.filter((i) => i.show).map(({ to, label, icon: Icon, end }) => (
             <li key={to}>
-              <NavLink to={to} end={end} className={({ isActive }) => cx('flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold', isActive ? 'bg-brand-navy text-white' : 'text-ink-muted hover:bg-surface hover:text-ink')}>
+              <NavLink to={to} end={end} className={({ isActive }) => cx('flex items-center gap-2.5 whitespace-nowrap border-l-4 px-3 py-2 text-sm font-semibold', isActive ? 'border-brand-flame text-brand-navy' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
                 <Icon className="size-4" aria-hidden /> {label}
               </NavLink>
             </li>
@@ -70,7 +70,7 @@ export function AdminOverview() {
   const live = q.data.tournaments.filter((t) => t.status === 'in_progress');
   return (
     <>
-      <PageHeader eyebrow="Operations" title="Overview" actions={<LinkButton to="/admin/tournaments/new"><Plus className="size-4" aria-hidden /> New tournament</LinkButton>} />
+      <PageHeader title="Overview" actions={<LinkButton to="/admin/tournaments/new"><Plus className="size-4" aria-hidden /> New tournament</LinkButton>} />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Stat label="Live now" value={live.length} />
         <Stat label="Active notices" value={q.data.activeNotices} />
@@ -78,7 +78,7 @@ export function AdminOverview() {
       </div>
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="p-5">
-          <h2 className="mb-3 text-lg font-semibold uppercase">Tournaments</h2>
+          <h2 className="mb-3 text-lg font-bold">Tournaments</h2>
           {q.data.tournaments.length === 0 ? <p className="text-sm text-ink-muted">None yet.</p> : (
             <ul className="divide-y divide-line">
               {q.data.tournaments.map((t) => (
@@ -94,7 +94,7 @@ export function AdminOverview() {
           )}
         </Card>
         <Card className="p-5">
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold uppercase"><Activity className="size-5" aria-hidden /> Recent changes</h2>
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Activity className="size-5" aria-hidden /> Recent changes</h2>
           {q.data.recent.length === 0 ? <p className="text-sm text-ink-muted">No activity yet.</p> : (
             <ul className="space-y-3 text-sm">
               {q.data.recent.map((e) => (
@@ -113,8 +113,8 @@ export function AdminOverview() {
 
 const Stat = ({ label, value }: { label: string; value: number }) => (
   <Card className="p-5">
-    <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">{label}</p>
-    <p className="tabular mt-1 font-display text-4xl font-bold text-brand-navy">{value}</p>
+    <p className="text-xs font-semibold text-ink-subtle">{label}</p>
+    <p className="tabular mt-1 text-4xl font-bold text-brand-navy">{value}</p>
   </Card>
 );
 
@@ -126,7 +126,7 @@ export function AdminTournamentList() {
       {q.isPending ? <SkeletonList /> : q.isError ? <ErrorState error={q.error} retry={() => q.refetch()} /> : q.data.length === 0 ? <EmptyState title="No tournaments" action={<LinkButton to="/admin/tournaments/new">Create the first one</LinkButton>} /> : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
-            <thead className="bg-surface-alt text-left text-xs uppercase tracking-wider text-ink-muted">
+            <thead className="bg-surface-alt text-left text-xs text-ink-muted">
               <tr><th className="px-4 py-2.5">Tournament</th><th className="px-4 py-2.5">Dates</th><th className="px-4 py-2.5">Status</th><th className="px-4 py-2.5">Review</th></tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -232,7 +232,7 @@ export function AdminTournamentNew() {
   });
   return (
     <>
-      <PageHeader eyebrow={<Link to="/admin/tournaments" className="hover:underline">Tournaments</Link>} title="New tournament" description="Saved as a draft. Nothing is public until you publish." />
+      <PageHeader back={{ to: '/admin/tournaments', label: 'Tournaments' }} title="New tournament" description="Saved as a draft. Nothing is public until you publish." />
       <Card className="p-6"><TournamentForm initial={blank} onSubmit={(p) => m.mutate(p)} pending={m.isPending} error={m.error} submitLabel="Create draft" /></Card>
     </>
   );
@@ -301,17 +301,17 @@ export function AdminTournamentSetup() {
   return (
     <div className="grid gap-6 2xl:grid-cols-[1fr_340px]">
       <Card className="p-6">
-        <h2 className="mb-4 text-lg font-semibold uppercase">Event details</h2>
+        <h2 className="mb-4 text-lg font-bold">Event details</h2>
         {save.isSuccess && <Alert tone="ok" title="Saved" className="mb-4" />}
         <TournamentForm key={t.version} initial={initial} onSubmit={(p) => save.mutate(p)} pending={save.isPending} error={save.error} submitLabel="Save changes" lockReview={t.counts.confirmed + t.counts.pending + t.counts.waitlisted > 0} />
       </Card>
       <div className="space-y-4">
         <Card className="p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-wider">Lifecycle</h2>
+          <h2 className="text-sm font-bold">Lifecycle</h2>
           <p className="mt-2 text-sm">Current: <TStatus s={t.status} /></p>
           <div className="mt-3 flex flex-col gap-2">
             {TOURNAMENT_TRANSITIONS[t.status].map((s) => (
-              <Button key={s} variant={s === 'canceled' ? 'secondary' : s === 'published_open' ? 'flame' : 'primary'} size="sm" onClick={() => setTransition(s)}>
+              <Button key={s} variant={s === 'canceled' ? 'secondary' : 'primary'} size="sm" onClick={() => setTransition(s)}>
                 {s === 'published_open' ? (t.status === 'draft' ? 'Publish & open registration' : 'Reopen registration') : s === 'draft' ? 'Unpublish (back to draft)' : `Move to ${STATUS_LABELS.tournament[s]}`}
               </Button>
             ))}
@@ -319,7 +319,7 @@ export function AdminTournamentSetup() {
           {t.status === 'draft' && t.divisions.length === 0 && <p className="mt-2 text-xs text-warn">Add a division before publishing.</p>}
         </Card>
         <Card className="p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-wider">Roster editing</h2>
+          <h2 className="text-sm font-bold">Roster editing</h2>
           <p className="mt-2 text-sm text-ink-muted">{rosterLocked ? `Locked since ${formatEasternStamp(t.rosterLocksAt!)}. Submitted rosters are frozen.` : t.rosterLocksAt ? `Locks ${formatEasternStamp(t.rosterLocksAt)}.` : 'No deadline set.'}</p>
           <FormError error={lockNow.error} />
           <Button size="sm" variant="secondary" className="mt-3" onClick={() => lockNow.mutate(!rosterLocked)} loading={lockNow.isPending}>{rosterLocked ? 'Reopen roster edits' : 'Lock rosters now'}</Button>
@@ -346,7 +346,7 @@ export function AdminDivisions() {
   return (
     <>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-semibold uppercase">Divisions</h2>
+        <h2 className="text-xl font-bold">Divisions</h2>
         <Button onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden /> Add division</Button>
       </div>
       <FormError error={del.error} />
@@ -356,7 +356,7 @@ export function AdminDivisions() {
             <Card key={d.id} className="p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="font-display text-xl font-semibold uppercase">{d.name}</h3>
+                  <h3 className="text-xl font-bold">{d.name}</h3>
                   <p className="text-sm text-ink-muted">{d.ageLabel}{d.classification ? ` · ${d.classification}` : ''} · {d.defaultGameMinutes} min games</p>
                 </div>
                 <Badge tone={d.heldSpots >= d.capacity ? 'danger' : 'ok'}>{d.heldSpots} / {d.capacity} spots</Badge>

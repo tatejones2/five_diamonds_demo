@@ -1,5 +1,5 @@
 import { clsx } from 'clsx';
-import { AlertTriangle, CheckCircle2, Info, Loader2, OctagonAlert, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronLeft, Info, Loader2, OctagonAlert, RefreshCw, X } from 'lucide-react';
 import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { ApiRequestError } from '../lib/api';
@@ -8,13 +8,12 @@ export const cx = clsx;
 
 // ---- Buttons --------------------------------------------------------------------------------
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'flame';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-brand-navy text-white hover:bg-brand-navy-deep shadow-sm',
-  flame: 'bg-brand-flame text-white hover:brightness-95 shadow-sm',
-  secondary: 'bg-surface text-ink border border-line-strong hover:bg-surface-sunk',
+  primary: 'bg-brand-flame text-brand-navy-deep hover:bg-brand-flame-hover',
+  secondary: 'bg-surface text-ink border border-line-strong hover:border-brand-sky hover:bg-brand-sky-soft',
   ghost: 'text-brand-navy hover:bg-brand-sky-soft',
   danger: 'bg-danger text-white hover:brightness-95',
 };
@@ -43,19 +42,18 @@ export function LinkButton({ variant, size, className, ...rest }: LinkProps & { 
 
 export type Tone = 'neutral' | 'ok' | 'warn' | 'danger' | 'info' | 'navy' | 'flame';
 const tones: Record<Tone, string> = {
-  neutral: 'bg-surface-sunk text-ink-muted ring-line',
+  neutral: 'bg-surface-alt text-ink-muted ring-line',
   ok: 'bg-ok-soft text-ok ring-ok/25',
   warn: 'bg-warn-soft text-warn ring-warn/25',
   danger: 'bg-danger-soft text-danger ring-danger/25',
   info: 'bg-info-soft text-info ring-info/25',
   navy: 'bg-brand-navy text-white ring-white/50',
-  flame: 'bg-brand-flame-soft text-brand-flame-ink ring-brand-flame/25',
+  flame: 'bg-brand-flame text-brand-navy-deep ring-brand-flame',
 };
 
-export function Badge({ tone = 'neutral', children, className, dot }: { tone?: Tone; children: ReactNode; className?: string; dot?: boolean }) {
+export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
-    <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset', tones[tone], className)}>
-      {dot && <span className="size-1.5 rounded-full bg-current" aria-hidden />}
+    <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded px-2 py-0.5 text-xs font-semibold ring-1 ring-inset', tones[tone], className)}>
       {children}
     </span>
   );
@@ -63,7 +61,7 @@ export function Badge({ tone = 'neutral', children, className, dot }: { tone?: T
 
 export function DemoTag({ className }: { className?: string }) {
   return (
-    <span className={cx('inline-flex items-center rounded border border-dashed border-brand-flame px-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-flame', className)} title="Fictional demonstration data">
+    <span className={cx('inline-flex items-center rounded border border-line-strong px-1.5 text-[11px] font-semibold text-ink-muted', className)} title="Fictional demonstration data">
       Demo
     </span>
   );
@@ -71,12 +69,17 @@ export function DemoTag({ className }: { className?: string }) {
 
 // ---- Layout pieces -------------------------------------------------------------------------------
 
-export function PageHeader({ eyebrow, title, description, actions, children }: { eyebrow?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
+/** `back` is a plain link to the parent page, shown above the title on detail pages. */
+export function PageHeader({ back, title, description, actions, children }: { back?: { to: string; label: ReactNode }; title: ReactNode; description?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-4 pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        {eyebrow && <div className="eyebrow mb-1.5">{eyebrow}</div>}
-        <h1 className="text-3xl font-semibold uppercase leading-tight text-ink sm:text-4xl">{title}</h1>
+        {back && (
+          <Link to={back.to} className="mb-2 inline-flex items-center gap-1 text-sm font-medium text-brand-navy hover:underline">
+            <ChevronLeft className="size-4" aria-hidden /> {back.label}
+          </Link>
+        )}
+        <h1 className="text-3xl font-semibold uppercase leading-tight sm:text-4xl">{title}</h1>
         {description && <p className="mt-2 max-w-2xl text-ink-muted">{description}</p>}
         {children}
       </div>
@@ -92,7 +95,7 @@ export function Card({ className, children, as: As = 'div' }: { className?: stri
 export function SectionTitle({ children, action, id }: { children: ReactNode; action?: ReactNode; id?: string }) {
   return (
     <div className="mb-4 flex items-end justify-between gap-4">
-      <h2 id={id} className="text-xl font-semibold uppercase text-ink sm:text-2xl">
+      <h2 id={id} className="font-display text-2xl font-semibold uppercase">
         {children}
       </h2>
       {action}
@@ -137,7 +140,7 @@ export function Spinner({ label = 'Loading' }: { label?: string }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cx('animate-pulse rounded-lg bg-surface-sunk', className)} aria-hidden />;
+  return <div className={cx('animate-pulse rounded-lg bg-surface-alt', className)} aria-hidden />;
 }
 
 export function SkeletonList({ rows = 3 }: { rows?: number }) {
@@ -150,13 +153,12 @@ export function SkeletonList({ rows = 3 }: { rows?: number }) {
   );
 }
 
-export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+export function EmptyState({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-[var(--radius-card)] border border-dashed border-line-strong bg-surface px-6 py-12 text-center">
-      {icon && <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-brand-sky-soft text-brand-navy">{icon}</div>}
-      <p className="font-display text-lg font-semibold uppercase text-ink">{title}</p>
-      {children && <div className="mx-auto mt-2 max-w-md text-sm text-ink-muted">{children}</div>}
-      {action && <div className="mt-5 flex justify-center">{action}</div>}
+    <div className="py-2">
+      <p className="text-lg font-bold text-brand-navy-deep">{title}</p>
+      {children && <div className="mt-1 max-w-prose text-ink-muted">{children}</div>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
@@ -165,9 +167,9 @@ export function ErrorState({ error, retry }: { error: unknown; retry?: () => voi
   const offline = error instanceof ApiRequestError && error.code === 'NETWORK';
   const notFound = error instanceof ApiRequestError && error.status === 404;
   return (
-    <div role="alert" className="rounded-[var(--radius-card)] border border-danger/25 bg-danger-soft/60 px-6 py-10 text-center">
-      <p className="font-display text-lg font-semibold uppercase text-ink">{notFound ? 'Not found' : offline ? "You're offline" : "Couldn't load this"}</p>
-      <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
+    <div role="alert" className="py-2">
+      <p className="text-lg font-bold text-brand-navy-deep">{notFound ? 'Not found' : offline ? "You're offline" : "Couldn't load this"}</p>
+      <p className="mt-1 max-w-prose text-ink-muted">
         {notFound ? "This page doesn't exist or isn't public yet." : offline ? 'Check your connection. Information shown elsewhere may be out of date.' : error instanceof ApiRequestError ? error.message : 'Please try again.'}
       </p>
       {retry && !notFound && (
@@ -217,7 +219,7 @@ function FieldShell({ id, label, hint, error, required, className, children }: F
 
 const inputCls = (error?: string) =>
   cx(
-    'h-11 w-full rounded-lg border bg-surface px-3 text-[15px] text-ink placeholder:text-ink-subtle/70 transition focus:border-brand-sky focus:outline-none focus:ring-4 focus:ring-brand-sky/15 disabled:bg-surface-sunk',
+    'h-11 w-full rounded-lg border bg-surface px-3 text-[15px] text-ink placeholder:text-ink-subtle/70 transition focus:border-brand-navy focus:outline-none focus:ring-4 focus:ring-brand-sky/40 disabled:bg-surface-alt',
     error ? 'border-danger' : 'border-line-strong',
   );
 
@@ -307,15 +309,15 @@ export function Dialog({ open, onClose, title, children, footer, wide }: { open:
         e.preventDefault();
         onClose();
       }}
-      className={cx('m-auto w-[calc(100%-2rem)] rounded-2xl bg-surface p-0 text-ink shadow-[var(--shadow-lift)] backdrop:bg-ink/50 backdrop:backdrop-blur-[2px]', wide ? 'max-w-3xl' : 'max-w-lg')}
+      className={cx('m-auto w-[calc(100%-2rem)] rounded-2xl bg-surface p-0 text-ink shadow-[var(--shadow-lift)] backdrop:bg-ink/50', wide ? 'max-w-3xl' : 'max-w-lg')}
     >
       {open && (
         <div className="flex max-h-[85vh] flex-col">
           <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
-            <h2 id={titleId} className="text-lg font-semibold uppercase">
+            <h2 id={titleId} className="text-lg font-bold">
               {title}
             </h2>
-            <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-ink-subtle hover:bg-surface-sunk" aria-label="Close dialog">
+            <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-ink-subtle hover:bg-surface-alt" aria-label="Close dialog">
               <X className="size-5" />
             </button>
           </div>

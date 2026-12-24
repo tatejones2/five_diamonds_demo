@@ -24,8 +24,8 @@ export function AdminRegistrations() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-xl font-semibold uppercase">Registrations</h2>
-        <a href={`/api/admin/tournaments/${t.id}/registrations.csv?${qs}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold hover:bg-surface-sunk">
+        <h2 className="text-xl font-bold">Registrations</h2>
+        <a href={`/api/admin/tournaments/${t.id}/registrations.csv?${qs}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-sm font-semibold hover:bg-surface-alt">
           <Download className="size-4" aria-hidden /> Export CSV
         </a>
       </div>
@@ -43,7 +43,7 @@ export function AdminRegistrations() {
       {list.isPending ? <SkeletonList /> : list.isError ? <ErrorState error={list.error} retry={() => list.refetch()} /> : list.data.length === 0 ? <EmptyState title="No registrations match" /> : (
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[860px] text-sm">
-            <thead className="bg-surface-alt text-left text-xs uppercase tracking-wider text-ink-muted">
+            <thead className="bg-surface-alt text-left text-xs text-ink-muted">
               <tr><th className="px-4 py-2.5">Team</th><th className="px-4 py-2.5">Division</th><th className="px-4 py-2.5">Status</th><th className="px-4 py-2.5">Payment</th><th className="px-4 py-2.5">Manager</th><th className="px-4 py-2.5">Roster</th><th className="px-4 py-2.5"><span className="sr-only">Actions</span></th></tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -128,7 +128,7 @@ function RosterDialog({ r, onClose }: { r: AdminRegistrationDto; onClose: () => 
       {q.isPending ? <SkeletonList rows={1} /> : q.isError ? <ErrorState error={q.error} /> : !latest || latest.entries.length === 0 ? <p className="text-sm text-ink-muted">No players submitted.</p> : (
         <>
           <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase text-ink-muted"><tr><th className="w-16 py-1">#</th><th className="py-1">Player</th></tr></thead>
+            <thead className="text-left text-xs text-ink-muted"><tr><th className="w-16 py-1">#</th><th className="py-1">Player</th></tr></thead>
             <tbody className="divide-y divide-line">{latest.entries.map((e, i) => <tr key={i}><td className="tabular py-1.5 font-semibold">{e.jerseyNumber}</td><td className="py-1.5">{e.playerName}</td></tr>)}</tbody>
           </table>
           <p className="mt-3 text-xs text-ink-subtle">Revision {latest.revision} of {q.data!.length} · {formatEasternStamp(latest.createdAt)}{latest.reason ? ` · ${latest.reason}` : ''}</p>

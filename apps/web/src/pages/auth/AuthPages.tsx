@@ -1,9 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
-import { MailCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { BrandLogo } from '../../components/brand';
-import { Alert, Button, Card, Checkbox, FormError, LinkButton, Spinner, TextField } from '../../components/ui';
+import { Alert, Button, Checkbox, FormError, LinkButton, Spinner, TextField } from '../../components/ui';
 import { ApiRequestError } from '../../lib/api';
 import { useAuthActions, useMe } from '../../lib/auth';
 import { useSeo } from '../../lib/seo';
@@ -11,17 +9,10 @@ import { useSeo } from '../../lib/seo';
 function AuthShell({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
   useSeo({ title, noindex: true });
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] items-start justify-center px-4 py-12 sm:items-center">
-      <div className="w-full max-w-md">
-        <div className="mb-6 flex justify-center">
-          <BrandLogo />
-        </div>
-        <Card className="p-6 sm:p-8">
-          <h1 className="text-2xl font-semibold uppercase">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>}
-          <div className="mt-6">{children}</div>
-        </Card>
-      </div>
+    <div className="mx-auto w-full max-w-md px-4 py-10 sm:py-16">
+      <h1 className="text-3xl font-semibold uppercase leading-tight">{title}</h1>
+      {subtitle && <p className="mt-2 text-ink-muted">{subtitle}</p>}
+      <div className="mt-6">{children}</div>
     </div>
   );
 }
@@ -82,7 +73,7 @@ export function Login() {
           Sign in
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-ink-muted">
+      <p className="mt-6 text-sm text-ink-muted">
         New team manager?{' '}
         <Link to={`/auth/sign-up${params.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand-navy hover:underline">
           Create an account
@@ -113,7 +104,7 @@ export function SignUp() {
           Create account
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-ink-muted">
+      <p className="mt-6 text-sm text-ink-muted">
         Already have an account?{' '}
         <Link to="/auth/login" className="font-semibold text-brand-navy hover:underline">
           Sign in
@@ -145,12 +136,9 @@ export function VerifyEmail() {
       {error ? (
         <Alert tone="danger" title="That link didn't work">It may have expired or already been used. Sign in to request a new one.</Alert>
       ) : (
-        <div className="flex gap-4">
-          <MailCheck className="size-10 shrink-0 text-brand-sky-ink" aria-hidden />
-          <p className="text-sm text-ink-muted">
-            We sent a verification link{email && <> to <strong className="text-ink">{email}</strong></>}. Open it to activate your account. The link expires in 24 hours.
-          </p>
-        </div>
+        <p className="text-ink-muted">
+          We sent a verification link{email && <> to <strong className="text-ink">{email}</strong></>}. Open it to activate your account. The link expires in 24 hours.
+        </p>
       )}
       {email && (
         <div className="mt-5">
@@ -166,7 +154,7 @@ export function VerifyEmail() {
           )}
         </div>
       )}
-      <p className="mt-5 text-center text-sm">
+      <p className="mt-5 text-sm">
         <Link to="/auth/login" className="font-semibold text-brand-navy hover:underline">
           Back to sign in
         </Link>

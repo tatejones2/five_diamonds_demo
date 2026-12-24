@@ -1,12 +1,12 @@
 import type { PublicAnnouncement, PublicTournamentSummary } from '@fd/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CalendarDays, ExternalLink, Lightbulb, Mail, MapPin, Phone, Radio } from 'lucide-react';
+import { ChevronDown, ExternalLink, Mail, MapPin, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { AlertBanner } from '../../components/alerts';
 import { Markdown } from '../../components/Markdown';
 import { TournamentBadges } from '../../components/status';
-import { Alert, Button, Card, DemoTag, EmptyState, ErrorState, FormError, LinkButton, PageHeader, SelectField, SkeletonList, TextArea, TextField } from '../../components/ui';
+import { Alert, Badge, Button, buttonClass, Card, DemoTag, EmptyState, ErrorState, FormError, LinkButton, PageHeader, SectionTitle, SelectField, SkeletonList, TextArea, TextField } from '../../components/ui';
 import { api, ApiRequestError } from '../../lib/api';
 import { formatCalendarDate, formatDateRange, formatEasternStamp } from '../../lib/format';
 import { useSeo } from '../../lib/seo';
@@ -20,13 +20,13 @@ export function GameDay() {
   const q = useQuery({ queryKey: ['game-day'], queryFn: () => api<GameDayItem[]>('/game-day'), refetchInterval: 30_000 });
   return (
     <div className="container-page py-10">
-      <PageHeader eyebrow={<span className="inline-flex items-center gap-1.5"><Radio className="size-3.5" aria-hidden /> Game Day</span>} title="This Week" description="Pick your event for schedules, live scores, brackets and updates. Refreshes automatically." />
+      <PageHeader title="This Week" description="Pick your event for schedules, live scores, brackets and updates. Refreshes automatically." />
       {q.isPending ? (
         <SkeletonList rows={2} />
       ) : q.isError ? (
         <ErrorState error={q.error} retry={() => q.refetch()} />
       ) : q.data.length === 0 ? (
-        <EmptyState icon={<CalendarDays className="size-6" />} title="No games this week" action={<LinkButton to="/tournaments">See upcoming tournaments</LinkButton>}>
+        <EmptyState title="No games this week" action={<LinkButton to="/tournaments">See upcoming tournaments</LinkButton>}>
           There are no tournaments in the next seven days.
         </EmptyState>
       ) : (
@@ -37,11 +37,11 @@ export function GameDay() {
                 <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      {t.isToday && <span className="rounded bg-brand-flame px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">Today</span>}
+                      {t.isToday && <Badge tone="flame">Today</Badge>}
                       <TournamentBadges {...t} />
                       {t.isDemo && <DemoTag />}
                     </div>
-                    <h2 className="mt-2 text-2xl font-semibold uppercase">{t.title}</h2>
+                    <h2 className="mt-2 text-xl font-bold">{t.title}</h2>
                     <p className="mt-1 text-sm text-ink-muted">
                       {formatDateRange(t.startsOn, t.endsOn)} · {t.venues.map((v) => v.name).join(', ') || t.region}
                     </p>
@@ -83,7 +83,7 @@ export function Facilities() {
   const q = useQuery({ queryKey: ['facilities'], queryFn: () => api<{ id: string; slug: string; name: string; city: string | null; state: string | null; addressLine1: string | null; isDemo: boolean }[]>('/facilities') });
   return (
     <div className="container-page py-10">
-      <PageHeader eyebrow="Ballparks" title="Facilities" description="Directions, parking and policies for each venue." />
+      <PageHeader title="Facilities" description="Directions, parking and policies for each venue." />
       {q.isPending ? (
         <SkeletonList rows={2} />
       ) : q.isError ? (
@@ -93,15 +93,15 @@ export function Facilities() {
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {q.data.map((v) => (
-            <li key={v.id} className="card relative p-5 hover:shadow-[var(--shadow-lift)]">
+            <li key={v.id} className="card relative p-5 hover:border-brand-sky">
               {v.isDemo && <DemoTag className="mb-2" />}
-              <h2 className="text-xl font-semibold uppercase">
+              <h2 className="text-lg font-bold">
                 <Link to={`/facilities/${v.slug}`} className="after:absolute after:inset-0">
                   {v.name}
                 </Link>
               </h2>
               <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-muted">
-                <MapPin className="size-4" aria-hidden />
+                <MapPin className="size-4 shrink-0" aria-hidden />
                 {[v.addressLine1, v.city, v.state].filter(Boolean).join(', ')}
               </p>
             </li>
@@ -126,38 +126,38 @@ export function FacilityDetail() {
   const address = [v.addressLine1, v.city, [v.state, v.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
   return (
     <div className="container-page py-10">
-      <PageHeader eyebrow={<Link to="/facilities" className="hover:underline">Facilities</Link>} title={v.name} description={address}>
+      <PageHeader back={{ to: '/facilities', label: 'Facilities' }} title={v.name} description={address}>
         {v.isDemo && <DemoTag className="mt-2" />}
       </PageHeader>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid gap-8 lg:grid-cols-3">
+        <div className="space-y-8 lg:col-span-2">
           {[
             ['Directions', v.directions],
             ['Parking', v.parking],
             ['Facility policies', v.policies],
           ].map(([h, body]) =>
             body ? (
-              <Card key={h} className="p-5">
-                <h2 className="font-display text-lg font-semibold uppercase">{h}</h2>
-                <Markdown className="mt-2 text-sm">{body}</Markdown>
-              </Card>
+              <section key={h}>
+                <SectionTitle>{h}</SectionTitle>
+                <Markdown>{body}</Markdown>
+              </section>
             ) : null,
           )}
         </div>
-        <aside className="space-y-4">
-          <Card className="p-5">
-            <h2 className="font-display text-lg font-semibold uppercase">Fields</h2>
-            <ul className="mt-3 divide-y divide-line text-sm">
+        <aside className="space-y-6">
+          <section>
+            <h2 className="text-lg font-bold">Fields</h2>
+            <ul className="mt-3 divide-y divide-line border-y border-line">
               {v.fields.map((f) => (
                 <li key={f.id} className="flex items-center justify-between py-2">
                   <span className="font-semibold">{f.name}</span>
-                  {f.hasLights && <span className="inline-flex items-center gap-1 text-xs text-ink-muted"><Lightbulb className="size-3.5" aria-hidden /> Lights</span>}
+                  {f.hasLights && <span className="text-sm text-ink-muted">Lights</span>}
                 </li>
               ))}
             </ul>
-          </Card>
+          </section>
           {address && (
-            <a href={v.mapUrl ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" className="card flex items-center justify-between p-4 font-semibold text-brand-navy hover:bg-brand-sky-soft">
+            <a href={v.mapUrl ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary')}>
               Open in Maps <ExternalLink className="size-4" aria-hidden />
             </a>
           )}
@@ -182,7 +182,7 @@ export function ContentPage({ pageKey, fallbackTitle, legal }: { pageKey: string
   const q = useQuery({ queryKey: ['content', pageKey], queryFn: () => api<PageContent>(`/content/pages?key=${pageKey}`) });
   useSeo({ title: q.data?.title ?? fallbackTitle, description: q.data?.seoDescription ?? undefined });
   return (
-    <div className="container-page max-w-4xl py-10">
+    <div className="container-page py-10">
       {q.isPending ? (
         <SkeletonList rows={2} />
       ) : q.isError ? (
@@ -197,10 +197,8 @@ export function ContentPage({ pageKey, fallbackTitle, legal }: { pageKey: string
       ) : (
         <>
           <PageHeader title={q.data.title ?? fallbackTitle} />
-          <Card className="p-6 sm:p-8">
-            <Markdown>{q.data.body}</Markdown>
-            {q.data.updatedAt && <p className="mt-8 text-xs text-ink-subtle">Last updated {formatCalendarDate(q.data.updatedAt.slice(0, 10))}</p>}
-          </Card>
+          <Markdown>{q.data.body}</Markdown>
+          {q.data.updatedAt && <p className="mt-8 text-sm text-ink-subtle">Last updated {formatCalendarDate(q.data.updatedAt.slice(0, 10))}</p>}
         </>
       )}
     </div>
@@ -211,8 +209,8 @@ export function NewsList() {
   useSeo({ title: 'News', description: 'News and announcements from 5 Diamonds Tournament Baseball.' });
   const q = useQuery({ queryKey: ['news'], queryFn: () => api<{ slug: string; title: string; excerpt: string | null; publishedAt: string | null; isDemo: boolean }[]>('/content/news') });
   return (
-    <div className="container-page max-w-4xl py-10">
-      <PageHeader eyebrow="Latest" title="News" />
+    <div className="container-page py-10">
+      <PageHeader title="News" />
       {q.isPending ? (
         <SkeletonList />
       ) : q.isError ? (
@@ -220,18 +218,18 @@ export function NewsList() {
       ) : q.data.length === 0 ? (
         <EmptyState title="No news yet" />
       ) : (
-        <ul className="space-y-4">
+        <ul className="max-w-3xl divide-y divide-line border-y border-line">
           {q.data.map((n) => (
-            <li key={n.slug} className="card relative p-5 hover:shadow-[var(--shadow-lift)]">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-                {n.publishedAt && formatCalendarDate(n.publishedAt.slice(0, 10))}
-                {n.isDemo && <DemoTag />}
-              </div>
-              <h2 className="mt-1 text-xl font-semibold uppercase">
-                <Link to={`/news/${n.slug}`} className="after:absolute after:inset-0">
+            <li key={n.slug} className="relative py-5">
+              <h2 className="text-lg font-bold">
+                <Link to={`/news/${n.slug}`} className="after:absolute after:inset-0 hover:text-brand-navy hover:underline">
                   {n.title}
                 </Link>
               </h2>
+              <p className="mt-0.5 flex items-center gap-2 text-sm text-ink-subtle">
+                {n.publishedAt && formatCalendarDate(n.publishedAt.slice(0, 10))}
+                {n.isDemo && <DemoTag />}
+              </p>
               {n.excerpt && <p className="mt-1 text-ink-muted">{n.excerpt}</p>}
             </li>
           ))}
@@ -246,21 +244,19 @@ export function NewsPost() {
   const q = useQuery({ queryKey: ['news', slug], queryFn: () => api<{ title: string; body: string | null; publishedAt: string | null; isDemo: boolean; excerpt: string | null }>(`/content/news?key=${encodeURIComponent(slug)}`) });
   useSeo({ title: q.data?.title, description: q.data?.excerpt ?? undefined });
   return (
-    <div className="container-page max-w-3xl py-10">
+    <div className="container-page py-10">
       {q.isPending ? (
         <SkeletonList rows={2} />
       ) : q.isError ? (
         <ErrorState error={q.error} retry={() => q.refetch()} />
       ) : (
         <article>
-          <PageHeader eyebrow={<Link to="/news" className="hover:underline">News</Link>} title={q.data.title}>
+          <PageHeader back={{ to: '/news', label: 'News' }} title={q.data.title}>
             <p className="mt-2 flex items-center gap-2 text-sm text-ink-subtle">
               {q.data.publishedAt && formatEasternStamp(q.data.publishedAt)} {q.data.isDemo && <DemoTag />}
             </p>
           </PageHeader>
-          <Card className="p-6 sm:p-8">
-            <Markdown>{q.data.body}</Markdown>
-          </Card>
+          <Markdown>{q.data.body}</Markdown>
         </article>
       )}
     </div>
@@ -272,23 +268,20 @@ export function Staff() {
   const q = useQuery({ queryKey: ['staff-public'], queryFn: () => api<{ id: string; name: string; title: string; bio: string | null; publicEmail: string | null; publicPhone: string | null }[]>('/content/staff') });
   return (
     <div className="container-page py-10">
-      <PageHeader eyebrow="Our team" title="Tournament Staff" />
+      <PageHeader title="Tournament Staff" />
       {q.isPending ? (
         <SkeletonList />
       ) : q.isError ? (
         <ErrorState error={q.error} retry={() => q.refetch()} />
       ) : q.data.length === 0 ? (
-        <EmptyState title="Staff directory coming soon">For questions now, use the contact page.</EmptyState>
+        <EmptyState title="Staff directory coming soon" action={<LinkButton to="/contact" variant="secondary">Contact us</LinkButton>}>For questions now, use the contact page.</EmptyState>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="max-w-3xl divide-y divide-line border-y border-line">
           {q.data.map((s) => (
-            <li key={s.id} className="card p-5">
-              <div className="flex size-14 items-center justify-center rounded-full bg-brand-navy font-display text-xl font-bold text-white" aria-hidden>
-                {s.name.split(' ').map((p) => p[0]).slice(0, 2).join('')}
-              </div>
-              <h2 className="mt-3 text-xl font-semibold uppercase">{s.name}</h2>
-              <p className="text-sm font-semibold text-brand-flame">{s.title}</p>
-              {s.bio && <p className="mt-2 text-sm text-ink-muted">{s.bio}</p>}
+            <li key={s.id} className="py-5">
+              <h2 className="text-lg font-bold">{s.name}</h2>
+              <p className="font-medium text-ink-muted">{s.title}</p>
+              {s.bio && <p className="mt-2 max-w-[68ch] text-ink-muted">{s.bio}</p>}
               <div className="mt-3 space-y-1 text-sm">
                 {s.publicEmail && <a className="flex items-center gap-1.5 text-brand-navy hover:underline" href={`mailto:${s.publicEmail}`}><Mail className="size-4" aria-hidden /> {s.publicEmail}</a>}
                 {s.publicPhone && <a className="flex items-center gap-1.5 text-brand-navy hover:underline" href={`tel:${s.publicPhone}`}><Phone className="size-4" aria-hidden /> {s.publicPhone}</a>}
@@ -306,7 +299,7 @@ export function Partners() {
   const q = useQuery({ queryKey: ['sponsors'], queryFn: () => api<{ id: string; name: string; websiteUrl: string | null; tier: string | null }[]>('/content/sponsors') });
   return (
     <div className="container-page py-10">
-      <PageHeader eyebrow="Thank you" title="Partners & Sponsors" description="We appreciate the organizations that support youth baseball in the Triad." actions={<LinkButton to="/sponsorship" variant="secondary">Become a partner</LinkButton>} />
+      <PageHeader title="Partners & Sponsors" description="We appreciate the organizations that support youth baseball in the Triad." actions={<LinkButton to="/sponsorship" variant="secondary">Become a partner</LinkButton>} />
       {q.isPending ? (
         <SkeletonList />
       ) : q.isError ? (
@@ -314,12 +307,14 @@ export function Partners() {
       ) : q.data.length === 0 ? (
         <EmptyState title="Partner listings coming soon" action={<LinkButton to="/contact">Ask about sponsorship</LinkButton>} />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="max-w-3xl divide-y divide-line border-y border-line">
           {q.data.map((s) => (
-            <li key={s.id} className="card flex flex-col items-center justify-center p-6 text-center">
-              <p className="font-display text-xl font-semibold uppercase">{s.name}</p>
-              {s.tier && <p className="text-xs text-ink-subtle">{s.tier}</p>}
-              {s.websiteUrl && <a href={s.websiteUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand-navy hover:underline">Visit <ExternalLink className="size-3.5" aria-hidden /></a>}
+            <li key={s.id} className="flex items-center justify-between gap-4 py-4">
+              <div>
+                <p className="text-lg font-bold">{s.name}</p>
+                {s.tier && <p className="text-sm text-ink-subtle">{s.tier}</p>}
+              </div>
+              {s.websiteUrl && <a href={s.websiteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-navy hover:underline">Visit <ExternalLink className="size-3.5" aria-hidden /></a>}
             </li>
           ))}
         </ul>
@@ -332,8 +327,8 @@ export function Faq() {
   useSeo({ title: 'FAQ' });
   const q = useQuery({ queryKey: ['faqs'], queryFn: () => api<{ id: string; question: string; answer: string }[]>('/content/faqs') });
   return (
-    <div className="container-page max-w-3xl py-10">
-      <PageHeader eyebrow="Help" title="Frequently Asked Questions" />
+    <div className="container-page py-10">
+      <PageHeader title="Frequently Asked Questions" />
       {q.isPending ? (
         <SkeletonList />
       ) : q.isError ? (
@@ -341,16 +336,16 @@ export function Faq() {
       ) : q.data.length === 0 ? (
         <EmptyState title="No FAQs yet" />
       ) : (
-        <div className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface">
+        <div className="max-w-3xl divide-y divide-line border-y border-line">
           {q.data.map((f) => (
-            <details key={f.id} className="group p-5">
-              <summary className="cursor-pointer list-none font-semibold text-ink marker:hidden">
+            <details key={f.id} className="group">
+              <summary className="cursor-pointer list-none py-4 font-semibold text-ink [&::-webkit-details-marker]:hidden">
                 <span className="flex items-center justify-between gap-4">
                   {f.question}
-                  <span className="text-brand-flame transition group-open:rotate-45" aria-hidden>+</span>
+                  <ChevronDown className="size-5 shrink-0 text-ink-muted group-open:rotate-180" aria-hidden />
                 </span>
               </summary>
-              <Markdown className="mt-3 text-sm">{f.answer}</Markdown>
+              <Markdown className="pb-4 [&>:first-child]:mt-0">{f.answer}</Markdown>
             </details>
           ))}
         </div>
@@ -366,51 +361,49 @@ export function Contact() {
   const fieldErr = (k: string) => (m.error instanceof ApiRequestError ? m.error.fields[k] : undefined);
   if (m.isSuccess) {
     return (
-      <div className="container-page max-w-2xl py-10">
+      <div className="container-page py-10">
         <PageHeader title="Message sent" />
-        <Alert tone="ok" title="Thanks, we received your message.">Staff will reply to the email you provided. For game-day issues, check the tournament's Updates page.</Alert>
+        <Alert tone="ok" className="max-w-2xl" title="Thanks, we received your message.">Staff will reply to the email you provided. For game-day issues, check the tournament's Updates page.</Alert>
       </div>
     );
   }
   return (
-    <div className="container-page max-w-2xl py-10">
-      <PageHeader eyebrow="Get in touch" title="Contact Us" description="For registration questions, sponsorship, or getting involved." />
-      <Card className="p-6">
-        <form
-          noValidate
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            m.mutate();
-          }}
-        >
-          <FormError error={m.error} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Your name" required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={fieldErr('name')} />
-            <TextField label="Email" type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={fieldErr('email')} />
-            <TextField label="Phone" type="tel" autoComplete="tel" hint="Optional" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-            <SelectField label="Topic" value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })}>
-              <option value="general">General question</option>
-              <option value="registration">Team registration</option>
-              <option value="sponsorship">Sponsorship / partnership</option>
-              <option value="get_involved">Get involved / bring a team</option>
-              <option value="media">Photos & media</option>
-              <option value="other">Other</option>
-            </SelectField>
-          </div>
-          <TextArea label="Message" required rows={6} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} error={fieldErr('message')} />
-          {/* Honeypot: hidden from people and assistive tech */}
-          <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
-            <label>
-              Website <input tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
-            </label>
-          </div>
-          <p className="text-xs text-ink-subtle">Please don't include players' personal information. Messages are visible only to authorized staff.</p>
-          <Button type="submit" loading={m.isPending}>
-            Send message
-          </Button>
-        </form>
-      </Card>
+    <div className="container-page py-10">
+      <PageHeader title="Contact Us" description="For registration questions, sponsorship, or getting involved." />
+      <form
+        noValidate
+        className="max-w-2xl space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          m.mutate();
+        }}
+      >
+        <FormError error={m.error} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField label="Your name" required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={fieldErr('name')} />
+          <TextField label="Email" type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={fieldErr('email')} />
+          <TextField label="Phone" type="tel" autoComplete="tel" hint="Optional" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <SelectField label="Topic" value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })}>
+            <option value="general">General question</option>
+            <option value="registration">Team registration</option>
+            <option value="sponsorship">Sponsorship / partnership</option>
+            <option value="get_involved">Get involved / bring a team</option>
+            <option value="media">Photos & media</option>
+            <option value="other">Other</option>
+          </SelectField>
+        </div>
+        <TextArea label="Message" required rows={6} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} error={fieldErr('message')} />
+        {/* Honeypot: hidden from people and assistive tech */}
+        <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+          <label>
+            Website <input tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
+          </label>
+        </div>
+        <p className="text-xs text-ink-subtle">Please don't include players' personal information. Messages are visible only to authorized staff.</p>
+        <Button type="submit" loading={m.isPending}>
+          Send message
+        </Button>
+      </form>
     </div>
   );
 }
@@ -418,11 +411,10 @@ export function Contact() {
 export function NotFound() {
   useSeo({ title: 'Page not found', noindex: true });
   return (
-    <div className="container-page py-20 text-center">
-      <p className="font-display text-7xl font-bold text-brand-navy">404</p>
-      <h1 className="mt-2 text-2xl font-semibold uppercase">That page is out of the park</h1>
+    <div className="container-page py-10">
+      <h1 className="text-3xl font-semibold uppercase sm:text-4xl">That page is out of the park</h1>
       <p className="mt-2 text-ink-muted">The page you're looking for doesn't exist or has moved.</p>
-      <div className="mt-6 flex justify-center gap-3">
+      <div className="mt-6 flex flex-wrap gap-3">
         <LinkButton to="/">Home</LinkButton>
         <LinkButton to="/tournaments" variant="secondary">
           Find a tournament

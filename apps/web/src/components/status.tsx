@@ -1,4 +1,5 @@
 import { STATUS_LABELS, type GameStatus, type PaymentStatus, type PublicTournamentSummary, type RegistrationStatus } from '@fd/shared';
+import { Radio } from 'lucide-react';
 import { formatCalendarDate } from '../lib/format';
 import { Badge, type Tone } from './ui';
 
@@ -22,7 +23,7 @@ export function TournamentBadges(props: Parameters<typeof tournamentBadges>[0] &
   return (
     <div className="flex flex-wrap gap-1.5">
       {tournamentBadges(props, { waitlist: props.waitlist }).map((b) => (
-        <Badge key={b.label} tone={b.tone} dot>
+        <Badge key={b.label} tone={b.tone}>
           {b.label}
         </Badge>
       ))}
@@ -41,7 +42,7 @@ const regTone: Record<RegistrationStatus, Tone> = {
   canceled: 'neutral',
 };
 export const RegistrationBadge = ({ status }: { status: RegistrationStatus }) => (
-  <Badge tone={regTone[status]} dot>
+  <Badge tone={regTone[status]}>
     {STATUS_LABELS.registration[status]}
   </Badge>
 );
@@ -69,7 +70,8 @@ const gameTone: Record<GameStatus, Tone> = {
 };
 export function GameStatusBadge({ status, forfeit }: { status: GameStatus; forfeit?: boolean }) {
   return (
-    <Badge tone={gameTone[status]} dot={status === 'in_progress'}>
+    <Badge tone={gameTone[status]}>
+      {status === 'in_progress' && <Radio className="size-3.5" aria-hidden />}
       {status === 'in_progress' ? 'Live' : status === 'final' && forfeit ? 'Final (Forfeit)' : STATUS_LABELS.game[status]}
     </Badge>
   );

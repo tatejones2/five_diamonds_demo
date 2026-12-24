@@ -13,7 +13,7 @@ function SlotRow({ slot, score, winner, showScore }: { slot: PublicBracketSlot; 
           {winner && <span className="sr-only"> (advanced)</span>}
         </span>
       </span>
-      {showScore && <span className="tabular font-display font-semibold text-ink">{score ?? '–'}</span>}
+      {showScore && <span className="tabular font-bold text-ink">{score ?? '–'}</span>}
     </div>
   );
 }
@@ -23,12 +23,12 @@ function MatchupBox({ m }: { m: PublicBracketMatchup }) {
   const bye = m.slots.some((s) => s.isBye);
   const showScore = !!g && (g.status === 'final' || g.status === 'in_progress');
   return (
-    <div className="w-60 overflow-hidden rounded-lg border border-line bg-surface shadow-sm">
+    <div className="w-full overflow-hidden rounded-lg border border-line bg-surface md:w-60">
       <div className="divide-y divide-line">
         <SlotRow slot={m.slots[0]} score={g?.homeScore ?? null} winner={m.winnerSlot === 'top'} showScore={showScore} />
         <SlotRow slot={m.slots[1]} score={g?.awayScore ?? null} winner={m.winnerSlot === 'bottom'} showScore={showScore} />
       </div>
-      <div className="flex items-center justify-between gap-2 border-t border-line bg-surface-alt px-3 py-1.5 text-[11px] text-ink-muted">
+      <div className="flex items-center justify-between gap-2 border-t border-line bg-surface-alt px-3 py-1.5 text-xs text-ink-muted">
         <span className="truncate">{bye ? 'Bye — advances' : g?.startsAt ? `${formatEasternDay(g.startsAt)} ${formatEasternTime(g.startsAt)}${g.field ? ` · ${g.field.name}` : ''}` : 'Time TBD'}</span>
         {g && <GameStatusBadge status={g.status} />}
       </div>
@@ -48,7 +48,7 @@ export function BracketView({ b }: { b: PublicBracket }) {
         <div className="flex gap-10" style={{ minHeight: firstCount * unit }}>
           {rounds.map((r, ri) => (
             <div key={r.round} className="flex shrink-0 flex-col">
-              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-ink-muted">{r.name}</h3>
+              <h3 className="mb-3 font-bold">{r.name}</h3>
               <ol className="flex flex-1 flex-col justify-around">
                 {r.matchups.map((m) => (
                   <li key={m.id} className="relative flex items-center" style={{ height: unit * 2 ** ri }}>
@@ -65,7 +65,7 @@ export function BracketView({ b }: { b: PublicBracket }) {
       <div className="space-y-6 md:hidden">
         {rounds.map((r) => (
           <section key={r.round} aria-labelledby={`r-${b.id}-${r.round}`}>
-            <h3 id={`r-${b.id}-${r.round}`} className="mb-2 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+            <h3 id={`r-${b.id}-${r.round}`} className="mb-2 font-bold">
               {r.name}
             </h3>
             <ol className="space-y-2">

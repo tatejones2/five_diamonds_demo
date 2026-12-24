@@ -32,7 +32,7 @@ export function DashboardLayout() {
         <ul className="flex gap-1 overflow-x-auto lg:flex-col">
           {nav.map(({ to, label, icon: Icon, end }) => (
             <li key={to}>
-              <NavLink to={to} end={end} className={({ isActive }) => cx('flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-semibold', isActive ? 'bg-brand-navy text-white' : 'text-ink-muted hover:bg-surface hover:text-ink')}>
+              <NavLink to={to} end={end} className={({ isActive }) => cx('flex items-center gap-2.5 whitespace-nowrap border-l-4 px-3 py-2.5 text-sm font-semibold', isActive ? 'border-brand-flame text-brand-navy' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
                 <Icon className="size-4" aria-hidden /> {label}
               </NavLink>
             </li>
@@ -54,7 +54,7 @@ export function DashboardHome() {
   const first = me.data?.user?.name.split(' ')[0];
   return (
     <>
-      <PageHeader eyebrow="Coach portal" title={first ? `Welcome, ${first}` : 'Welcome'} actions={<LinkButton to="/tournaments" variant="flame"><Plus className="size-4" aria-hidden /> Enter a tournament</LinkButton>} />
+      <PageHeader title={first ? `Welcome, ${first}` : 'Welcome'} actions={<LinkButton to="/tournaments"><Plus className="size-4" aria-hidden /> Enter a tournament</LinkButton>} />
       {teams.data?.length === 0 && (
         <Alert tone="info" title="Start by adding your team" className="mb-6">
           Teams hold your roster and can be entered into any tournament. <Link to="/dashboard/teams/new" className="font-semibold text-brand-navy underline">Add a team</Link>
@@ -62,18 +62,18 @@ export function DashboardHome() {
       )}
       <div className="grid gap-6 xl:grid-cols-2">
         <section aria-labelledby="up-h">
-          <h2 id="up-h" className="mb-3 text-lg font-semibold uppercase">Upcoming games</h2>
+          <h2 id="up-h" className="mb-3 text-lg font-bold">Upcoming games</h2>
           {games.isPending ? (
             <SkeletonList rows={2} />
           ) : games.isError ? (
             <ErrorState error={games.error} retry={() => games.refetch()} />
           ) : games.data.length === 0 ? (
-            <EmptyState icon={<CalendarDays className="size-6" />} title="No games scheduled">Games appear here once a director publishes the schedule.</EmptyState>
+            <EmptyState title="No games scheduled">Games appear here once a director publishes the schedule.</EmptyState>
           ) : (
-            <ul className="space-y-3">
+            <ul className="divide-y divide-line">
               {games.data.slice(0, 6).map((g) => (
-                <li key={g.id}>
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+                <li key={g.id} className="pt-3">
+                  <p className="text-sm font-semibold text-brand-navy">
                     <Link to={`/tournaments/${g.tournament.slug}/schedule`} className="hover:underline">{g.tournament.title}</Link>
                   </p>
                   <GameCard g={g} />
@@ -83,9 +83,9 @@ export function DashboardHome() {
           )}
         </section>
         <section aria-labelledby="reg-h">
-          <h2 id="reg-h" className="mb-3 text-lg font-semibold uppercase">Registrations</h2>
+          <h2 id="reg-h" className="mb-3 text-lg font-bold">Registrations</h2>
           {regs.isPending ? <SkeletonList rows={2} /> : regs.isError ? <ErrorState error={regs.error} retry={() => regs.refetch()} /> : <RegistrationList regs={regs.data.slice(0, 5)} />}
-          <h2 className="mb-3 mt-8 text-lg font-semibold uppercase">Your teams</h2>
+          <h2 className="mb-3 mt-8 text-lg font-bold">Your teams</h2>
           {teams.isPending ? <SkeletonList rows={2} /> : teams.isError ? <ErrorState error={teams.error} /> : <TeamList teams={teams.data} />}
         </section>
       </div>
@@ -96,7 +96,7 @@ export function DashboardHome() {
 function RegistrationList({ regs }: { regs: RegistrationDto[] }) {
   if (!regs.length) return <EmptyState title="No registrations yet" action={<LinkButton to="/tournaments" size="sm">Find a tournament</LinkButton>} />;
   return (
-    <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface">
+    <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
       {regs.map((r) => (
         <li key={r.id} className="relative flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-surface-alt">
           <div className="min-w-0">
@@ -119,12 +119,12 @@ function RegistrationList({ regs }: { regs: RegistrationDto[] }) {
 }
 
 function TeamList({ teams }: { teams: ManagerTeam[] }) {
-  if (!teams.length) return <EmptyState icon={<Users className="size-6" />} title="No teams yet" action={<LinkButton to="/dashboard/teams/new" size="sm">Add a team</LinkButton>} />;
+  if (!teams.length) return <EmptyState title="No teams yet" action={<LinkButton to="/dashboard/teams/new" size="sm">Add a team</LinkButton>} />;
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
       {teams.map((t) => (
-        <li key={t.id} className="card relative p-4 hover:shadow-[var(--shadow-lift)]">
-          <Link to={`/dashboard/teams/${t.id}`} className="font-display text-lg font-semibold uppercase after:absolute after:inset-0">
+        <li key={t.id} className="card relative p-4 hover:border-brand-sky">
+          <Link to={`/dashboard/teams/${t.id}`} className="text-lg font-bold after:absolute after:inset-0">
             {t.name}
           </Link>
           <p className="text-sm text-ink-muted">
@@ -199,7 +199,7 @@ export function TeamNew() {
   });
   return (
     <>
-      <PageHeader eyebrow={<Link to="/dashboard/teams" className="hover:underline">Teams</Link>} title="Add a team" />
+      <PageHeader back={{ to: '/dashboard/teams', label: 'Teams' }} title="Add a team" />
       <Card className="p-6">
         <TeamForm initial={emptyTeam} onSubmit={(f) => m.mutate(f)} pending={m.isPending} error={m.error} submitLabel="Create team & add roster" />
       </Card>
@@ -230,15 +230,15 @@ export function TeamDetail() {
   const mine = regs.data?.filter((r) => r.team.id === teamId) ?? [];
   return (
     <>
-      <PageHeader eyebrow={<Link to="/dashboard/teams" className="hover:underline">Teams</Link>} title={t.name} description={`${t.ageGroup} · ${t.rosterCount} players on roster`} actions={<LinkButton to="roster">Manage roster</LinkButton>} />
+      <PageHeader back={{ to: '/dashboard/teams', label: 'Teams' }} title={t.name} description={`${t.ageGroup} · ${t.rosterCount} players on roster`} actions={<LinkButton to="roster">Manage roster</LinkButton>} />
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <Card className="p-6">
-          <h2 className="mb-4 text-lg font-semibold uppercase">Team details</h2>
+          <h2 className="mb-4 text-lg font-bold">Team details</h2>
           {save.isSuccess && <Alert tone="ok" title="Saved" className="mb-4" />}
           <TeamForm key={t.version} initial={{ ...emptyTeam, ...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v ?? ''])) } as typeof emptyTeam} onSubmit={(f) => save.mutate(f)} pending={save.isPending} error={save.error} submitLabel="Save changes" />
         </Card>
         <div className="space-y-4">
-          <h2 className="text-lg font-semibold uppercase">Registrations</h2>
+          <h2 className="text-lg font-bold">Registrations</h2>
           <RegistrationList regs={mine} />
           <Card className="p-4">
             <h3 className="text-sm font-semibold">Remove team</h3>
@@ -284,12 +284,12 @@ export function RegisterForTournament() {
     const r = m.data.registration;
     return (
       <div className="container-page max-w-2xl py-10">
-        <PageHeader eyebrow={d.title} title={m.data.outcome === 'confirmed' ? "You're in!" : m.data.outcome === 'waitlisted' ? "You're on the waitlist" : 'Spot held for review'} />
+        <PageHeader description={d.title} title={m.data.outcome === 'confirmed' ? "You're in!" : m.data.outcome === 'waitlisted' ? "You're on the waitlist" : 'Spot held for review'} />
         <Card className="p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm text-ink-muted">Reference number</p>
-              <p className="tabular font-display text-3xl font-bold tracking-wider text-brand-navy">{r.referenceCode}</p>
+              <p className="tabular text-3xl font-bold tracking-wider text-brand-navy">{r.referenceCode}</p>
             </div>
             <RegistrationBadge status={r.status} />
           </div>
@@ -312,7 +312,7 @@ export function RegisterForTournament() {
 
   return (
     <div className="container-page max-w-2xl py-10">
-      <PageHeader eyebrow={<Link to={`/tournaments/${slug}`} className="hover:underline">{d.title}</Link>} title="Register a team" description={formatDateRange(d.startsOn, d.endsOn)} />
+      <PageHeader back={{ to: `/tournaments/${slug}`, label: d.title }} title="Register a team" description={formatDateRange(d.startsOn, d.endsOn)} />
       {d.registrationState !== 'open' ? (
         <Alert tone="warn" title={d.registrationState === 'not_yet_open' ? 'Registration has not opened yet' : 'Registration is closed'} />
       ) : teams.data?.length === 0 ? (
@@ -357,7 +357,7 @@ export function RegisterForTournament() {
             {(division?.isFull || fullError) && division?.waitlistAvailable !== false && <Checkbox label="Join the waitlist if the division is full" checked={waitlist} onChange={(e) => setWaitlist(e.target.checked)} />}
             <Checkbox required label="I have read the event and division rules and confirm this team is eligible." checked={ack} onChange={(e) => setAck(e.target.checked)} />
             {d.feeInfo && <p className="text-sm text-ink-muted"><strong className="text-ink">Fees:</strong> {d.feeInfo} Payment arrangements are confirmed separately; submitting does not charge you.</p>}
-            <Button type="submit" variant="flame" size="lg" loading={m.isPending} disabled={!teamId || !divisionId || !ack}>
+            <Button type="submit" size="lg" loading={m.isPending} disabled={!teamId || !divisionId || !ack}>
               Submit registration
             </Button>
           </form>
@@ -399,14 +399,14 @@ export function RegistrationDetail() {
   const canWithdraw = ['pending_review', 'confirmed', 'waitlisted'].includes(r.status);
   return (
     <>
-      <PageHeader eyebrow={<Link to="/dashboard/registrations" className="hover:underline">Registrations</Link>} title={`${r.team.name} · ${r.division.name}`} description={<Link to={`/tournaments/${r.tournament.slug}`} className="hover:underline">{r.tournament.title} · {formatDateRange(r.tournament.startsOn, r.tournament.endsOn)}</Link>} />
+      <PageHeader back={{ to: '/dashboard/registrations', label: 'Registrations' }} title={`${r.team.name} · ${r.division.name}`} description={<Link to={`/tournaments/${r.tournament.slug}`} className="hover:underline">{r.tournament.title} · {formatDateRange(r.tournament.startsOn, r.tournament.endsOn)}</Link>} />
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           <Card className="p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">Reference</p>
-                <p className="tabular font-display text-2xl font-bold text-brand-navy">{r.referenceCode}</p>
+                <p className="text-xs font-semibold text-ink-subtle">Reference</p>
+                <p className="tabular text-2xl font-bold text-brand-navy">{r.referenceCode}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <RegistrationBadge status={r.status} />
@@ -417,7 +417,7 @@ export function RegistrationDetail() {
           </Card>
           <Card className="p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold uppercase">Submitted event roster</h2>
+              <h2 className="text-lg font-bold">Submitted event roster</h2>
               {locked ? <Badge tone="warn">Locked {formatEasternStamp(r.tournament.rosterLocksAt!)}</Badge> : r.tournament.rosterLocksAt ? <Badge tone="info">Editable until {formatEasternStamp(r.tournament.rosterLocksAt)}</Badge> : null}
             </div>
             {locked && <Alert tone="warn" title="Roster editing is closed for this event" className="mb-3">Changes to your team roster no longer apply to this tournament. Contact the director for approved changes.</Alert>}
@@ -426,7 +426,7 @@ export function RegistrationDetail() {
             ) : (
               <table className="w-full text-sm">
                 <caption className="sr-only">Roster submitted to {r.tournament.title}</caption>
-                <thead className="text-left text-xs uppercase tracking-wider text-ink-muted">
+                <thead className="text-left text-xs text-ink-muted">
                   <tr>
                     <th scope="col" className="w-16 py-2">#</th>
                     <th scope="col" className="py-2">Player</th>
@@ -448,7 +448,7 @@ export function RegistrationDetail() {
         </div>
         <aside className="space-y-4">
           <Card className="p-5">
-            <h2 className="text-lg font-semibold uppercase">Status history</h2>
+            <h2 className="text-lg font-bold">Status history</h2>
             <ol className="mt-3 space-y-3 border-l-2 border-line pl-4">
               {r.timeline.map((e, i) => (
                 <li key={i} className="text-sm">
@@ -522,7 +522,7 @@ export function ProfilePage() {
       <PageHeader title="Account" />
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="p-6">
-          <h2 className="text-lg font-semibold uppercase">Profile</h2>
+          <h2 className="text-lg font-bold">Profile</h2>
           <dl className="mt-3 space-y-2 text-sm">
             <div><dt className="text-ink-subtle">Name</dt><dd className="font-semibold">{u.name}</dd></div>
             <div><dt className="text-ink-subtle">Email</dt><dd className="font-semibold">{u.email}</dd></div>
@@ -532,7 +532,7 @@ export function ProfilePage() {
           </Button>
         </Card>
         <Card className="p-6">
-          <h2 className="text-lg font-semibold uppercase">Change password</h2>
+          <h2 className="text-lg font-bold">Change password</h2>
           <form className="mt-4 space-y-4" onSubmit={(e) => (e.preventDefault(), change.mutate())}>
             {change.isSuccess ? <Alert tone="ok" title="Password changed. Other devices were signed out." /> : <FormError error={change.error} />}
             <TextField label="Current password" type="password" autoComplete="current-password" required value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
@@ -541,13 +541,13 @@ export function ProfilePage() {
           </form>
         </Card>
         <Card className="p-6 xl:col-span-2">
-          <h2 className="flex items-center gap-2 text-lg font-semibold uppercase"><ShieldCheck className="size-5 text-ok" aria-hidden /> Two-factor authentication</h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold"><ShieldCheck className="size-5 text-ok" aria-hidden /> Two-factor authentication</h2>
           {u.twoFactorEnabled ? (
             <p className="mt-2 text-sm text-ok">Enabled. You'll be asked for a code when signing in.</p>
           ) : mfa ? (
             <div className="mt-3 space-y-4">
               <p className="text-sm text-ink-muted">Add this account to your authenticator app using the setup key below, then enter a code to finish.</p>
-              <code className="block break-all rounded-lg bg-surface-sunk p-3 text-xs">{new URL(mfa.totpURI).searchParams.get('secret')}</code>
+              <code className="block break-all rounded-lg bg-surface-alt p-3 text-xs">{new URL(mfa.totpURI).searchParams.get('secret')}</code>
               <details className="text-sm"><summary className="cursor-pointer font-semibold">Backup codes (store safely)</summary><ul className="tabular mt-2 grid grid-cols-2 gap-1 font-mono text-xs">{mfa.backupCodes.map((c) => <li key={c}>{c}</li>)}</ul></details>
               <form className="flex items-end gap-2" onSubmit={(e) => (e.preventDefault(), confirmMfa.mutate())}>
                 <TextField label="6-digit code" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} />
