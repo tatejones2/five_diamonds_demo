@@ -10,6 +10,7 @@ import { BrandLogo } from './brand';
 import { cx } from './ui';
 
 const primary = [
+  { to: '/', label: 'Home' },
   { to: '/tournaments', label: 'Tournaments' },
   { to: '/game-day', label: 'Game Day' },
   { to: '/facilities', label: 'Facilities' },
@@ -44,7 +45,7 @@ function MoreMenu() {
   }, []);
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 border-b-2 border-transparent px-3 py-2 text-[15px] font-medium text-ink-muted hover:border-brand-sky hover:text-ink">
+      <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 border-b-2 border-transparent px-1.5 py-2 xl:px-3 text-[15px] font-medium text-ink-muted hover:border-brand-sky hover:text-ink">
         More <ChevronDown className={cx('size-4 transition', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
@@ -79,7 +80,7 @@ function AccountLink({ mobile }: { mobile?: boolean }) {
           <Shield className="size-4" aria-hidden /> Admin
         </Link>
       )}
-      <Link to="/dashboard" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-sky px-3.5 text-sm font-semibold text-ink hover:bg-brand-sky-hover">
+      <Link to="/dashboard" className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand-sky px-3.5 text-sm font-semibold text-ink hover:bg-brand-sky-hover">
         <LayoutDashboard className="size-4" aria-hidden /> My Teams
       </Link>
     </div>
@@ -115,9 +116,9 @@ export function SiteLayout() {
           <Link to="/" className="shrink-0">
             <BrandLogo />
           </Link>
-          <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Main" className="hidden items-center lg:flex xl:gap-1">
             {primary.map((p) => (
-              <NavLink key={p.to} to={p.to} className={({ isActive }) => cx('border-b-2 px-3 py-2 text-[15px] font-medium', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
+              <NavLink key={p.to} to={p.to} className={({ isActive }) => cx('whitespace-nowrap border-b-2 px-1.5 py-2 xl:px-3 text-[15px] font-medium', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
                 {p.label}
               </NavLink>
             ))}
