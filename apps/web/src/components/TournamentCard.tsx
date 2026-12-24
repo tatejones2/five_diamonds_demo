@@ -10,8 +10,8 @@ export function TournamentCard({ t }: { t: PublicTournamentSummary }) {
   const monthLabel = new Date(Date.UTC(2000, Number(month) - 1, 1)).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
   return (
     <article className="card relative flex gap-4 p-4 transition hover:border-brand-sky sm:p-5">
-      <div className="flex w-16 shrink-0 flex-col items-center justify-center self-start rounded bg-brand-navy py-3 text-white" aria-hidden>
-        <span className="text-xs font-semibold text-white/85">{monthLabel}</span>
+      <div className="flex w-16 shrink-0 flex-col items-center justify-center self-start rounded bg-brand-sky py-3 text-ink" aria-hidden>
+        <span className="text-xs font-semibold">{monthLabel}</span>
         <span className="tabular mt-1 text-2xl font-bold leading-none">{Number(day)}</span>
       </div>
       <div className="min-w-0 flex-1">

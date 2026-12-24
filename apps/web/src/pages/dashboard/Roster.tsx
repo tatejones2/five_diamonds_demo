@@ -82,7 +82,7 @@ export default function RosterPage() {
           <ul className="mt-1 list-disc pl-5">
             {roster.data.locks.map((l) => (
               <li key={l.registrationId}>
-                <Link to={`/dashboard/registrations/${l.registrationId}`} className="font-semibold text-brand-navy underline">{l.tournamentTitle}</Link> locked {formatEasternStamp(l.lockedAt)}. Changes here won't apply to that event; its submitted roster stays as it was.
+                <Link to={`/dashboard/registrations/${l.registrationId}`} className="font-semibold text-brand-sky-ink underline">{l.tournamentTitle}</Link> locked {formatEasternStamp(l.lockedAt)}. Changes here won't apply to that event; its submitted roster stays as it was.
               </li>
             ))}
           </ul>
@@ -124,10 +124,10 @@ export default function RosterPage() {
                 return (
                   <tr key={r.key} className={cx(errs.length > 0 && 'bg-danger-soft/40')}>
                     <td className="px-4 py-2 align-top">
-                      <input aria-label={`Jersey number, row ${i + 1}`} inputMode="numeric" maxLength={3} value={r.jerseyNumber} onChange={(e) => update(r.key, { jerseyNumber: e.target.value })} className="tabular h-10 w-16 rounded-lg border border-line-strong px-2 text-center font-semibold focus:border-brand-navy focus:outline-none focus:ring-4 focus:ring-brand-sky/40" aria-invalid={errs.length > 0 || undefined} />
+                      <input aria-label={`Jersey number, row ${i + 1}`} inputMode="numeric" maxLength={3} value={r.jerseyNumber} onChange={(e) => update(r.key, { jerseyNumber: e.target.value })} className="tabular h-10 w-16 rounded-lg border border-line-strong px-2 text-center font-semibold focus:border-brand-sky-ink focus:outline-none focus:ring-4 focus:ring-brand-sky/40" aria-invalid={errs.length > 0 || undefined} />
                     </td>
                     <td className="px-2 py-2 align-top">
-                      <input aria-label={`Player name, row ${i + 1}`} value={r.playerName} onChange={(e) => update(r.key, { playerName: e.target.value })} autoComplete="off" className="h-10 w-full rounded-lg border border-line-strong px-3 focus:border-brand-navy focus:outline-none focus:ring-4 focus:ring-brand-sky/40" aria-invalid={errs.length > 0 || undefined} aria-describedby={errs.length || warn.length ? `row-msg-${r.key}` : undefined} />
+                      <input aria-label={`Player name, row ${i + 1}`} value={r.playerName} onChange={(e) => update(r.key, { playerName: e.target.value })} autoComplete="off" className="h-10 w-full rounded-lg border border-line-strong px-3 focus:border-brand-sky-ink focus:outline-none focus:ring-4 focus:ring-brand-sky/40" aria-invalid={errs.length > 0 || undefined} aria-describedby={errs.length || warn.length ? `row-msg-${r.key}` : undefined} />
                       {(errs.length > 0 || warn.length > 0) && (
                         <p id={`row-msg-${r.key}`} className={cx('mt-1 text-xs', errs.length ? 'text-danger' : 'text-warn')}>
                           {[...errs, ...warn].join(' ')}

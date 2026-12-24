@@ -75,11 +75,11 @@ function AccountLink({ mobile }: { mobile?: boolean }) {
   return (
     <div className="flex items-center gap-2">
       {me.data?.isStaff && (
-        <Link to="/admin" className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-brand-navy hover:bg-brand-sky-soft">
+        <Link to="/admin" className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-brand-sky-ink hover:bg-brand-sky-soft">
           <Shield className="size-4" aria-hidden /> Admin
         </Link>
       )}
-      <Link to="/dashboard" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-navy px-3.5 text-sm font-semibold text-white hover:bg-brand-navy-deep">
+      <Link to="/dashboard" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-sky px-3.5 text-sm font-semibold text-ink hover:bg-brand-sky-hover">
         <LayoutDashboard className="size-4" aria-hidden /> My Teams
       </Link>
     </div>
@@ -107,7 +107,7 @@ export function SiteLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <a href="#main" className="sr-only z-50 rounded bg-brand-navy px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+      <a href="#main" className="sr-only z-50 rounded bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Skip to content
       </a>
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
@@ -117,7 +117,7 @@ export function SiteLayout() {
           </Link>
           <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
             {primary.map((p) => (
-              <NavLink key={p.to} to={p.to} className={({ isActive }) => cx('border-b-2 px-3 py-2 text-[15px] font-medium', isActive ? 'border-brand-flame text-brand-navy' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
+              <NavLink key={p.to} to={p.to} className={({ isActive }) => cx('border-b-2 px-3 py-2 text-[15px] font-medium', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
                 {p.label}
               </NavLink>
             ))}
@@ -138,7 +138,7 @@ export function SiteLayout() {
             <ul className="container-page grid grid-cols-2 gap-1 py-3">
               {[...primary, ...more].map((p) => (
                 <li key={p.to}>
-                  <NavLink to={p.to} className={({ isActive }) => cx('block border-l-4 px-3 py-3 text-[15px] font-medium', isActive ? 'border-brand-flame text-brand-navy' : 'border-transparent text-ink')}>
+                  <NavLink to={p.to} className={({ isActive }) => cx('block border-l-4 px-3 py-3 text-[15px] font-medium', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink')}>
                     {p.label}
                   </NavLink>
                 </li>
@@ -172,7 +172,7 @@ function MobileGameDayBar() {
       <ul className="grid grid-cols-3">
         {items.map((i) => (
           <li key={i.to}>
-            <NavLink to={i.to} className={({ isActive }) => cx('flex flex-col items-center gap-0.5 border-t-2 py-2.5 text-[11px] font-semibold uppercase tracking-wide', isActive ? 'border-brand-flame text-brand-navy' : 'border-transparent text-ink-muted')}>
+            <NavLink to={i.to} className={({ isActive }) => cx('flex flex-col items-center gap-0.5 border-t-2 py-2.5 text-[11px] font-semibold uppercase tracking-wide', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted')}>
               {i.icon}
               {i.label}
             </NavLink>
@@ -185,12 +185,12 @@ function MobileGameDayBar() {
 
 function Footer() {
   return (
-    <footer className="on-navy mt-16 bg-brand-navy-deep pb-[calc(4rem+env(safe-area-inset-bottom))] text-white/80 lg:pb-0">
+    <footer className="mt-16 border-t-4 border-brand-sky bg-brand-sky-soft pb-[calc(4rem+env(safe-area-inset-bottom))] text-ink lg:pb-0">
       <div className="container-page grid gap-10 py-12 md:grid-cols-4">
         <div className="md:col-span-1">
-          <BrandLogo inverted />
+          <BrandLogo />
           <p className="mt-4 text-sm">Youth tournament baseball in the North Carolina Triad.</p>
-          <p className="mt-2 text-xs text-white/55">All game times are Eastern Time.</p>
+          <p className="mt-2 text-xs text-ink-muted">All game times are Eastern Time.</p>
         </div>
         {[
           { h: 'Play', links: [['/tournaments', 'Find a Tournament'], ['/game-day', 'Game Day'], ['/facilities', 'Facilities'], ['/rules', 'Rules'], ['/faq', 'FAQ']] },
@@ -198,11 +198,11 @@ function Footer() {
           { h: 'Help', links: [['/contact', 'Contact'], ['/get-involved', 'Get Involved'], ['/dashboard', 'Coach Portal'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/accessibility', 'Accessibility']] },
         ].map((col) => (
           <div key={col.h}>
-            <h2 className="text-base font-bold text-white">{col.h}</h2>
+            <h2 className="text-base font-bold">{col.h}</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {col.links.map(([to, label]) => (
                 <li key={to}>
-                  <Link to={to!} className="hover:text-white hover:underline">
+                  <Link to={to!} className="hover:underline">
                     {label}
                   </Link>
                 </li>
@@ -211,8 +211,8 @@ function Footer() {
           </div>
         ))}
       </div>
-      <div className="border-t border-white/10">
-        <div className="container-page flex flex-col gap-2 py-5 text-xs text-white/50 sm:flex-row sm:justify-between">
+      <div className="border-t border-ink/15">
+        <div className="container-page flex flex-col gap-2 py-5 text-xs text-ink-muted sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} 5 Diamonds Tournament Baseball</p>
           {import.meta.env.VITE_PRELAUNCH !== 'false' && <p>Pre-launch build: brand assets are temporary pending owner approval.</p>}
         </div>

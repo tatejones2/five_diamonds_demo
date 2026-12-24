@@ -89,20 +89,20 @@ export function TournamentLayout() {
   const d = t.data;
   return (
     <>
-      <section className="on-navy bg-brand-navy text-white">
+      <section className="bg-brand-sky text-ink">
         <div className="container-page py-6 sm:py-12">
-          <nav aria-label="Breadcrumb" className="text-sm text-white/85">
-            <Link to="/tournaments" className="hover:text-white hover:underline">
+          <nav aria-label="Breadcrumb" className="text-sm">
+            <Link to="/tournaments" className="hover:underline">
               Tournaments
             </Link>{' '}
             / <span aria-current="page">{d.title}</span>
           </nav>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <TournamentBadges {...d} waitlist={d.divisions.some((x) => x.waitlistAvailable)} />
-            {d.isDemo && <DemoTag className="!border-white/60 !text-white" />}
+            {d.isDemo && <DemoTag className="!border-ink !text-ink" />}
           </div>
           <h1 className="mt-2 text-3xl font-bold uppercase leading-tight sm:mt-3 sm:text-5xl">{d.title}</h1>
-          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-white/85 sm:mt-3 sm:text-base">
+          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm sm:mt-3 sm:text-base">
             <span>{formatDateRange(d.startsOn, d.endsOn)}</span>
             {(d.venues.length > 0 || d.region) && (
               <span className="inline-flex items-center gap-1.5">
@@ -189,7 +189,7 @@ export function TournamentOverview() {
                   </div>
                   {d.rulesText && (
                     <details className="mt-3 text-sm">
-                      <summary className="cursor-pointer font-semibold text-brand-navy">Division rules</summary>
+                      <summary className="cursor-pointer font-semibold text-brand-sky-ink">Division rules</summary>
                       <Markdown className="mt-2 text-sm">{d.rulesText}</Markdown>
                     </details>
                   )}
@@ -221,7 +221,7 @@ export function TournamentOverview() {
             {t.rosterLocksAt && <Detail label="Roster deadline">{formatEasternStamp(t.rosterLocksAt)}</Detail>}
             {t.refundPolicyUrl && (
               <Detail label="Refunds & withdrawals">
-                <a href={t.refundPolicyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-navy underline">
+                <a href={t.refundPolicyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-sky-ink underline">
                   Policy <ExternalLink className="size-3.5" aria-hidden />
                 </a>
               </Detail>
@@ -235,7 +235,7 @@ export function TournamentOverview() {
             <ul className="mt-3 space-y-2 text-sm">
               {t.venues.map((v) => (
                 <li key={v.id}>
-                  <Link to={`/facilities/${v.slug}`} className="font-semibold text-brand-navy hover:underline">
+                  <Link to={`/facilities/${v.slug}`} className="font-semibold text-brand-sky-ink hover:underline">
                     {v.name}
                   </Link>
                   {v.city && (
@@ -283,7 +283,7 @@ function UpdatedLine({ at, fetching, refetch, publishedAt }: { at: number; fetch
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-subtle">
       {publishedAt && <span>Schedule published {formatEasternStamp(publishedAt)}</span>}
       <span aria-live="polite">Checked {relativeTime(new Date(at).toISOString())}</span>
-      <button type="button" onClick={refetch} className="inline-flex items-center gap-1 font-semibold text-brand-navy hover:underline" disabled={fetching}>
+      <button type="button" onClick={refetch} className="inline-flex items-center gap-1 font-semibold text-brand-sky-ink hover:underline" disabled={fetching}>
         <RefreshCw className={cx('size-3.5', fetching && 'animate-spin')} aria-hidden /> Refresh
       </button>
     </div>
@@ -369,7 +369,7 @@ export function TournamentSchedule({ scoresOnly }: { scoresOnly?: boolean }) {
       {!scoresOnly && days.length > 1 && (
         <div role="tablist" aria-label="Day" className="mb-5 flex gap-2 overflow-x-auto">
           {days.map((d) => (
-            <button key={d} role="tab" type="button" aria-selected={d === activeDay} onClick={() => setDay(d)} className={cx('whitespace-nowrap rounded border px-4 py-2 text-sm font-semibold', d === activeDay ? 'border-brand-sky bg-brand-sky text-brand-navy-deep' : 'border-line text-ink-muted hover:border-brand-sky hover:text-ink')}>
+            <button key={d} role="tab" type="button" aria-selected={d === activeDay} onClick={() => setDay(d)} className={cx('whitespace-nowrap rounded border px-4 py-2 text-sm font-semibold', d === activeDay ? 'border-brand-sky bg-brand-sky text-ink' : 'border-line text-ink-muted hover:border-brand-sky hover:text-ink')}>
               {d === 'tbd' ? 'Time TBD' : formatEasternLongDay(`${d}T16:00:00Z`).replace(/, \d{4}$/, '')}
             </button>
           ))}

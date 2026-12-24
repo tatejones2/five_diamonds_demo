@@ -8,7 +8,7 @@ function SlotRow({ slot, score, winner, showScore }: { slot: PublicBracketSlot; 
     <div className={cx('flex items-center justify-between gap-2 px-3 py-2', winner && 'bg-brand-sky-soft')}>
       <span className="flex min-w-0 items-center gap-2">
         {slot.seed !== null && <span className="tabular w-5 shrink-0 text-right text-xs font-semibold text-ink-subtle">{slot.seed}</span>}
-        <span className={cx('truncate text-sm', slot.team ? 'font-semibold text-ink' : 'italic text-ink-subtle', winner && 'text-brand-navy')}>
+        <span className={cx('truncate text-sm', slot.team ? 'font-semibold text-ink' : 'italic text-ink-subtle', winner && 'text-brand-sky-ink')}>
           {slot.team?.name ?? slot.placeholder}
           {winner && <span className="sr-only"> (advanced)</span>}
         </span>

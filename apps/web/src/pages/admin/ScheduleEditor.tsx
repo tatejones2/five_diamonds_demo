@@ -60,7 +60,7 @@ export function ScheduleEditor() {
   if (games.isPending || venues.isPending) return <SkeletonList />;
   if (games.isError) return <ErrorState error={games.error} retry={() => games.refetch()} />;
   if (fields.length === 0) {
-    return <EmptyState title="Add venues and fields first" action={<Link to="/admin/venues" className="font-semibold text-brand-navy underline">Manage venues</Link>}>Attach at least one venue with fields to this tournament (Setup tab) before building the schedule.</EmptyState>;
+    return <EmptyState title="Add venues and fields first" action={<Link to="/admin/venues" className="font-semibold text-brand-sky-ink underline">Manage venues</Link>}>Attach at least one venue with fields to this tournament (Setup tab) before building the schedule.</EmptyState>;
   }
 
   const dayGames = games.data.filter((g) => g.date === day);
@@ -95,7 +95,7 @@ export function ScheduleEditor() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="tablist" aria-label="Day" className="flex gap-2 overflow-x-auto">
           {days.map((d) => (
-            <button key={d} role="tab" aria-selected={d === day} type="button" onClick={() => setDay(d)} className={cx('whitespace-nowrap rounded px-4 py-2 text-sm font-semibold', d === day ? 'bg-brand-sky text-brand-navy-deep' : 'bg-surface text-ink-muted ring-1 ring-line')}>
+            <button key={d} role="tab" aria-selected={d === day} type="button" onClick={() => setDay(d)} className={cx('whitespace-nowrap rounded px-4 py-2 text-sm font-semibold', d === day ? 'bg-brand-sky text-ink' : 'bg-surface text-ink-muted ring-1 ring-line')}>
               {formatCalendarDate(d, { weekday: 'short', month: 'short', day: 'numeric' })} <span>({games.data.filter((g) => g.date === d).length})</span>
             </button>
           ))}
@@ -109,7 +109,7 @@ export function ScheduleEditor() {
       {view === 'board' ? (
         <>
           <details className="text-sm">
-            <summary className="cursor-pointer font-semibold text-brand-navy">Time slot settings</summary>
+            <summary className="cursor-pointer font-semibold text-brand-sky-ink">Time slot settings</summary>
             <div className="mt-3 grid max-w-xl grid-cols-3 gap-3">
               <TextField label="First start" type="time" value={slotCfg.first} onChange={(e) => setSlotCfg({ ...slotCfg, first: e.target.value })} />
               <TextField label="Last start" type="time" value={slotCfg.last} onChange={(e) => setSlotCfg({ ...slotCfg, last: e.target.value })} />
@@ -136,7 +136,7 @@ export function ScheduleEditor() {
                           <td key={f.id} className="min-w-44 px-1.5 py-1.5">
                             {here.map((g) => <BoardGame key={g.id} g={g} issues={issuesByGame.get(g.id)} teamName={teamName} divisionName={t.divisions.find((d) => d.id === g.divisionId)?.name ?? ''} onEdit={() => setEditing(g)} />)}
                             {here.length === 0 && (
-                              <button type="button" onClick={() => startNew({ fieldId: f.id, time: slot })} className="flex h-14 w-full items-center justify-center rounded-lg border border-dashed border-line text-ink-subtle hover:border-brand-sky hover:bg-brand-sky-soft hover:text-brand-navy" aria-label={`Add game on ${f.label} at ${slot}`}>
+                              <button type="button" onClick={() => startNew({ fieldId: f.id, time: slot })} className="flex h-14 w-full items-center justify-center rounded-lg border border-dashed border-line text-ink-subtle hover:border-brand-sky hover:bg-brand-sky-soft hover:text-brand-sky-ink" aria-label={`Add game on ${f.label} at ${slot}`}>
                                 <Plus className="size-4" aria-hidden />
                               </button>
                             )}
@@ -210,7 +210,7 @@ function GameList({ games, issuesByGame, teamName, t, fields, onEdit, onDuplicat
                   <Button size="sm" variant="ghost" onClick={() => onEdit(g)} aria-label={`Edit ${name}`}><Pencil className="size-4" /></Button>
                   <Button size="sm" variant="ghost" onClick={() => onDuplicate(g)} aria-label={`Duplicate ${name}`}><Copy className="size-4" /></Button>
                   {!g.bracketMatchupId && g.status !== 'final' && <Button size="sm" variant="ghost" onClick={() => onDelete(g)} aria-label={`Delete ${name}`}><Trash2 className="size-4" /></Button>}
-                  {g.isPublished && <Link to={`/admin/games/${g.id}`} className="ml-1 text-xs font-semibold text-brand-navy underline">Game ops</Link>}
+                  {g.isPublished && <Link to={`/admin/games/${g.id}`} className="ml-1 text-xs font-semibold text-brand-sky-ink underline">Game ops</Link>}
                 </td>
               </tr>
             );

@@ -12,9 +12,9 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-brand-flame text-brand-navy-deep hover:bg-brand-flame-hover',
+  primary: 'bg-brand-flame text-ink hover:bg-brand-flame-hover',
   secondary: 'bg-surface text-ink border border-line-strong hover:border-brand-sky hover:bg-brand-sky-soft',
-  ghost: 'text-brand-navy hover:bg-brand-sky-soft',
+  ghost: 'text-brand-sky-ink hover:bg-brand-sky-soft',
   danger: 'bg-danger text-white hover:brightness-95',
 };
 const sizes: Record<Size, string> = {
@@ -40,15 +40,15 @@ export function LinkButton({ variant, size, className, ...rest }: LinkProps & { 
 
 // ---- Status badges ------------------------------------------------------------------------------
 
-export type Tone = 'neutral' | 'ok' | 'warn' | 'danger' | 'info' | 'navy' | 'flame';
+export type Tone = 'neutral' | 'ok' | 'warn' | 'danger' | 'info' | 'sky' | 'flame';
 const tones: Record<Tone, string> = {
   neutral: 'bg-surface-alt text-ink-muted ring-line',
   ok: 'bg-ok-soft text-ok ring-ok/25',
   warn: 'bg-warn-soft text-warn ring-warn/25',
   danger: 'bg-danger-soft text-danger ring-danger/25',
   info: 'bg-info-soft text-info ring-info/25',
-  navy: 'bg-brand-navy text-white ring-white/50',
-  flame: 'bg-brand-flame text-brand-navy-deep ring-brand-flame',
+  sky: 'bg-brand-sky text-ink ring-brand-sky',
+  flame: 'bg-brand-flame text-ink ring-brand-flame',
 };
 
 export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
@@ -75,7 +75,7 @@ export function PageHeader({ back, title, description, actions, children }: { ba
     <div className="flex flex-col gap-4 pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {back && (
-          <Link to={back.to} className="mb-2 inline-flex items-center gap-1 text-sm font-medium text-brand-navy hover:underline">
+          <Link to={back.to} className="mb-2 inline-flex items-center gap-1 text-sm font-medium text-brand-sky-ink hover:underline">
             <ChevronLeft className="size-4" aria-hidden /> {back.label}
           </Link>
         )}
@@ -156,7 +156,7 @@ export function SkeletonList({ rows = 3 }: { rows?: number }) {
 export function EmptyState({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="py-2">
-      <p className="text-lg font-bold text-brand-navy-deep">{title}</p>
+      <p className="text-lg font-bold text-ink">{title}</p>
       {children && <div className="mt-1 max-w-prose text-ink-muted">{children}</div>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -168,7 +168,7 @@ export function ErrorState({ error, retry }: { error: unknown; retry?: () => voi
   const notFound = error instanceof ApiRequestError && error.status === 404;
   return (
     <div role="alert" className="py-2">
-      <p className="text-lg font-bold text-brand-navy-deep">{notFound ? 'Not found' : offline ? "You're offline" : "Couldn't load this"}</p>
+      <p className="text-lg font-bold text-ink">{notFound ? 'Not found' : offline ? "You're offline" : "Couldn't load this"}</p>
       <p className="mt-1 max-w-prose text-ink-muted">
         {notFound ? "This page doesn't exist or isn't public yet." : offline ? 'Check your connection. Information shown elsewhere may be out of date.' : error instanceof ApiRequestError ? error.message : 'Please try again.'}
       </p>
@@ -219,7 +219,7 @@ function FieldShell({ id, label, hint, error, required, className, children }: F
 
 const inputCls = (error?: string) =>
   cx(
-    'h-11 w-full rounded-lg border bg-surface px-3 text-[15px] text-ink placeholder:text-ink-subtle/70 transition focus:border-brand-navy focus:outline-none focus:ring-4 focus:ring-brand-sky/40 disabled:bg-surface-alt',
+    'h-11 w-full rounded-lg border bg-surface px-3 text-[15px] text-ink placeholder:text-ink-subtle/70 transition focus:border-brand-sky-ink focus:outline-none focus:ring-4 focus:ring-brand-sky/40 disabled:bg-surface-alt',
     error ? 'border-danger' : 'border-line-strong',
   );
 
@@ -259,7 +259,7 @@ export function Checkbox({ label, hint, className, ...rest }: { label: ReactNode
   const id = useId();
   return (
     <div className={cx('flex items-start gap-3', className)}>
-      <input id={id} type="checkbox" className="mt-0.5 size-5 shrink-0 rounded border-line-strong accent-brand-navy" aria-describedby={hint ? `${id}-hint` : undefined} {...rest} />
+      <input id={id} type="checkbox" className="mt-0.5 size-5 shrink-0 rounded border-line-strong accent-brand-sky-ink" aria-describedby={hint ? `${id}-hint` : undefined} {...rest} />
       <div>
         <label htmlFor={id} className="text-sm font-medium text-ink">
           {label}

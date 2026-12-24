@@ -161,12 +161,12 @@ standings and bracket come from its scores. It refuses non-local databases and a
 | ID | Assumption | Replace when |
 |---|---|---|
 | B1 | Temporary wordmark "5 Diamonds" + diamond glyph, marked `TEMP` in code | Owner supplies SVG logo |
-| B2 | Palette tokens in `apps/web/src/styles/tokens.css`: orange `#E86618`, blue `#429DD4`, supporting navy | Owner changes brand values |
+| B2 | Palette tokens in `apps/web/src/styles/tokens.css`: white, light blue `#429DD4` (large areas, links, selections) and orange `#E86618` (actions, live). No navy | Owner changes brand values |
 | B3 | Fonts: Oswald (display) + Inter (UI), both SIL OFL — license-safe | Owner prefers others |
 | B4 | No Perfect Game branding/partnership claims on new site | Owner confirms relationship |
 | B5 | Legacy staff names/phones/emails are **not** seeded; staff page is CMS-driven | Owner confirms staff list |
 | B6 | All tournaments, teams and players in seed data are fictional and tagged Demo. The two real parks (New Market, Carolyn Allen) are listed by name, address and field count only | — |
-| B7 | Orange and blue are never used for small text on white, and always carry dark navy text (white fails WCAG AA on both) | Owner changes the palette (re-check contrast) |
+| B7 | Orange and blue are never used for small text on white, and always carry near-black text (white fails WCAG AA on both) | Owner changes the palette (re-check contrast) |
 | B8 | Registered **team names are public by default** (per-tournament `publicTeamNames` switch). Rosters are never public | Owner decides display policy |
 | B9 | A registration under review **holds a capacity slot** (no oversubscription in review mode) | Owner confirms waitlist/review policy |
 

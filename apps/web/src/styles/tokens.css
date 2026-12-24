@@ -1,24 +1,23 @@
 /*
  * Design tokens: the ONLY place brand values live (spec §4, DECISIONS B1–B3, B7).
  *
- * flame = brand orange: main action buttons and the active menu item.
- * sky   = brand blue: selected filters, highlights, hover states.
- * navy  = supporting dark: hero, footer, headings, text links.
+ * White is the page. Two brand colours, each with one job:
+ * sky     = light blue: large areas (hero, tournament header, date blocks), selected filters, hovers.
+ * flame   = orange: main action buttons, the active menu item, anything live.
+ * sky-ink = darker blue for links and small coloured text on white.
  *
- * Orange and blue are fills/borders only. Neither is readable as small text on white, and white
- * text is not readable on them: always pair them with text-brand-navy-deep.
+ * Text on sky or flame is always text-ink (white fails WCAG AA on both). Never use sky or flame
+ * themselves as text on white.
  */
 @theme {
   --color-brand-flame: #e86618;
   --color-brand-flame-hover: #f47c33;
   --color-brand-sky: #429dd4;
+  --color-brand-sky-hover: #63b0df;
   --color-brand-sky-soft: #e3f1fa;
-  /* Temporary logo tagline only. */
-  --color-brand-sky-ink: #1d6fa5;
-  --color-brand-navy: #213a83;
-  --color-brand-navy-deep: #101d4d;
+  --color-brand-sky-ink: #1a6598;
 
-  --color-ink: #0f172a;
+  --color-ink: #1a1d21;
   --color-ink-muted: #475569;
   --color-ink-subtle: #586577;
   --color-surface: #ffffff;
@@ -34,7 +33,7 @@
   --color-warn-soft: #fdf4dc;
   --color-danger: #b91c1c;
   --color-danger-soft: #fdecec;
-  --color-info: var(--color-brand-navy);
+  --color-info: var(--color-brand-sky-ink);
   --color-info-soft: var(--color-brand-sky-soft);
 
   --font-display: 'Oswald', 'Arial Narrow', system-ui, sans-serif;
@@ -46,5 +45,5 @@
   --radius-xl: 6px;
   --radius-2xl: 6px;
   /* Menus and dialogs only. Cards use a border. */
-  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.08), 0 12px 32px rgb(15 23 42 / 0.10);
+  --shadow-lift: 0 2px 4px rgb(26 29 33 / 0.08), 0 12px 32px rgb(26 29 33 / 0.10);
 }

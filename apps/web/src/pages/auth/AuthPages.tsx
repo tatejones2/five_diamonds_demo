@@ -55,7 +55,7 @@ export function Login() {
         {unverified ? (
           <Alert tone="warn" title="Verify your email first">
             We sent a link to {email}.{' '}
-            <button type="button" className="font-semibold text-brand-navy underline" onClick={() => resend.mutate()} disabled={resend.isPending}>
+            <button type="button" className="font-semibold text-brand-sky-ink underline" onClick={() => resend.mutate()} disabled={resend.isPending}>
               {resend.isSuccess ? 'Sent again' : 'Resend link'}
             </button>
           </Alert>
@@ -65,7 +65,7 @@ export function Login() {
         <TextField label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <TextField label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         <div className="flex justify-end">
-          <Link to="/auth/reset-password" className="text-sm font-semibold text-brand-navy hover:underline">
+          <Link to="/auth/reset-password" className="text-sm font-semibold text-brand-sky-ink hover:underline">
             Forgot password?
           </Link>
         </div>
@@ -75,7 +75,7 @@ export function Login() {
       </form>
       <p className="mt-6 text-sm text-ink-muted">
         New team manager?{' '}
-        <Link to={`/auth/sign-up${params.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand-navy hover:underline">
+        <Link to={`/auth/sign-up${params.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-semibold text-brand-sky-ink hover:underline">
           Create an account
         </Link>
       </p>
@@ -106,7 +106,7 @@ export function SignUp() {
       </form>
       <p className="mt-6 text-sm text-ink-muted">
         Already have an account?{' '}
-        <Link to="/auth/login" className="font-semibold text-brand-navy hover:underline">
+        <Link to="/auth/login" className="font-semibold text-brand-sky-ink hover:underline">
           Sign in
         </Link>
       </p>
@@ -155,7 +155,7 @@ export function VerifyEmail() {
         </div>
       )}
       <p className="mt-5 text-sm">
-        <Link to="/auth/login" className="font-semibold text-brand-navy hover:underline">
+        <Link to="/auth/login" className="font-semibold text-brand-sky-ink hover:underline">
           Back to sign in
         </Link>
       </p>

@@ -7,7 +7,7 @@ export function TournamentBadges({ waitlist, staff, ...t }: StatusView & { sched
   const full = t.registrationState === 'open' && t.allDivisionsFull;
   const tone: Tone =
     t.status === 'canceled' ? 'danger'
-    : t.status === 'in_progress' ? 'navy'
+    : t.status === 'in_progress' ? 'flame'
     : t.registrationState === 'open' ? (full ? (staff || waitlist ? 'warn' : 'danger') : 'ok')
     : t.registrationState === 'not_yet_open' && t.status !== 'draft' ? 'info'
     : 'neutral';
@@ -54,7 +54,7 @@ const gameTone: Record<GameStatus, Tone> = {
   suspended: 'warn',
   postponed: 'warn',
   canceled: 'danger',
-  final: 'navy',
+  final: 'sky',
 };
 export function GameStatusBadge({ status, forfeit }: { status: GameStatus; forfeit?: boolean }) {
   return (

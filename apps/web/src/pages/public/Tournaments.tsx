@@ -86,16 +86,16 @@ export default function Tournaments() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div role="tablist" aria-label="Time range" className="inline-flex rounded-lg border border-line bg-surface p-1">
           {(['upcoming', 'past', 'all'] as const).map((w) => (
-            <button key={w} role="tab" aria-selected={when === w} type="button" onClick={() => set('when', w === 'upcoming' ? null : w)} className={cx('rounded-md px-2.5 py-1.5 text-sm font-semibold capitalize sm:px-3.5', when === w ? 'bg-brand-sky text-brand-navy-deep' : 'text-ink-muted hover:text-ink')}>
+            <button key={w} role="tab" aria-selected={when === w} type="button" onClick={() => set('when', w === 'upcoming' ? null : w)} className={cx('rounded-md px-2.5 py-1.5 text-sm font-semibold capitalize sm:px-3.5', when === w ? 'bg-brand-sky text-ink' : 'text-ink-muted hover:text-ink')}>
               {w}
             </button>
           ))}
         </div>
         <div className="inline-flex rounded-lg border border-line bg-surface p-1" role="group" aria-label="View">
-          <button type="button" aria-pressed={view === 'list'} onClick={() => set('view', null)} className={cx('inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-semibold sm:px-3', view === 'list' ? 'bg-brand-sky text-brand-navy-deep' : 'text-ink-muted hover:text-ink')}>
+          <button type="button" aria-pressed={view === 'list'} onClick={() => set('view', null)} className={cx('inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-semibold sm:px-3', view === 'list' ? 'bg-brand-sky text-ink' : 'text-ink-muted hover:text-ink')}>
             <List className="size-4 max-sm:hidden" aria-hidden /> List
           </button>
-          <button type="button" aria-pressed={view === 'calendar'} onClick={() => set('view', 'calendar')} className={cx('inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-semibold sm:px-3', view === 'calendar' ? 'bg-brand-sky text-brand-navy-deep' : 'text-ink-muted hover:text-ink')}>
+          <button type="button" aria-pressed={view === 'calendar'} onClick={() => set('view', 'calendar')} className={cx('inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-semibold sm:px-3', view === 'calendar' ? 'bg-brand-sky text-ink' : 'text-ink-muted hover:text-ink')}>
             <CalendarDays className="size-4 max-sm:hidden" aria-hidden /> Calendar
           </button>
         </div>
@@ -196,7 +196,7 @@ function CalendarView({ items }: { items: PublicTournamentSummary[] }) {
           <div key={i} className="min-h-24 bg-surface p-1.5">
             <div className="tabular text-xs font-semibold text-ink-subtle">{i + 1}</div>
             {on(i + 1).map((t) => (
-              <Link key={t.id} to={`/tournaments/${t.slug}`} tabIndex={-1} className="mt-1 block truncate rounded bg-brand-navy px-1.5 py-0.5 text-xs font-semibold text-white">
+              <Link key={t.id} to={`/tournaments/${t.slug}`} tabIndex={-1} className="mt-1 block truncate rounded bg-brand-sky px-1.5 py-0.5 text-xs font-semibold text-ink">
                 {t.title}
               </Link>
             ))}
@@ -207,7 +207,7 @@ function CalendarView({ items }: { items: PublicTournamentSummary[] }) {
         {monthEvents.length === 0 && <li className="text-sm text-ink-muted">No tournaments this month.</li>}
         {monthEvents.map((t) => (
           <li key={t.id}>
-            <Link to={`/tournaments/${t.slug}`} className="font-semibold text-brand-navy underline">
+            <Link to={`/tournaments/${t.slug}`} className="font-semibold text-brand-sky-ink underline">
               {t.title}
             </Link>{' '}
             <span className="text-sm text-ink-muted">

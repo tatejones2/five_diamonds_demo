@@ -45,7 +45,7 @@ export function AdminLayout() {
         <ul className="flex gap-1 overflow-x-auto lg:flex-col">
           {items.filter((i) => i.show).map(({ to, label, icon: Icon, end }) => (
             <li key={to}>
-              <NavLink to={to} end={end} className={({ isActive }) => cx('flex items-center gap-2.5 whitespace-nowrap border-l-4 px-3 py-2 text-sm font-semibold', isActive ? 'border-brand-flame text-brand-navy' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
+              <NavLink to={to} end={end} className={({ isActive }) => cx('flex items-center gap-2.5 whitespace-nowrap border-l-4 px-3 py-2 text-sm font-semibold', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
                 <Icon className="size-4" aria-hidden /> {label}
               </NavLink>
             </li>
@@ -53,7 +53,7 @@ export function AdminLayout() {
         </ul>
         {me.data?.user && !me.data.user.twoFactorEnabled && (
           <Alert tone="warn" className="mt-4 hidden lg:flex" title="Enable two-factor">
-            <Link to="/dashboard/profile" className="font-semibold text-brand-navy underline">Set up 2FA</Link> — required for staff at launch.
+            <Link to="/dashboard/profile" className="font-semibold text-brand-sky-ink underline">Set up 2FA</Link> — required for staff at launch.
           </Alert>
         )}
       </nav>
@@ -119,7 +119,7 @@ export function AdminOverview() {
 const Stat = ({ label, value }: { label: string; value: number }) => (
   <Card className="p-5">
     <p className="text-xs font-semibold text-ink-subtle">{label}</p>
-    <p className="tabular mt-1 text-4xl font-bold text-brand-navy">{value}</p>
+    <p className="tabular mt-1 text-4xl font-bold text-brand-sky-ink">{value}</p>
   </Card>
 );
 
@@ -137,7 +137,7 @@ export function AdminTournamentList() {
             <tbody className="divide-y divide-line">
               {q.data.map((t) => (
                 <tr key={t.id} className="hover:bg-surface-alt">
-                  <td className="px-4 py-3"><Link to={`/admin/tournaments/${t.id}`} className="font-semibold text-brand-navy hover:underline">{t.title}</Link> {t.isDemo && <DemoTag />}<div className="text-xs text-ink-subtle">/{t.slug}</div></td>
+                  <td className="px-4 py-3"><Link to={`/admin/tournaments/${t.id}`} className="font-semibold text-brand-sky-ink hover:underline">{t.title}</Link> {t.isDemo && <DemoTag />}<div className="text-xs text-ink-subtle">/{t.slug}</div></td>
                   <td className="px-4 py-3">{formatDateRange(t.startsOn, t.endsOn)}</td>
                   <td className="px-4 py-3"><TStatus t={t} /></td>
                   <td className="px-4 py-3 text-ink-muted">{t.reviewMode === 'auto_confirm' ? 'Auto-confirm' : 'Manual review'}</td>
@@ -190,7 +190,7 @@ function TournamentForm({ initial, onSubmit, pending, error, submitLabel, lockRe
       <TextArea label="Description (Markdown)" rows={5} value={f.description} onChange={set('description')} />
       <fieldset className="rounded-xl border border-line p-4">
         <legend className="px-1 text-sm font-semibold">Venues</legend>
-        {venues.data?.length === 0 && <p className="text-sm text-ink-muted">No venues yet. <Link to="/admin/venues" className="font-semibold text-brand-navy underline">Add a venue</Link>.</p>}
+        {venues.data?.length === 0 && <p className="text-sm text-ink-muted">No venues yet. <Link to="/admin/venues" className="font-semibold text-brand-sky-ink underline">Add a venue</Link>.</p>}
         <div className="grid gap-2 sm:grid-cols-2">
           {venues.data?.map((v) => (
             <Checkbox key={v.id} label={v.name} hint={`${v.fields.length} fields`} checked={f.venueIds.includes(v.id)} onChange={(e) => setF({ ...f, venueIds: e.target.checked ? [...f.venueIds, v.id] : f.venueIds.filter((x: string) => x !== v.id) })} />

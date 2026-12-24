@@ -61,7 +61,7 @@ export function GameDay() {
                     ['brackets', 'Brackets'],
                     ['updates', 'Updates'],
                   ].map(([to, label]) => (
-                    <Link key={to} to={`/tournaments/${t.slug}/${to}`} className="bg-surface px-4 py-4 text-center text-[15px] font-semibold text-brand-navy hover:bg-brand-sky-soft">
+                    <Link key={to} to={`/tournaments/${t.slug}/${to}`} className="bg-surface px-4 py-4 text-center text-[15px] font-semibold text-brand-sky-ink hover:bg-brand-sky-soft">
                       {label}
                     </Link>
                   ))}
@@ -222,7 +222,7 @@ export function NewsList() {
           {q.data.map((n) => (
             <li key={n.slug} className="relative py-5">
               <h2 className="text-lg font-bold">
-                <Link to={`/news/${n.slug}`} className="after:absolute after:inset-0 hover:text-brand-navy hover:underline">
+                <Link to={`/news/${n.slug}`} className="after:absolute after:inset-0 hover:text-brand-sky-ink hover:underline">
                   {n.title}
                 </Link>
               </h2>
@@ -283,8 +283,8 @@ export function Staff() {
               <p className="font-medium text-ink-muted">{s.title}</p>
               {s.bio && <p className="mt-2 max-w-[68ch] text-ink-muted">{s.bio}</p>}
               <div className="mt-3 space-y-1 text-sm">
-                {s.publicEmail && <a className="flex items-center gap-1.5 text-brand-navy hover:underline" href={`mailto:${s.publicEmail}`}><Mail className="size-4" aria-hidden /> {s.publicEmail}</a>}
-                {s.publicPhone && <a className="flex items-center gap-1.5 text-brand-navy hover:underline" href={`tel:${s.publicPhone}`}><Phone className="size-4" aria-hidden /> {s.publicPhone}</a>}
+                {s.publicEmail && <a className="flex items-center gap-1.5 text-brand-sky-ink hover:underline" href={`mailto:${s.publicEmail}`}><Mail className="size-4" aria-hidden /> {s.publicEmail}</a>}
+                {s.publicPhone && <a className="flex items-center gap-1.5 text-brand-sky-ink hover:underline" href={`tel:${s.publicPhone}`}><Phone className="size-4" aria-hidden /> {s.publicPhone}</a>}
               </div>
             </li>
           ))}
@@ -314,7 +314,7 @@ export function Partners() {
                 <p className="text-lg font-bold">{s.name}</p>
                 {s.tier && <p className="text-sm text-ink-subtle">{s.tier}</p>}
               </div>
-              {s.websiteUrl && <a href={s.websiteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-navy hover:underline">Visit <ExternalLink className="size-3.5" aria-hidden /></a>}
+              {s.websiteUrl && <a href={s.websiteUrl} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-sky-ink hover:underline">Visit <ExternalLink className="size-3.5" aria-hidden /></a>}
             </li>
           ))}
         </ul>

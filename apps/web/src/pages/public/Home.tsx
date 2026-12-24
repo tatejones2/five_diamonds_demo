@@ -29,11 +29,11 @@ export default function Home() {
   return (
     <>
       {/* Hero */}
-      <section className="on-navy relative overflow-hidden bg-brand-navy text-white">
+      <section className="relative overflow-hidden bg-brand-sky text-ink">
         {siteImages.hero && (
           <>
             <img src={siteImages.hero} alt="" className="absolute inset-0 size-full object-cover" fetchPriority="high" />
-            <div className="absolute inset-0 bg-brand-navy-deep/75" aria-hidden />
+            <div className="absolute inset-0 bg-brand-sky/90" aria-hidden />
           </>
         )}
         <div className="container-page relative grid items-center gap-12 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -41,24 +41,24 @@ export default function Home() {
             <h1 className="max-w-3xl text-4xl font-bold uppercase leading-none sm:text-6xl">
               {intro.data?.published ? intro.data.title : 'Tournament baseball, run right.'}
             </h1>
-            <div className="mt-4 max-w-xl text-base text-white/90 sm:text-lg">
-              {intro.data?.published ? <Markdown className="!text-white/90 [&_p]:my-0">{intro.data.body}</Markdown> : <p>Weekend tournaments across the Triad. Clear schedules, live scores and brackets, and updates the moment plans change.</p>}
+            <div className="mt-4 max-w-xl text-base sm:text-lg">
+              {intro.data?.published ? <Markdown className="!text-ink [&_p]:my-0">{intro.data.body}</Markdown> : <p>Weekend tournaments across the Triad. Clear schedules, live scores and brackets, and updates the moment plans change.</p>}
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
               <LinkButton to="/tournaments" size="lg">
                 Find a Tournament
               </LinkButton>
-              <LinkButton to="/game-day" size="lg" className="!bg-transparent !text-white ring-1 ring-white/70 hover:!bg-white/10">
+              <LinkButton to="/game-day" variant="secondary" size="lg">
                 This Weekend
               </LinkButton>
             </div>
           </div>
           {next && (
-            <section aria-labelledby="next-heading" className="hidden border-l border-white/30 pl-8 lg:block">
-              <p className="text-sm text-white/85">Next tournament</p>
+            <section aria-labelledby="next-heading" className="hidden border-l border-ink/30 pl-8 lg:block">
+              <p className="text-sm">Next tournament</p>
               <h2 id="next-heading" className="mt-1 text-2xl font-bold">{next.title}</h2>
-              <p className="mt-2 text-white/90">{formatDateRange(next.startsOn, next.endsOn)}</p>
-              <p className="text-white/90">{next.venues.map((v) => v.name).join(', ') || next.region}</p>
+              <p className="mt-2">{formatDateRange(next.startsOn, next.endsOn)}</p>
+              <p>{next.venues.map((v) => v.name).join(', ') || next.region}</p>
               <Link to={`/tournaments/${next.slug}`} className="mt-4 inline-block font-semibold underline underline-offset-4">View tournament</Link>
             </section>
           )}
@@ -70,7 +70,7 @@ export default function Home() {
         <SectionTitle
           id="upcoming-heading"
           action={
-            <Link to="/tournaments" className="shrink-0 text-sm font-semibold text-brand-navy hover:underline">
+            <Link to="/tournaments" className="shrink-0 text-sm font-semibold text-brand-sky-ink hover:underline">
               All tournaments
             </Link>
           }
@@ -98,7 +98,7 @@ export default function Home() {
       <section className="container-page">
         <div className="grid gap-10 border-t border-line pt-12 lg:grid-cols-5">
           <div className="lg:col-span-2">
-            <SectionTitle action={<Link to="/facilities" className="shrink-0 text-sm font-semibold text-brand-navy hover:underline">View all facilities</Link>}>Ballparks</SectionTitle>
+            <SectionTitle action={<Link to="/facilities" className="shrink-0 text-sm font-semibold text-brand-sky-ink hover:underline">View all facilities</Link>}>Ballparks</SectionTitle>
             {siteImages.ballparks && <img src={siteImages.ballparks} alt="" className="mb-4 h-40 w-full object-cover" loading="lazy" />}
             {parks.isPending ? (
               <SkeletonList rows={1} />
@@ -108,7 +108,7 @@ export default function Home() {
               <ul className="divide-y divide-line">
                 {parks.data.filter((v) => !v.isDemo).map((v) => (
                   <li key={v.slug} className="py-4 first:pt-0">
-                    <Link to={`/facilities/${v.slug}`} className="block font-bold text-ink hover:text-brand-navy hover:underline">
+                    <Link to={`/facilities/${v.slug}`} className="block font-bold text-ink hover:text-brand-sky-ink hover:underline">
                       {v.name}
                     </Link>
                     <p className="mt-0.5 text-sm text-ink-muted">{[v.city, v.state].filter(Boolean).join(', ')}</p>
@@ -118,7 +118,7 @@ export default function Home() {
             )}
           </div>
           <div className="lg:col-span-3">
-            <SectionTitle action={<Link to="/news" className="shrink-0 text-sm font-semibold text-brand-navy hover:underline">All news</Link>}>News & Announcements</SectionTitle>
+            <SectionTitle action={<Link to="/news" className="shrink-0 text-sm font-semibold text-brand-sky-ink hover:underline">All news</Link>}>News & Announcements</SectionTitle>
             {news.isPending ? (
               <SkeletonList rows={2} />
             ) : news.isError ? (
@@ -129,7 +129,7 @@ export default function Home() {
               <ul className="divide-y divide-line">
                 {news.data.slice(0, 4).map((n) => (
                   <li key={n.slug} className="py-4 first:pt-0">
-                    <Link to={`/news/${n.slug}`} className="block font-bold text-ink hover:text-brand-navy hover:underline">
+                    <Link to={`/news/${n.slug}`} className="block font-bold text-ink hover:text-brand-sky-ink hover:underline">
                       {n.title}
                     </Link>
                     {n.publishedAt && <p className="mt-0.5 text-sm text-ink-subtle">{formatCalendarDate(n.publishedAt.slice(0, 10))}</p>}
@@ -151,7 +151,7 @@ export default function Home() {
               {sponsors.data.map((s) => (
                 <li key={s.id} className="text-lg font-bold text-ink-muted">
                   {s.websiteUrl ? (
-                    <a href={s.websiteUrl} target="_blank" rel="noopener noreferrer" className="hover:text-brand-navy">
+                    <a href={s.websiteUrl} target="_blank" rel="noopener noreferrer" className="hover:text-brand-sky-ink">
                       {s.name}
                     </a>
                   ) : (

@@ -30,7 +30,7 @@ function Stepper({ label, value, onChange }: { label: string; value: number | nu
       <p className="mb-1.5 truncate text-sm font-semibold">{label}</p>
       <div className="flex items-center gap-2">
         <Button variant="secondary" size="lg" className="!px-0 size-14" onClick={() => onChange(Math.max(0, (value ?? 0) - 1))} aria-label={`${label}: one fewer run`}><Minus className="size-5" /></Button>
-        <input aria-label={`${label} runs`} inputMode="numeric" value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : Math.min(99, Math.max(0, Number(e.target.value.replace(/\D/g, '')) || 0)))} className="tabular h-14 w-20 rounded-xl border border-line-strong text-center text-3xl font-bold focus:border-brand-navy focus:outline-none focus:ring-4 focus:ring-brand-sky/40" />
+        <input aria-label={`${label} runs`} inputMode="numeric" value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : Math.min(99, Math.max(0, Number(e.target.value.replace(/\D/g, '')) || 0)))} className="tabular h-14 w-20 rounded-xl border border-line-strong text-center text-3xl font-bold focus:border-brand-sky-ink focus:outline-none focus:ring-4 focus:ring-brand-sky/40" />
         <Button variant="secondary" size="lg" className="!px-0 size-14" onClick={() => onChange(Math.min(99, (value ?? 0) + 1))} aria-label={`${label}: one more run`}><Plus className="size-5" /></Button>
       </div>
     </div>
@@ -98,7 +98,7 @@ export function GameOps() {
         {d.status === 'final' && (
           <div role="radiogroup" aria-label="Result type" className="flex gap-2">
             {(['played', 'forfeit'] as const).map((r) => (
-              <button key={r} type="button" role="radio" aria-checked={d.resultType === r} onClick={() => setDraft({ ...draft, resultType: r })} className={cx('rounded-lg px-4 py-2 text-sm font-semibold ring-1', d.resultType === r ? 'bg-brand-sky text-brand-navy-deep ring-brand-sky' : 'ring-line-strong')}>
+              <button key={r} type="button" role="radio" aria-checked={d.resultType === r} onClick={() => setDraft({ ...draft, resultType: r })} className={cx('rounded-lg px-4 py-2 text-sm font-semibold ring-1', d.resultType === r ? 'bg-brand-sky text-ink ring-brand-sky' : 'ring-line-strong')}>
                 {r === 'played' ? 'Played' : 'Forfeit'}
               </button>
             ))}
@@ -361,11 +361,11 @@ function BracketEditorCard({ b, onChange }: { b: AdminBracket; onChange: () => v
                           <>
                             <span>{m.game.startsAt ? `${formatEasternDay(m.game.startsAt)} ${formatEasternTime(m.game.startsAt)}` : 'Unscheduled'} {!m.game.isPublished && <Badge tone="warn">Unpublished</Badge>}</span>
                             <span className="flex gap-2">
-                              <button type="button" className="font-semibold text-brand-navy underline" onClick={() => setSched(m)}>Reschedule</button>
-                              {m.game.isPublished && <Link to={`/admin/games/${m.game.id}`} className="font-semibold text-brand-navy underline">Score</Link>}
+                              <button type="button" className="font-semibold text-brand-sky-ink underline" onClick={() => setSched(m)}>Reschedule</button>
+                              {m.game.isPublished && <Link to={`/admin/games/${m.game.id}`} className="font-semibold text-brand-sky-ink underline">Score</Link>}
                             </span>
                           </>
-                        ) : <button type="button" className="font-semibold text-brand-navy underline" onClick={() => setSched(m)}>Schedule game</button>}
+                        ) : <button type="button" className="font-semibold text-brand-sky-ink underline" onClick={() => setSched(m)}>Schedule game</button>}
                       </div>
                     </li>
                   );

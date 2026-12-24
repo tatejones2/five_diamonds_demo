@@ -14,24 +14,15 @@
     @apply bg-surface text-ink font-sans antialiased;
     font-feature-settings: 'cv11', 'ss01';
   }
-  h1, h2, h3 {
-    color: var(--color-brand-navy-deep);
-  }
-  .on-navy :is(h1, h2, h3) {
-    color: #fff;
-  }
   /* Condensed caps: page titles, main section headings (SectionTitle, page copy) and the logo only. */
   h1, .font-display {
     font-family: var(--font-display);
     letter-spacing: 0.01em;
   }
   :focus-visible {
-    outline: 3px solid var(--color-brand-navy);
+    outline: 3px solid var(--color-ink);
     outline-offset: 2px;
     border-radius: 4px;
-  }
-  .on-navy :focus-visible {
-    outline-color: #fff;
   }
   .tabular {
     font-variant-numeric: tabular-nums;
@@ -56,6 +47,6 @@
   .prose-fd p { @apply my-3; }
   .prose-fd ul { @apply my-3 list-disc pl-6; }
   .prose-fd ol { @apply my-3 list-decimal pl-6; }
-  .prose-fd a { @apply font-medium text-brand-navy underline underline-offset-2; }
+  .prose-fd a { @apply font-medium text-brand-sky-ink underline underline-offset-2; }
   .prose-fd strong { @apply text-ink; }
 }

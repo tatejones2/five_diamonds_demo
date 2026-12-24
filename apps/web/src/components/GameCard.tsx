@@ -7,11 +7,11 @@ import { cx } from './ui';
 function Side({ name, placeholder, score, isWinner, showScore }: { name?: string | null; placeholder?: string | null; score: number | null; isWinner: boolean; showScore: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className={cx('min-w-0 truncate text-[15px]', name ? 'font-semibold text-ink' : 'italic text-ink-subtle', isWinner && 'text-brand-navy')}>
+      <span className={cx('min-w-0 truncate text-[15px]', name ? 'font-semibold text-ink' : 'italic text-ink-subtle', isWinner && 'text-brand-sky-ink')}>
         {name ?? placeholder ?? 'TBD'}
         {isWinner && <span className="sr-only"> (winner)</span>}
       </span>
-      {showScore && <span className={cx('tabular text-lg font-bold', isWinner ? 'text-brand-navy' : 'text-ink-muted')}>{score ?? '–'}</span>}
+      {showScore && <span className={cx('tabular text-lg font-bold', isWinner ? 'text-brand-sky-ink' : 'text-ink-muted')}>{score ?? '–'}</span>}
     </div>
   );
 }

@@ -32,7 +32,7 @@ export function DashboardLayout() {
         <ul className="flex gap-1 overflow-x-auto lg:flex-col">
           {nav.map(({ to, label, icon: Icon, end }) => (
             <li key={to}>
-              <NavLink to={to} end={end} className={({ isActive }) => cx('flex items-center gap-2.5 whitespace-nowrap border-l-4 px-3 py-2.5 text-sm font-semibold', isActive ? 'border-brand-flame text-brand-navy' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
+              <NavLink to={to} end={end} className={({ isActive }) => cx('flex items-center gap-2.5 whitespace-nowrap border-l-4 px-3 py-2.5 text-sm font-semibold', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
                 <Icon className="size-4" aria-hidden /> {label}
               </NavLink>
             </li>
@@ -57,7 +57,7 @@ export function DashboardHome() {
       <PageHeader title={first ? `Welcome, ${first}` : 'Welcome'} actions={<LinkButton to="/tournaments"><Plus className="size-4" aria-hidden /> Enter a tournament</LinkButton>} />
       {teams.data?.length === 0 && (
         <Alert tone="info" title="Start by adding your team" className="mb-6">
-          Teams hold your roster and can be entered into any tournament. <Link to="/dashboard/teams/new" className="font-semibold text-brand-navy underline">Add a team</Link>
+          Teams hold your roster and can be entered into any tournament. <Link to="/dashboard/teams/new" className="font-semibold text-brand-sky-ink underline">Add a team</Link>
         </Alert>
       )}
       <div className="grid gap-6 xl:grid-cols-2">
@@ -73,7 +73,7 @@ export function DashboardHome() {
             <ul className="divide-y divide-line">
               {games.data.slice(0, 6).map((g) => (
                 <li key={g.id} className="pt-3">
-                  <p className="text-sm font-semibold text-brand-navy">
+                  <p className="text-sm font-semibold text-brand-sky-ink">
                     <Link to={`/tournaments/${g.tournament.slug}/schedule`} className="hover:underline">{g.tournament.title}</Link>
                   </p>
                   <GameCard g={g} />
@@ -289,7 +289,7 @@ export function RegisterForTournament() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm text-ink-muted">Reference number</p>
-              <p className="tabular text-3xl font-bold tracking-wider text-brand-navy">{r.referenceCode}</p>
+              <p className="tabular text-3xl font-bold tracking-wider text-brand-sky-ink">{r.referenceCode}</p>
             </div>
             <RegistrationBadge status={r.status} />
           </div>
@@ -337,9 +337,9 @@ export function RegisterForTournament() {
               <legend className="mb-2 text-sm font-semibold">Division</legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 {d.divisions.map((x) => (
-                  <label key={x.id} className={cx('flex cursor-pointer items-start justify-between gap-2 rounded-xl border p-3', divisionId === x.id ? 'border-brand-navy ring-2 ring-brand-navy/20' : 'border-line-strong')}>
+                  <label key={x.id} className={cx('flex cursor-pointer items-start justify-between gap-2 rounded-xl border p-3', divisionId === x.id ? 'border-brand-sky-ink ring-2 ring-brand-sky/40' : 'border-line-strong')}>
                     <span className="flex items-start gap-2">
-                      <input type="radio" name="division" value={x.id} checked={divisionId === x.id} onChange={() => setDivisionId(x.id)} className="mt-1 accent-brand-navy" required />
+                      <input type="radio" name="division" value={x.id} checked={divisionId === x.id} onChange={() => setDivisionId(x.id)} className="mt-1 accent-brand-sky-ink" required />
                       <span>
                         <span className="block font-semibold">{x.name}</span>
                         <span className="text-xs text-ink-muted">{x.ageLabel}{x.classification ? ` · ${x.classification}` : ''}</span>
@@ -406,7 +406,7 @@ export function RegistrationDetail() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold text-ink-subtle">Reference</p>
-                <p className="tabular text-2xl font-bold text-brand-navy">{r.referenceCode}</p>
+                <p className="tabular text-2xl font-bold text-brand-sky-ink">{r.referenceCode}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <RegistrationBadge status={r.status} />
@@ -422,7 +422,7 @@ export function RegistrationDetail() {
             </div>
             {locked && <Alert tone="warn" title="Roster editing is closed for this event" className="mb-3">Changes to your team roster no longer apply to this tournament. Contact the director for approved changes.</Alert>}
             {!r.latestSnapshot || r.latestSnapshot.entries.length === 0 ? (
-              <p className="text-sm text-ink-muted">No players were on the roster when this was last updated. <Link to={`/dashboard/teams/${r.team.id}/roster`} className="font-semibold text-brand-navy underline">Add players</Link></p>
+              <p className="text-sm text-ink-muted">No players were on the roster when this was last updated. <Link to={`/dashboard/teams/${r.team.id}/roster`} className="font-semibold text-brand-sky-ink underline">Add players</Link></p>
             ) : (
               <table className="w-full text-sm">
                 <caption className="sr-only">Roster submitted to {r.tournament.title}</caption>
