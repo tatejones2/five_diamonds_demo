@@ -63,6 +63,16 @@ away; there's no email to confirm. (Password-reset emails aren't really sent eit
 npm start -- --reset
 ```
 
+**Before showing the site to someone**, with the site already set up, refresh the sample Game Day event:
+
+```bash
+npm run demo:refresh
+```
+
+This rebuilds only "Walker Mill Classic" so that it runs from yesterday to tomorrow, with final scores, one
+live game and games still to come. Your other events are kept. Run it the same day: the live game is placed
+about 40 minutes before you run it. Any changes made to that one event are replaced.
+
 This erases everything in your local copy and reloads the original DEMO data.
 
 ## Troubleshooting

@@ -48,7 +48,7 @@ export function TournamentCard({ t }: { t: PublicTournamentSummary }) {
           )}
           {t.feeInfo && (
             <div className="flex items-center gap-1.5">
-              <dt className="font-medium text-ink">Fee</dt>
+              <dt className="font-medium text-ink">Entry fee</dt>
               <dd>{t.feeInfo}</dd>
             </div>
           )}

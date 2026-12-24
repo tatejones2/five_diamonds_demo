@@ -16,6 +16,7 @@ import type {
   TournamentStatus,
 } from './enums';
 import type { Tiebreaker } from './results';
+import type { RegistrationState } from './status';
 
 export interface Paginated<T> {
   items: T[];
@@ -40,6 +41,8 @@ export interface PublicDivision {
   capacity: number;
   /** Null when the count shouldn't be shown (e.g. registration not open). */
   spotsRemaining: number | null;
+  /** Teams holding a spot (confirmed or under review). */
+  teamsEntered: number;
   isFull: boolean;
   waitlistAvailable: boolean;
   gameFormat: string | null;
@@ -50,6 +53,7 @@ export interface PublicTournamentSummary {
   id: string;
   slug: string;
   title: string;
+  /** Status right now: staff's choice adjusted for the event dates (see status.ts). */
   status: TournamentStatus;
   startsOn: string;
   endsOn: string;
@@ -59,7 +63,7 @@ export interface PublicTournamentSummary {
   feeInfo: string | null;
   registrationOpensAt: string | null;
   registrationClosesAt: string | null;
-  registrationState: 'not_yet_open' | 'open' | 'closed';
+  registrationState: RegistrationState;
   venues: PublicVenueRef[];
   ageLabels: string[];
   allDivisionsFull: boolean;
@@ -68,6 +72,8 @@ export interface PublicTournamentSummary {
 }
 
 export interface PublicTournamentDetail extends PublicTournamentSummary {
+  gameGuarantee: string | null;
+  ageCutoff: string | null;
   description: string | null;
   rulesText: string | null;
   refundPolicyUrl: string | null;
@@ -267,7 +273,12 @@ export interface AdminTournament {
   id: string;
   slug: string;
   title: string;
+  /** What staff last set. Lifecycle buttons work from this. */
   status: TournamentStatus;
+  /** Status right now, the same value the public pages show. */
+  currentStatus: TournamentStatus;
+  registrationState: RegistrationState;
+  allDivisionsFull: boolean;
   startsOn: string;
   endsOn: string;
   region: string | null;
@@ -278,6 +289,8 @@ export interface AdminTournament {
   registrationClosesAt: string | null;
   rosterLocksAt: string | null;
   feeInfo: string | null;
+  gameGuarantee: string | null;
+  ageCutoff: string | null;
   refundPolicyUrl: string | null;
   rulesText: string | null;
   operationalContacts: string | null;

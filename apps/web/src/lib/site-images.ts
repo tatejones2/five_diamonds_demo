@@ -5,6 +5,6 @@
 export const siteImages = {
   /** Homepage hero: shown full-width under a dark overlay. Empty = solid navy. */
   hero: '',
-  /** Homepage Ballparks card. Empty = no image area. */
+  /** Homepage Ballparks section, above the list of parks. Empty = no image area. */
   ballparks: '',
 };

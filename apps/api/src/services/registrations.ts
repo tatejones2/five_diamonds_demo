@@ -1,6 +1,7 @@
 import {
   ACTIVE_REGISTRATION_STATUSES,
   CAPACITY_HOLDING_STATUSES,
+  registrationState,
   REGISTRATION_TRANSITIONS,
   STATUS_LABELS,
   type AdminRegistrationDto,
@@ -31,7 +32,6 @@ import { uniqueViolation } from '../lib/pg';
 import { loadOwnTeam } from '../lib/policy';
 import { enqueueEmail } from './mailer';
 import { currentRosterEntries, writeSnapshot } from './teams';
-import { registrationState } from './tournaments';
 import { config } from '../config';
 
 const CODE_ALPHABET = 'ACDEFGHJKLMNPQRTUVWXY34679'; // no 0/O, 1/I/L, 2/Z, 5/S, 8/B

@@ -30,6 +30,7 @@ import { bracketView, createBracket, deleteBracket, listBrackets, overrideSlot, 
 import { generateBrackets } from '../services/generate';
 import { gameHistory, loadGameForStaff, updateGame } from '../services/games';
 import { deleteDraftGame, listAdminGames, previewSchedule, publishSchedule, saveDraftGame, scheduleHistory, serializeAdminGame } from '../services/schedule';
+import { listAdminTournaments } from '../services/tournaments';
 
 const idParam = z.object({ id: z.uuid() });
 const tidParam = z.object({ id: z.uuid() });
@@ -316,15 +317,15 @@ export const adminOpsRoutes: FastifyPluginAsync = async (app) => {
   app.get('/overview', async (req) => {
     const ctx = await requireStaff(req);
     const scope = managedTournamentScope(ctx);
-    const where = scope === 'all' ? undefined : scope.length ? inArray(tournaments.id, scope) : sql`false`;
-    const ts = await db.select().from(tournaments).where(where).orderBy(desc(tournaments.startsOn)).limit(20);
+    // shortcut: loads every managed event to pick the latest 20; page the query once there are hundreds.
+    const ts = (await listAdminTournaments(scope)).slice(0, 20);
     const ids = ts.map((t) => t.id);
     const live = ids.length ? await db.select().from(announcements).where(and(inArray(announcements.tournamentId, ids), eq(announcements.status, 'published'))) : [];
     const recent = ids.length
       ? await db.select({ e: auditEvents, actorName: user.name }).from(auditEvents).leftJoin(user, eq(user.id, auditEvents.actorUserId)).where(inArray(auditEvents.tournamentId, ids)).orderBy(desc(auditEvents.createdAt)).limit(15)
       : [];
     return {
-      tournaments: ts.map((t) => ({ id: t.id, title: t.title, slug: t.slug, status: t.status, startsOn: t.startsOn, endsOn: t.endsOn, isDemo: t.isDemo })),
+      tournaments: ts,
       activeNotices: live.length,
       recent: recent.map(({ e, actorName }) => ({ id: e.id, at: e.createdAt.toISOString(), actor: actorName, action: e.action, summary: e.summary, reason: e.reason, tournamentId: e.tournamentId })),
       roles: ctx.roles,

@@ -1,32 +1,20 @@
-import { STATUS_LABELS, type GameStatus, type PaymentStatus, type PublicTournamentSummary, type RegistrationStatus } from '@fd/shared';
+import { STATUS_LABELS, tournamentStatusLabel, type GameStatus, type PaymentStatus, type RegistrationStatus, type StatusView } from '@fd/shared';
 import { Radio } from 'lucide-react';
-import { formatCalendarDate } from '../lib/format';
 import { Badge, type Tone } from './ui';
 
 /** Event-level badges (spec §4): text is always present; colour is reinforcement only. */
-export function tournamentBadges(t: Pick<PublicTournamentSummary, 'status' | 'registrationState' | 'allDivisionsFull' | 'schedulePublishedAt' | 'registrationOpensAt'>, opts: { waitlist?: boolean } = {}) {
-  const out: { label: string; tone: Tone }[] = [];
-  if (t.status === 'canceled') return [{ label: 'Canceled', tone: 'danger' as Tone }];
-  if (t.status === 'completed') out.push({ label: 'Final', tone: 'neutral' });
-  else if (t.status === 'in_progress') out.push({ label: 'In Progress', tone: 'navy' });
-  else if (t.registrationState === 'open') {
-    if (t.allDivisionsFull) out.push(opts.waitlist ? { label: 'Waitlist', tone: 'warn' } : { label: 'Full', tone: 'danger' });
-    else out.push({ label: 'Registration Open', tone: 'ok' });
-  } else if (t.registrationState === 'not_yet_open') {
-    out.push({ label: t.registrationOpensAt ? `Opens ${formatCalendarDate(t.registrationOpensAt.slice(0, 10), { month: 'short', day: 'numeric' })}` : 'Coming Soon', tone: 'info' });
-  } else out.push({ label: 'Registration Closed', tone: 'neutral' });
-  if (t.schedulePublishedAt && t.status !== 'completed') out.push({ label: 'Schedule Published', tone: 'info' });
-  return out;
-}
-
-export function TournamentBadges(props: Parameters<typeof tournamentBadges>[0] & { waitlist?: boolean }) {
+export function TournamentBadges({ waitlist, staff, ...t }: StatusView & { schedulePublishedAt?: string | null; waitlist?: boolean; staff?: boolean }) {
+  const full = t.registrationState === 'open' && t.allDivisionsFull;
+  const tone: Tone =
+    t.status === 'canceled' ? 'danger'
+    : t.status === 'in_progress' ? 'navy'
+    : t.registrationState === 'open' ? (full ? (staff || waitlist ? 'warn' : 'danger') : 'ok')
+    : t.registrationState === 'not_yet_open' && t.status !== 'draft' ? 'info'
+    : 'neutral';
   return (
     <div className="flex flex-wrap gap-1.5">
-      {tournamentBadges(props, { waitlist: props.waitlist }).map((b) => (
-        <Badge key={b.label} tone={b.tone}>
-          {b.label}
-        </Badge>
-      ))}
+      <Badge tone={tone}>{tournamentStatusLabel(t, { waitlist, staff })}</Badge>
+      {t.schedulePublishedAt && t.status !== 'completed' && t.status !== 'canceled' && <Badge tone="info">Schedule Published</Badge>}
     </div>
   );
 }

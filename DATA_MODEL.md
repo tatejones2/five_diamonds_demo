@@ -66,7 +66,8 @@ erDiagram
 Defined once in `packages/shared/src/enums.ts` and enforced by the services.
 
 - Tournament: `draft → published_open → registration_closed → in_progress → completed`, with `canceled`.
-  Reversals are allowed but need a reason and are audited.
+  Reversals are allowed but need a reason and are audited. What people see also depends on the event dates
+  (`packages/shared/src/status.ts`, ADR-023).
 - Registration: `submitted → confirmed | pending_review | waitlisted`, then `withdrawn/rejected/canceled`.
   **Capacity-holding statuses: `pending_review`, `confirmed`** (assumption: review mode holds the spot).
 - Payment (independent): `not_required, not_started, pending_external, paid_verified, failed, refunded, disputed, manually_verified`.

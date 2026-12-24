@@ -2,8 +2,9 @@
 // no player names, contact details, payment data, or draft/unpublished records.
 import {
   computeStandings,
+  currentTournamentStatus,
   easternDateKey,
-  PUBLIC_TOURNAMENT_STATUSES,
+  registrationState,
   winnerSide,
   type Paginated,
   type PublicDivision,
@@ -15,7 +16,7 @@ import {
   type PublicTournamentSummary,
   type PublicVenueRef,
 } from '@fd/shared';
-import { and, asc, count, desc, eq, exists, gte, ilike, inArray, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, gte, ilike, inArray, isNotNull, lt, notInArray, sql } from 'drizzle-orm';
 import { db } from '../db/client';
 import {
   bracketMatchups,
@@ -32,7 +33,7 @@ import {
 } from '../db/schema';
 import { notFound } from '../lib/errors';
 import { activeAlerts } from './announcements';
-import { divisionCounts, registrationState } from './tournaments';
+import { divisionCounts, isPublicTournament } from './tournaments';
 
 type TournamentRow = typeof tournaments.$inferSelect;
 const todayEastern = () => easternDateKey(new Date());
@@ -67,6 +68,7 @@ async function publicDivisions(t: TournamentRow): Promise<PublicDivision[]> {
       capacity: d.capacity,
       // Spots are shown only while registration is open, when the count is authoritative (spec §4).
       spotsRemaining: open ? Math.max(0, d.capacity - held) : null,
+      teamsEntered: held,
       isFull,
       waitlistAvailable: open && isFull && t.waitlistEnabled,
       gameFormat: d.gameFormat,
@@ -80,7 +82,7 @@ function summarize(t: TournamentRow, divs: PublicDivision[], vs: PublicVenueRef[
     id: t.id,
     slug: t.slug,
     title: t.title,
-    status: t.status,
+    status: currentTournamentStatus(t),
     startsOn: t.startsOn,
     endsOn: t.endsOn,
     region: t.region,
@@ -110,7 +112,7 @@ export async function listPublicTournaments(q: {
   pageSize: number;
 }): Promise<Paginated<PublicTournamentSummary>> {
   const today = todayEastern();
-  const conds = [inArray(tournaments.status, [...PUBLIC_TOURNAMENT_STATUSES])];
+  const conds = [isPublicTournament];
   if (q.when === 'upcoming') conds.push(gte(tournaments.endsOn, today));
   if (q.when === 'past') conds.push(lt(tournaments.endsOn, today));
   if (q.from) conds.push(gte(tournaments.endsOn, q.from));
@@ -143,9 +145,9 @@ export async function listPublicTournaments(q: {
 }
 
 export async function getPublicTournamentRow(slug: string, opts: { allowDraft?: boolean } = {}) {
-  const [t] = await db.select().from(tournaments).where(eq(tournaments.slug, slug));
   // Drafts are invisible publicly, even by exact slug (spec §7).
-  if (!t || (!opts.allowDraft && !PUBLIC_TOURNAMENT_STATUSES.includes(t.status))) throw notFound('Tournament');
+  const [t] = await db.select().from(tournaments).where(and(eq(tournaments.slug, slug), opts.allowDraft ? undefined : isPublicTournament));
+  if (!t) throw notFound('Tournament');
   return t;
 }
 
@@ -156,6 +158,8 @@ export async function getPublicTournament(slug: string, opts: { allowDraft?: boo
   return {
     ...summarize(t, divs, vmap.get(t.id) ?? []),
     description: t.description,
+    gameGuarantee: t.gameGuarantee,
+    ageCutoff: t.ageCutoff,
     rulesText: t.rulesText,
     refundPolicyUrl: t.refundPolicyUrl,
     operationalContacts: t.operationalContacts,
@@ -326,7 +330,7 @@ export async function gameDay() {
   const rows = await db
     .select()
     .from(tournaments)
-    .where(and(inArray(tournaments.status, ['published_open', 'registration_closed', 'in_progress']), gte(tournaments.endsOn, today), sql`${tournaments.startsOn} <= ${weekOut}`))
+    .where(and(isPublicTournament, notInArray(tournaments.status, ['completed', 'canceled']), gte(tournaments.endsOn, today), sql`${tournaments.startsOn} <= ${weekOut}`))
     .orderBy(asc(tournaments.startsOn));
   const vmap = await venuesFor(rows.map((t) => t.id));
   return Promise.all(
@@ -335,9 +339,10 @@ export async function gameDay() {
         .select({ n: count() })
         .from(games)
         .where(and(eq(games.tournamentId, t.id), isNotNull(games.published), sql`(${games.published}->>'startsAt') is not null`));
+      const summary = summarize(t, await publicDivisions(t), vmap.get(t.id) ?? []);
       return {
-        ...summarize(t, await publicDivisions(t), vmap.get(t.id) ?? []),
-        isToday: t.startsOn <= today && t.endsOn >= today,
+        ...summary,
+        isToday: summary.status === 'in_progress',
         publishedGameCount: Number(c?.n ?? 0),
         activeAlerts: await activeAlerts(t.id),
       };

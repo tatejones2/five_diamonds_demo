@@ -99,6 +99,8 @@ export const tournamentInput = z
     registrationClosesAt: z.iso.datetime({ offset: true }).nullish().transform((v) => v ?? null),
     rosterLocksAt: z.iso.datetime({ offset: true }).nullish().transform((v) => v ?? null),
     feeInfo: optionalText(500),
+    gameGuarantee: optionalText(100),
+    ageCutoff: optionalText(100),
     refundPolicyUrl: urlOrNull,
     rulesText: optionalText(20_000),
     operationalContacts: optionalText(1_000),

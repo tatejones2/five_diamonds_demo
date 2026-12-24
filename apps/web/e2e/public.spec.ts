@@ -8,7 +8,7 @@ test.describe('public visitor @phone', () => {
     await expectNoA11yViolations(page);
     await page.getByRole('link', { name: 'This Weekend' }).click();
     await expect(page).toHaveURL(/game-day/);
-    await page.getByRole('link', { name: 'Schedule' }).first().click();
+    await page.getByRole('navigation', { name: 'DEMO Fall Classic quick links' }).getByRole('link', { name: 'Schedule' }).click();
     await expect(page.getByRole('heading', { name: 'Schedule' })).toBeVisible();
     const cards = page.getByRole('article');
     await expect(cards.first()).toBeVisible();
@@ -37,9 +37,36 @@ test.describe('public visitor @phone', () => {
   test('tournament search filters by age group', async ({ page }) => {
     await page.goto('/tournaments');
     await expect(page.getByRole('link', { name: 'DEMO Spring Opener' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Search' })).toHaveCount(1);
+    // Phones keep the filters behind a button that counts the active ones.
+    const filters = page.getByRole('button', { name: /^Filters/ });
+    if (await filters.isVisible()) {
+      await expect(page.getByLabel('Age group')).toBeHidden();
+      await filters.click();
+    }
     await page.getByLabel('Age group').selectOption('12U');
+    if (await filters.isVisible()) await expect(filters).toHaveText('Filters (1)');
     await expect(page.getByRole('link', { name: 'DEMO Fall Classic' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'DEMO Spring Opener' })).toBeVisible();
     await expectNoA11yViolations(page);
+  });
+
+  test('sample event: live game, matching tabs, and no staff tools when signed out', async ({ page }) => {
+    await page.goto('/game-day');
+    await expect(page.getByRole('heading', { name: 'Walker Mill Classic' })).toBeVisible();
+    await page.goto('/tournaments/walker-mill-classic/scores');
+    await expect(page.getByText('Live', { exact: true })).toHaveCount(1);
+    for (const tab of ['Overview', 'Schedule', 'Scores', 'Brackets', 'Standings', 'Teams', 'Updates']) {
+      const link = page.getByRole('navigation', { name: 'Tournament sections' }).getByRole('link', { name: tab });
+      await link.click();
+      await page.reload();
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      await expect(link).toBeInViewport({ ratio: 0.99 });
+      await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /Generate/ })).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+      await expectNoHorizontalScroll(page);
+      await expectNoA11yViolations(page);
+    }
   });
 });

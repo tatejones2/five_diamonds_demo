@@ -167,6 +167,8 @@ export const tournaments = pgTable(
     registrationClosesAt: ts('registration_closes_at'),
     rosterLocksAt: ts('roster_locks_at'),
     feeInfo: text('fee_info'),
+    gameGuarantee: text('game_guarantee'),
+    ageCutoff: text('age_cutoff'),
     refundPolicyUrl: text('refund_policy_url'),
     rulesText: text('rules_text'),
     operationalContacts: text('operational_contacts'),

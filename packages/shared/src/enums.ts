@@ -21,14 +21,6 @@ export const TOURNAMENT_TRANSITIONS: Record<TournamentStatus, readonly Tournamen
   canceled: ['draft'],
 };
 
-export const PUBLIC_TOURNAMENT_STATUSES: readonly TournamentStatus[] = [
-  'published_open',
-  'registration_closed',
-  'in_progress',
-  'completed',
-  'canceled',
-];
-
 export const REGISTRATION_STATUSES = [
   'draft',
   'submitted',

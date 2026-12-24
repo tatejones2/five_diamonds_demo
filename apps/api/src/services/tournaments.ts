@@ -1,5 +1,7 @@
 import {
   CAPACITY_HOLDING_STATUSES,
+  currentTournamentStatus,
+  registrationState,
   TOURNAMENT_TRANSITIONS,
   type AdminDivision,
   type AdminTournament,
@@ -7,7 +9,7 @@ import {
   type TournamentInput,
   type TournamentStatus,
 } from '@fd/shared';
-import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../db/client';
 import { db } from '../db/client';
 import { divisions, games, organizations, registrations, tournaments, tournamentVenues } from '../db/schema';
@@ -19,12 +21,11 @@ import { uniqueViolation } from '../lib/pg';
 type TournamentRow = typeof tournaments.$inferSelect;
 type DivisionRow = typeof divisions.$inferSelect;
 
-export function registrationState(t: Pick<TournamentRow, 'status' | 'registrationOpensAt' | 'registrationClosesAt'>, now = new Date()) {
-  if (t.status !== 'published_open') return t.status === 'draft' ? ('not_yet_open' as const) : ('closed' as const);
-  if (t.registrationOpensAt && now < t.registrationOpensAt) return 'not_yet_open' as const;
-  if (t.registrationClosesAt && now >= t.registrationClosesAt) return 'closed' as const;
-  return 'open' as const;
-}
+/**
+ * Visible to the public: not a draft, and published at least once. An event canceled before it was
+ * ever published stays hidden; one canceled after publishing stays reachable.
+ */
+export const isPublicTournament = and(ne(tournaments.status, 'draft'), isNotNull(tournaments.publishedAt))!;
 
 async function defaultOrganizationId(tx: DbOrTx) {
   const [org] = await tx.select({ id: organizations.id }).from(organizations).limit(1);
@@ -52,6 +53,8 @@ const toRow = (d: TournamentInput) => ({
   registrationClosesAt: d.registrationClosesAt ? new Date(d.registrationClosesAt) : null,
   rosterLocksAt: d.rosterLocksAt ? new Date(d.rosterLocksAt) : null,
   feeInfo: d.feeInfo,
+  gameGuarantee: d.gameGuarantee,
+  ageCutoff: d.ageCutoff,
   refundPolicyUrl: d.refundPolicyUrl,
   rulesText: d.rulesText,
   operationalContacts: d.operationalContacts,
@@ -141,7 +144,8 @@ export async function transitionTournament(ctx: AuthedContext, id: string, versi
         status: to,
         version: cur.version + 1,
         updatedAt: new Date(),
-        publishedAt: to === 'published_open' && !cur.publishedAt ? new Date() : cur.publishedAt,
+        // Cleared when unpublished, so canceling a draft never makes it public.
+        publishedAt: to === 'draft' || (cur.status === 'draft' && to === 'canceled') ? null : to === 'published_open' && !cur.publishedAt ? new Date() : cur.publishedAt,
       })
       .where(eq(tournaments.id, id))
       .returning();
@@ -294,7 +298,7 @@ export async function getAdminTournament(id: string): Promise<AdminTournament> {
     .from(games)
     .where(eq(games.tournamentId, id));
   return {
-    ...serializeTournament(t),
+    ...serializeTournament(t, isFull(divs, counts)),
     venueIds: venueRows.map((v) => v.venueId),
     divisions: divs.map((d) => toAdminDivision(d, counts.get(d.id))),
     counts: {
@@ -307,12 +311,17 @@ export async function getAdminTournament(id: string): Promise<AdminTournament> {
   };
 }
 
-export function serializeTournament(t: TournamentRow) {
+const isFull = (divs: DivisionRow[], counts: Awaited<ReturnType<typeof divisionCounts>>) => divs.length > 0 && divs.every((d) => (counts.get(d.id)?.held ?? 0) >= d.capacity);
+
+export function serializeTournament(t: TournamentRow, allDivisionsFull: boolean) {
   return {
     id: t.id,
     slug: t.slug,
     title: t.title,
     status: t.status,
+    currentStatus: currentTournamentStatus(t),
+    registrationState: registrationState(t),
+    allDivisionsFull,
     startsOn: t.startsOn,
     endsOn: t.endsOn,
     region: t.region,
@@ -323,6 +332,8 @@ export function serializeTournament(t: TournamentRow) {
     registrationClosesAt: t.registrationClosesAt?.toISOString() ?? null,
     rosterLocksAt: t.rosterLocksAt?.toISOString() ?? null,
     feeInfo: t.feeInfo,
+    gameGuarantee: t.gameGuarantee,
+    ageCutoff: t.ageCutoff,
     refundPolicyUrl: t.refundPolicyUrl,
     rulesText: t.rulesText,
     operationalContacts: t.operationalContacts,
@@ -347,6 +358,8 @@ export async function listAdminTournaments(scope: 'all' | string[]) {
     .from(tournaments)
     .where(scope === 'all' ? undefined : inArray(tournaments.id, scope))
     .orderBy(sql`${tournaments.startsOn} desc`);
-  return rows.map(serializeTournament);
+  const divs = rows.length ? await db.select().from(divisions).where(inArray(divisions.tournamentId, rows.map((t) => t.id))) : [];
+  const counts = await divisionCounts(db, divs.map((d) => d.id));
+  return rows.map((t) => serializeTournament(t, isFull(divs.filter((d) => d.tournamentId === t.id), counts)));
 }
 

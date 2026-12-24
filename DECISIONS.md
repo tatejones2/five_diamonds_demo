@@ -145,6 +145,17 @@ teams that lose after a win are done. Seeds: record, then runs allowed, then run
 ranked across the division. The generator sets these tie-breakers on divisions that have none; it does not sign
 off standings. The director still reviews and saves the seeds.
 
+### ADR-023 Status follows the event dates — Accepted (2026-12-24)
+`packages/shared/src/status.ts` works out the current status from the stored one plus today's Eastern date, for the
+public pages, Game Day, Admin and the registration check. From the start date an event is In Progress and registration
+is closed; after the end date it is Completed. Drafts and cancellations never change with the date. The stored status
+stays what staff chose, so nothing has to run at midnight and correcting a date corrects the status.
+An event is public only if it is not a draft and has been published; canceling a draft keeps it hidden.
+
+### ADR-024 Sample Game Day event — Accepted (2026-12-24)
+`npm run demo:refresh` deletes and rebuilds one event (`walker-mill-classic`) through the normal services, so its
+standings and bracket come from its scores. It refuses non-local databases and an event not marked Demo.
+
 ## Content/brand assumptions
 
 | ID | Assumption | Replace when |
@@ -154,7 +165,7 @@ off standings. The director still reviews and saves the seeds.
 | B3 | Fonts: Oswald (display) + Inter (UI), both SIL OFL — license-safe | Owner prefers others |
 | B4 | No Perfect Game branding/partnership claims on new site | Owner confirms relationship |
 | B5 | Legacy staff names/phones/emails are **not** seeded; staff page is CMS-driven | Owner confirms staff list |
-| B6 | All tournaments, venues, teams and players in seed data are fictional and labeled `DEMO` | — |
+| B6 | All tournaments, teams and players in seed data are fictional and tagged Demo. The two real parks (New Market, Carolyn Allen) are listed by name, address and field count only | — |
 | B7 | Orange and blue are never used for small text on white, and always carry dark navy text (white fails WCAG AA on both) | Owner changes the palette (re-check contrast) |
 | B8 | Registered **team names are public by default** (per-tournament `publicTeamNames` switch). Rosters are never public | Owner decides display policy |
 | B9 | A registration under review **holds a capacity slot** (no oversubscription in review mode) | Owner confirms waitlist/review policy |

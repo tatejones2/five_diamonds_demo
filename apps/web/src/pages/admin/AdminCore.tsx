@@ -1,10 +1,11 @@
 import type { AdminDivision, AdminTournament, TournamentStatus } from '@fd/shared';
-import { easternDateKey, easternTimeKey, easternWallTimeToUtc, STATUS_LABELS, TIEBREAKER_LABELS, TIEBREAKERS, TOURNAMENT_TRANSITIONS, type Tiebreaker } from '@fd/shared';
+import { auditActionLabel, auditSummaryText, easternDateKey, easternTimeKey, easternWallTimeToUtc, STATUS_LABELS, TIEBREAKER_LABELS, TIEBREAKERS, TOURNAMENT_TRANSITIONS, type Tiebreaker } from '@fd/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Building2, ClipboardCheck, FileText, Gauge, Handshake, HelpCircle, Inbox, Newspaper, Plus, ScrollText, Shield, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router';
 import { Alert, Badge, Button, Card, Checkbox, cx, DemoTag, Dialog, EmptyState, ErrorState, FormError, LinkButton, PageHeader, SelectField, SkeletonList, TextArea, TextField } from '../../components/ui';
+import { TournamentBadges } from '../../components/status';
 import { api, ApiRequestError } from '../../lib/api';
 import { useMe } from '../../lib/auth';
 import { formatDateRange, formatEasternStamp } from '../../lib/format';
@@ -14,8 +15,8 @@ export const useAdminTournament = (id: string) => useQuery({ queryKey: ['admin-t
 export const useVenues = () =>
   useQuery({ queryKey: ['admin-venues'], queryFn: () => api<{ id: string; name: string; slug: string; city: string | null; state: string | null; isPublished: boolean; version: number; addressLine1: string | null; postalCode: string | null; directions: string | null; parking: string | null; policies: string | null; mapUrl: string | null; fields: { id: string; name: string; hasLights: boolean; isActive: boolean; notes: string | null }[] }[]>('/admin/venues') });
 
-const statusTone: Record<TournamentStatus, 'neutral' | 'ok' | 'info' | 'navy' | 'danger'> = { draft: 'neutral', published_open: 'ok', registration_closed: 'info', in_progress: 'navy', completed: 'neutral', canceled: 'danger' };
-export const TStatus = ({ s }: { s: TournamentStatus }) => <Badge tone={statusTone[s]}>{STATUS_LABELS.tournament[s]}</Badge>;
+/** Same status and wording as the public pages, plus staff-only detail such as "Registration Open - Full". */
+const TStatus = ({ t }: { t: AdminTournament }) => <TournamentBadges status={t.currentStatus} registrationState={t.registrationState} registrationOpensAt={t.registrationOpensAt} allDivisionsFull={t.allDivisionsFull} staff />;
 
 export function AdminLayout() {
   useSeo({ title: 'Admin', noindex: true });
@@ -64,10 +65,11 @@ export function AdminLayout() {
 }
 
 export function AdminOverview() {
-  const q = useQuery({ queryKey: ['admin-overview'], queryFn: () => api<{ tournaments: { id: string; title: string; slug: string; status: TournamentStatus; startsOn: string; endsOn: string; isDemo: boolean }[]; activeNotices: number; recent: { id: string; at: string; actor: string | null; action: string; summary: string | null; reason: string | null }[] }>('/admin/overview'), refetchInterval: 30_000 });
+  const q = useQuery({ queryKey: ['admin-overview'], queryFn: () => api<{ tournaments: AdminTournament[]; activeNotices: number; recent: { id: string; at: string; actor: string | null; action: string; summary: string | null; reason: string | null; tournamentId: string }[] }>('/admin/overview'), refetchInterval: 30_000 });
   if (q.isPending) return <SkeletonList />;
   if (q.isError) return <ErrorState error={q.error} retry={() => q.refetch()} />;
-  const live = q.data.tournaments.filter((t) => t.status === 'in_progress');
+  const live = q.data.tournaments.filter((t) => t.currentStatus === 'in_progress');
+  const titles = new Map(q.data.tournaments.map((t) => [t.id, t.title]));
   return (
     <>
       <PageHeader title="Overview" actions={<LinkButton to="/admin/tournaments/new"><Plus className="size-4" aria-hidden /> New tournament</LinkButton>} />
@@ -87,7 +89,7 @@ export function AdminOverview() {
                     <Link to={`/admin/tournaments/${t.id}`} className="font-semibold hover:underline">{t.title}</Link> {t.isDemo && <DemoTag />}
                     <p className="text-xs text-ink-subtle">{formatDateRange(t.startsOn, t.endsOn)}</p>
                   </div>
-                  <TStatus s={t.status} />
+                  <TStatus t={t} />
                 </li>
               ))}
             </ul>
@@ -97,12 +99,15 @@ export function AdminOverview() {
           <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Activity className="size-5" aria-hidden /> Recent changes</h2>
           {q.data.recent.length === 0 ? <p className="text-sm text-ink-muted">No activity yet.</p> : (
             <ul className="space-y-3 text-sm">
-              {q.data.recent.map((e) => (
-                <li key={e.id}>
-                  <p><span className="font-semibold">{e.actor ?? 'System'}</span> <span className="text-ink-muted">{e.action}</span> {e.summary && <span className="text-ink-muted">· {e.summary}</span>}</p>
-                  <p className="text-xs text-ink-subtle">{formatEasternStamp(e.at)}{e.reason ? ` · “${e.reason}”` : ''}</p>
-                </li>
-              ))}
+              {q.data.recent.map((e) => {
+                const detail = auditSummaryText(e.action, e.summary);
+                return (
+                  <li key={e.id}>
+                    <p><span className="font-semibold">{auditActionLabel(e.action)}</span>{detail && <span className="text-ink-muted"> · {detail}</span>}</p>
+                    <p className="text-xs text-ink-subtle">{[titles.get(e.tournamentId), e.actor ?? 'System', formatEasternStamp(e.at), e.reason && `“${e.reason}”`].filter(Boolean).join(' · ')}</p>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Card>
@@ -134,7 +139,7 @@ export function AdminTournamentList() {
                 <tr key={t.id} className="hover:bg-surface-alt">
                   <td className="px-4 py-3"><Link to={`/admin/tournaments/${t.id}`} className="font-semibold text-brand-navy hover:underline">{t.title}</Link> {t.isDemo && <DemoTag />}<div className="text-xs text-ink-subtle">/{t.slug}</div></td>
                   <td className="px-4 py-3">{formatDateRange(t.startsOn, t.endsOn)}</td>
-                  <td className="px-4 py-3"><TStatus s={t.status} /></td>
+                  <td className="px-4 py-3"><TStatus t={t} /></td>
                   <td className="px-4 py-3 text-ink-muted">{t.reviewMode === 'auto_confirm' ? 'Auto-confirm' : 'Manual review'}</td>
                 </tr>
               ))}
@@ -153,13 +158,13 @@ type TForm = Record<string, any>;
 const toLocalInput = (iso: string | null) => (iso ? `${easternDateKey(iso)}T${easternTimeKey(iso)}` : '');
 const fromLocalInput = (v: string) => (v ? easternWallTimeToUtc(v.slice(0, 10), v.slice(11, 16)).toISOString() : null);
 
-const blank: TForm = { title: '', slug: '', startsOn: '', endsOn: '', region: '', category: '', summary: '', description: '', registrationOpensAt: '', registrationClosesAt: '', rosterLocksAt: '', feeInfo: '', refundPolicyUrl: '', rulesText: '', operationalContacts: '', reviewMode: 'manual_review', waitlistEnabled: true, paymentRequired: false, publicTeamNames: true, fieldBufferMinutes: 0, minTeamRestMinutes: 0, venueIds: [] as string[] };
+const blank: TForm = { title: '', slug: '', startsOn: '', endsOn: '', region: '', category: '', summary: '', description: '', registrationOpensAt: '', registrationClosesAt: '', rosterLocksAt: '', feeInfo: '', gameGuarantee: '', ageCutoff: '', refundPolicyUrl: '', rulesText: '', operationalContacts: '', reviewMode: 'manual_review', waitlistEnabled: true, paymentRequired: false, publicTeamNames: true, fieldBufferMinutes: 0, minTeamRestMinutes: 0, venueIds: [] as string[] };
 
 function toPayload(f: TForm) {
   const n = (v: string) => (v?.trim() ? v.trim() : null);
   return {
     ...f,
-    region: n(f.region), category: n(f.category), summary: n(f.summary), description: n(f.description), feeInfo: n(f.feeInfo), refundPolicyUrl: n(f.refundPolicyUrl), rulesText: n(f.rulesText), operationalContacts: n(f.operationalContacts),
+    region: n(f.region), category: n(f.category), summary: n(f.summary), description: n(f.description), feeInfo: n(f.feeInfo), gameGuarantee: n(f.gameGuarantee), ageCutoff: n(f.ageCutoff), refundPolicyUrl: n(f.refundPolicyUrl), rulesText: n(f.rulesText), operationalContacts: n(f.operationalContacts),
     registrationOpensAt: fromLocalInput(f.registrationOpensAt), registrationClosesAt: fromLocalInput(f.registrationClosesAt), rosterLocksAt: fromLocalInput(f.rosterLocksAt),
     fieldBufferMinutes: Number(f.fieldBufferMinutes) || 0, minTeamRestMinutes: Number(f.minTeamRestMinutes) || 0,
   };
@@ -214,6 +219,8 @@ function TournamentForm({ initial, onSubmit, pending, error, submitLabel, lockRe
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Fees (informational)" hint="Only enter confirmed fees." value={f.feeInfo} onChange={set('feeInfo')} />
+        <TextField label="Game guarantee" hint="e.g. 3 games. Blank = not shown." maxLength={100} value={f.gameGuarantee} onChange={set('gameGuarantee')} error={fe('gameGuarantee')} />
+        <TextField label="Age cutoff" hint="e.g. Age as of April 30. Blank = not shown." maxLength={100} value={f.ageCutoff} onChange={set('ageCutoff')} error={fe('ageCutoff')} />
         <TextField label="Refund / withdrawal policy URL" type="url" value={f.refundPolicyUrl} onChange={set('refundPolicyUrl')} error={fe('refundPolicyUrl')} />
       </div>
       <TextArea label="Event rules (Markdown)" rows={5} value={f.rulesText} onChange={set('rulesText')} />
@@ -263,7 +270,7 @@ export function AdminTournamentLayout() {
           <Link to="/admin/tournaments" className="text-sm text-ink-muted hover:underline">Tournaments</Link>
           <h1 className="mt-1 text-3xl font-semibold uppercase">{d.title} {d.isDemo && <DemoTag />}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-            <TStatus s={d.status} /> {formatDateRange(d.startsOn, d.endsOn)}
+            <TStatus t={d} /> {formatDateRange(d.startsOn, d.endsOn)}
             <span>· {d.counts.confirmed} confirmed · {d.counts.pending} pending · {d.counts.waitlisted} waitlisted</span>
           </div>
         </div>
@@ -308,7 +315,8 @@ export function AdminTournamentSetup() {
       <div className="space-y-4">
         <Card className="p-5">
           <h2 className="text-sm font-bold">Lifecycle</h2>
-          <p className="mt-2 text-sm">Current: <TStatus s={t.status} /></p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">Current: <TStatus t={t} /></div>
+          {t.currentStatus !== t.status && <p className="mt-2 text-xs text-ink-subtle">Set by staff to {STATUS_LABELS.tournament[t.status]}. Shown as {STATUS_LABELS.tournament[t.currentStatus]} because of the event dates.</p>}
           <div className="mt-3 flex flex-col gap-2">
             {TOURNAMENT_TRANSITIONS[t.status].map((s) => (
               <Button key={s} variant={s === 'canceled' ? 'secondary' : 'primary'} size="sm" onClick={() => setTransition(s)}>

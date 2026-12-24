@@ -15,6 +15,13 @@
       "when": 1798076526424,
       "tag": "0001_double_elimination",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798130390599,
+      "tag": "0002_game_guarantee_age_cutoff",
+      "breakpoints": true
     }
   ]
 }

@@ -13,7 +13,8 @@ Requires Node 22+ and Docker Desktop (running). Step-by-step guide: **[LOCAL_SET
 
 ```bash
 npm start              # installs, creates .env, starts Postgres, migrates, seeds DEMO data (first run), runs the site
-npm start -- --reset   # same, but reloads fresh DEMO data
+npm start -- --reset   # same, but reloads fresh DEMO data (erases everything else in the local database)
+npm run demo:refresh   # rebuild only the sample Game Day event around today (local database only)
 ```
 
 Opens http://localhost:5173. DEMO accounts (password `demo-password-2026`, all `@demo.5diamonds.invalid`):

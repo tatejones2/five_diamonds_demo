@@ -1,6 +1,6 @@
 // Operational notices (spec §11): scoped, severity-tagged, with expiry, all-clear and history.
 import type { AnnouncementInput, AnnouncementScope, PublicAnnouncement } from '@fd/shared';
-import { and, desc, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../db/client';
 import { db } from '../db/client';
 import {
@@ -23,6 +23,7 @@ import type { AuthedContext } from '../lib/context';
 import { ApiError, notFound, versionConflict } from '../lib/errors';
 import { isSuperAdmin, canManageTournament, assert } from '../lib/policy';
 import { enqueueEmail } from './mailer';
+import { isPublicTournament } from './tournaments';
 
 type Row = typeof announcements.$inferSelect;
 
@@ -252,7 +253,7 @@ export async function activeAlerts(tournamentId: string | null, now = new Date()
   const rows = await db
     .select()
     .from(announcements)
-    .where(and(activeNow(now), tournamentId ? or(eq(announcements.tournamentId, tournamentId), eq(announcements.scope, 'organization')) : undefined))
+    .where(and(activeNow(now), tournamentId ? or(eq(announcements.tournamentId, tournamentId), eq(announcements.scope, 'organization')) : or(isNull(announcements.tournamentId), exists(db.select({ x: sql`1` }).from(tournaments).where(and(eq(tournaments.id, announcements.tournamentId), isPublicTournament))))))
     .orderBy(sql`case ${announcements.severity} when 'critical' then 0 when 'advisory' then 1 else 2 end`, desc(announcements.publishedAt));
   return serializeAnnouncements(rows);
 }

@@ -18,6 +18,7 @@
     "db:migrate": "npm run db:migrate -w @fd/api",
     "db:seed": "npm run db:seed -w @fd/api",
     "db:reset": "npm run db:reset -w @fd/api",
+    "demo:refresh": "npm run demo:refresh -w @fd/api --silent",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "npm run test:e2e -w @fd/web",

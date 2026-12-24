@@ -1,15 +1,15 @@
 import type { PublicAnnouncement, PublicBracket, PublicGame, PublicSchedule, PublicStandingsDivision, PublicTeamRef, PublicTournamentDetail } from '@fd/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, MapPin, RefreshCw } from 'lucide-react';
-import { lazy, Suspense, useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useOutletContext, useParams, useSearchParams } from 'react-router';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from 'react-router';
 import { AlertBanner } from '../../components/alerts';
 import { BracketView } from '../../components/Bracket';
 import { GameCard } from '../../components/GameCard';
 import { Markdown } from '../../components/Markdown';
 import { StandingsPool } from '../../components/Standings';
 import { TournamentBadges } from '../../components/status';
-import { Badge, Button, cx, DemoTag, EmptyState, ErrorState, LinkButton, SectionTitle, SelectField, Skeleton, SkeletonList } from '../../components/ui';
+import { Alert, Badge, Button, cx, DemoTag, EmptyState, ErrorState, LinkButton, SectionTitle, SelectField, Skeleton, SkeletonList } from '../../components/ui';
 import { api } from '../../lib/api';
 import { easternDateKey, formatDateRange, formatEasternLongDay, formatEasternStamp, relativeTime } from '../../lib/format';
 import { useMe } from '../../lib/auth';
@@ -32,6 +32,40 @@ const tabs = [
   { to: 'teams', label: 'Teams' },
   { to: 'updates', label: 'Updates' },
 ];
+
+/** Section tabs. On narrow screens the row scrolls sideways, and an edge fades while tabs are hidden past it. */
+function TabBar() {
+  const ref = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  const [more, setMore] = useState({ left: false, right: false });
+  const measure = () => {
+    const el = ref.current;
+    if (el) setMore({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+  };
+  useEffect(() => {
+    const el = ref.current!;
+    const center = () => {
+      const current = el.querySelector<HTMLElement>('[aria-current="page"]');
+      if (current) el.scrollLeft = current.offsetLeft - (el.clientWidth - current.offsetWidth) / 2;
+      measure();
+    };
+    // Also runs once on load, and again when the late-loading font or a rotation changes the widths.
+    const ro = new ResizeObserver(center);
+    ro.observe(el);
+    for (const tab of el.children) ro.observe(tab);
+    return () => ro.disconnect();
+  }, [pathname]);
+  const mask = `linear-gradient(to right, ${more.left ? 'transparent, #000 2.5rem' : '#000'}, ${more.right ? '#000 calc(100% - 2.5rem), transparent' : '#000'})`;
+  return (
+    <nav ref={ref} onScroll={measure} aria-label="Tournament sections" style={more.left || more.right ? { maskImage: mask, WebkitMaskImage: mask } : undefined} className="container-page relative -mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {tabs.map((tab) => (
+        <NavLink key={tab.label} to={tab.to} end={tab.end} className={({ isActive }) => cx('whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-semibold focus-visible:outline-offset-[-3px]', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted hover:text-ink')}>
+          {tab.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
 
 export function TournamentLayout() {
   const { slug = '' } = useParams();
@@ -89,15 +123,10 @@ export function TournamentLayout() {
         </div>
       </section>
       <div className="sticky top-16 z-20 border-b border-line bg-surface">
-        <nav aria-label="Tournament sections" className="container-page -mb-px flex gap-1 overflow-x-auto">
-          {tabs.map((tab) => (
-            <NavLink key={tab.label} to={tab.to} end={tab.end} className={({ isActive }) => cx('whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-semibold', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted hover:text-ink')}>
-              {tab.label}
-            </NavLink>
-          ))}
-        </nav>
+        <TabBar />
       </div>
       <div className="container-page py-8">
+        {d.status === 'canceled' && <Alert tone="danger" title="This tournament has been canceled" className="mb-6" />}
         {d.activeAlerts.length > 0 && (
           <div className="mb-6 space-y-2">
             {d.activeAlerts.map((a) => (
@@ -113,8 +142,18 @@ export function TournamentLayout() {
 
 const useT = () => useOutletContext<PublicTournamentDetail>();
 
+/** Empty tab. "Coming soon" wording only makes sense while the event is still ahead or being played. */
+function NothingHere({ what, title, children }: { what: string; title: string; children?: ReactNode }) {
+  const t = useT();
+  if (t.status === 'canceled') return <EmptyState title={`No ${what}`}>This event will not be played.</EmptyState>;
+  if (t.status === 'completed') return <EmptyState title={`No ${what}`}>None were posted for this event.</EmptyState>;
+  return <EmptyState title={title}>{children}</EmptyState>;
+}
+
 export function TournamentOverview() {
   const t = useT();
+  const formats = t.divisions.filter((d) => d.gameFormat);
+  const sameFormat = formats.length === t.divisions.length && new Set(formats.map((d) => d.gameFormat)).size === 1;
   return (
     <div className="grid gap-8 lg:grid-cols-3">
       <div className="space-y-8 lg:col-span-2">
@@ -127,7 +166,7 @@ export function TournamentOverview() {
         <section aria-labelledby="divisions-h">
           <SectionTitle id="divisions-h">Divisions</SectionTitle>
           {t.divisions.length === 0 ? (
-            <EmptyState title="Divisions coming soon" />
+            <NothingHere what="divisions" title="Divisions coming soon" />
           ) : (
             <ul className="divide-y divide-line border-y border-line">
               {t.divisions.map((d) => (
@@ -136,8 +175,7 @@ export function TournamentOverview() {
                     <div>
                       <h3 className="text-lg font-bold">{d.name}</h3>
                       <p className="text-sm text-ink-muted">
-                        {d.ageLabel}
-                        {d.classification ? ` · ${d.classification}` : ''}
+                        {[d.ageLabel !== d.name && d.ageLabel, d.classification, `${d.teamsEntered} ${d.teamsEntered === 1 ? 'team' : 'teams'} entered`].filter(Boolean).join(' · ')}
                       </p>
                     </div>
                     {d.spotsRemaining !== null &&
@@ -149,7 +187,6 @@ export function TournamentOverview() {
                         </Badge>
                       ))}
                   </div>
-                  {d.gameFormat && <p className="mt-3 text-sm text-ink-muted">{d.gameFormat}</p>}
                   {d.rulesText && (
                     <details className="mt-3 text-sm">
                       <summary className="cursor-pointer font-semibold text-brand-navy">Division rules</summary>
@@ -173,10 +210,15 @@ export function TournamentOverview() {
           <h2 className="text-lg font-bold">Key details</h2>
           <dl className="mt-3 space-y-3 text-sm">
             <Detail label="Dates">{formatDateRange(t.startsOn, t.endsOn)}</Detail>
+            {t.feeInfo && <Detail label="Entry fee">{t.feeInfo}</Detail>}
+            {t.gameGuarantee && <Detail label="Game guarantee">{t.gameGuarantee}</Detail>}
+            {formats.length > 0 && (
+              <Detail label="Format">{sameFormat ? formats[0]!.gameFormat : formats.map((d) => <span key={d.id} className="block">{d.name}: {d.gameFormat}</span>)}</Detail>
+            )}
+            {t.ageCutoff && <Detail label="Age cutoff">{t.ageCutoff}</Detail>}
             {t.registrationOpensAt && <Detail label="Registration opens">{formatEasternStamp(t.registrationOpensAt)}</Detail>}
             {t.registrationClosesAt && <Detail label="Registration closes">{formatEasternStamp(t.registrationClosesAt)}</Detail>}
             {t.rosterLocksAt && <Detail label="Roster deadline">{formatEasternStamp(t.rosterLocksAt)}</Detail>}
-            {t.feeInfo && <Detail label="Fees">{t.feeInfo}</Detail>}
             {t.refundPolicyUrl && (
               <Detail label="Refunds & withdrawals">
                 <a href={t.refundPolicyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-navy underline">
@@ -286,9 +328,9 @@ export function TournamentSchedule({ scoresOnly }: { scoresOnly?: boolean }) {
   if (s.isError) return <ErrorState error={s.error} retry={() => s.refetch()} />;
   if (!s.data.publishedAt && all.length === 0) {
     return (
-      <EmptyState title="Schedule not announced yet">
+      <NothingHere what={scoresOnly ? 'results' : 'game times'} title="Schedule not announced yet">
         The tournament director hasn't published game times. Check back closer to the event{t.registrationState === 'open' ? ', or register your team now' : ''}.
-      </EmptyState>
+      </NothingHere>
     );
   }
 
@@ -334,7 +376,7 @@ export function TournamentSchedule({ scoresOnly }: { scoresOnly?: boolean }) {
         </div>
       )}
       {visible.length === 0 ? (
-        <EmptyState title={scoresOnly ? 'No results yet' : 'No games match these filters'}>{scoresOnly ? 'Scores appear here as staff finalize games.' : 'Try clearing a filter.'}</EmptyState>
+        scoresOnly ? <NothingHere what="results" title="No results yet">Scores appear here as staff finalize games.</NothingHere> : <EmptyState title="No games match these filters">Try clearing a filter.</EmptyState>
       ) : (
         <>
           {!scoresOnly && activeDay && activeDay !== 'tbd' && <h3 className="mb-3 text-lg font-bold">{formatEasternLongDay(`${activeDay}T16:00:00Z`)}</h3>}
@@ -375,9 +417,9 @@ function BracketList() {
   if (q.isError) return <ErrorState error={q.error} retry={() => q.refetch()} />;
   if (q.data.length === 0)
     return (
-      <EmptyState title="Brackets not published yet">
+      <NothingHere what="brackets" title="Brackets not published yet">
         Playoff brackets appear here once seeding is set by the tournament director.
-      </EmptyState>
+      </NothingHere>
     );
   return (
     <div className="space-y-10">
@@ -403,7 +445,7 @@ export function TournamentStandings() {
   const q = useQuery({ queryKey: ['standings', t.slug], queryFn: () => api<PublicStandingsDivision[]>(`/tournaments/${t.slug}/standings`), refetchInterval: POLL });
   if (q.isPending) return <SkeletonList rows={2} />;
   if (q.isError) return <ErrorState error={q.error} retry={() => q.refetch()} />;
-  if (q.data.length === 0) return <EmptyState title="No pool play results yet">Standings are calculated from final pool-play games.</EmptyState>;
+  if (q.data.length === 0) return <NothingHere what="standings" title="No pool play results yet">Standings are calculated from final pool-play games.</NothingHere>;
   return (
     <div className="space-y-10">
       {q.data.map((d) => (
@@ -435,7 +477,7 @@ export function TournamentTeams() {
             <Badge>{d.confirmedCount} confirmed</Badge>
           </div>
           {d.teams.length === 0 ? (
-            <p className="mt-3 text-sm text-ink-muted">No confirmed teams yet.</p>
+            <p className="mt-3 text-sm text-ink-muted">{t.status === 'canceled' || t.status === 'completed' ? 'No confirmed teams.' : 'No confirmed teams yet.'}</p>
           ) : (
             <ul className="mt-3 divide-y divide-line border-y border-line">
               {d.teams.map((x) => (
@@ -463,7 +505,7 @@ export function TournamentUpdates() {
   const q = useQuery({ queryKey: ['announcements', t.slug], queryFn: () => api<{ active: PublicAnnouncement[]; history: PublicAnnouncement[] }>(`/tournaments/${t.slug}/announcements`), refetchInterval: POLL });
   if (q.isPending) return <SkeletonList rows={2} />;
   if (q.isError) return <ErrorState error={q.error} retry={() => q.refetch()} />;
-  if (q.data.history.length === 0) return <EmptyState title="No updates">Weather delays, field changes and other notices will be posted here.</EmptyState>;
+  if (q.data.history.length === 0) return <NothingHere what="updates" title="No updates">Weather delays, field changes and other notices will be posted here.</NothingHere>;
   return (
     <div className="max-w-3xl">
       <SectionTitle>Updates & notices</SectionTitle>

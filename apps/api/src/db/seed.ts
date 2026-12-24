@@ -3,9 +3,7 @@
 // Runs through the real service layer so seeding exercises production code paths.
 import { easternDateKey } from '@fd/shared';
 import { eq } from 'drizzle-orm';
-import { auth } from '../auth';
 import { isProd } from '../config';
-import type { AuthedContext } from '../lib/context';
 import { actOnAnnouncement, createAnnouncement } from '../services/announcements';
 import { createBracket, publishBracket, scheduleMatchup, setSeeds } from '../services/brackets';
 import { publishPage, savePage, saveNews, setNewsPublished, upsertFaq } from '../services/content';
@@ -15,25 +13,11 @@ import { previewSchedule, publishSchedule, saveDraftGame } from '../services/sch
 import { createTeam, replaceRoster } from '../services/teams';
 import { createDivision, createTournament, getAdminTournament, transitionTournament } from '../services/tournaments';
 import { db, pool } from './client';
-import { bracketMatchups, brackets, fields, gameAssignments, games, roleAssignments, tournaments, user, venues } from './schema';
+import { ctxFor, DEMO_PASSWORD, makeUser, refreshDemoEvent } from './demo-event';
+import { bracketMatchups, brackets, fields, gameAssignments, games, roleAssignments, tournaments, venues } from './schema';
 import { resetDatabase } from './reset';
 
-export const DEMO_PASSWORD = process.env.SEED_PASSWORD ?? 'demo-password-2026';
-
 const dayOffset = (n: number) => easternDateKey(new Date(Date.now() + n * 86400_000));
-
-async function makeUser(email: string, name: string) {
-  await auth.api.signUpEmail({ body: { email, password: DEMO_PASSWORD, name } });
-  await db.update(user).set({ emailVerified: true }).where(eq(user.email, email));
-  const [u] = await db.select().from(user).where(eq(user.email, email));
-  return u!;
-}
-
-const ctxFor = (u: typeof user.$inferSelect, roles: AuthedContext['roles'] = []): AuthedContext => ({
-  user: { id: u.id, name: u.name, email: u.email, emailVerified: true, twoFactorEnabled: false },
-  roles,
-  ip: 'seed',
-});
 
 const PLAYER_NAMES = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliet', 'Kilo', 'Lima'];
 
@@ -100,8 +84,8 @@ export async function seed() {
   const tA = await createTournament(adminCtx, {
     title: 'DEMO Fall Classic',
     slug: 'demo-fall-classic',
-    startsOn: dayOffset(0),
-    endsOn: dayOffset(1),
+    startsOn: dayOffset(7),
+    endsOn: dayOffset(8),
     region: 'Triad, NC (DEMO)',
     category: 'Weekend tournament',
     summary: 'Fictional demonstration event. Not a real tournament.',
@@ -109,7 +93,9 @@ export async function seed() {
     registrationOpensAt: null,
     registrationClosesAt: null,
     rosterLocksAt: null,
-    feeInfo: 'DEMO — no fees confirmed.',
+    feeInfo: '$350 per team',
+    gameGuarantee: '3 games',
+    ageCutoff: 'Age as of April 30',
     refundPolicyUrl: null,
     rulesText: 'DEMO rules placeholder. Owner-approved rules required before real events.',
     operationalContacts: 'DEMO contact — replace with approved event contact.',
@@ -122,12 +108,14 @@ export async function seed() {
     venueIds: [v1!.id],
   });
   await db.update(tournaments).set({ isDemo: true }).where(eq(tournaments.id, tA.id));
-  await createDivision(adminCtx, tA.id, { name: '10U', ageLabel: '10U', classification: null, capacity: 6, rosterMin: 9, rosterMax: 15, allowDuplicateJersey: false, rulesText: null, gameFormat: 'DEMO: pool play then single elimination', defaultGameMinutes: 90, tiesAllowedInPool: true, tiebreakers: [], runDifferentialCap: null, standingsSignedOff: false, sortOrder: 0 });
+  await createDivision(adminCtx, tA.id, { name: '10U', ageLabel: '10U', classification: null, capacity: 6, rosterMin: 9, rosterMax: 15, allowDuplicateJersey: false, rulesText: null, gameFormat: '2 pool games, then single elimination', defaultGameMinutes: 90, tiesAllowedInPool: true, tiebreakers: [], runDifferentialCap: null, standingsSignedOff: false, sortOrder: 0 });
   let full = await getAdminTournament(tA.id);
   await transitionTournament(adminCtx, tA.id, full.version, 'published_open', null);
   const div10 = full.divisions[0]!;
   const tenU = ['DEMO Thunder', 'DEMO Lightning', 'DEMO Storm', 'DEMO Cyclones', 'DEMO Comets', 'DEMO Rockets'];
   for (const n of tenU) await createRegistration(ctxFor(teamsBy[n]!.owner), { divisionId: div10.id, teamId: teamsBy[n]!.id, joinWaitlistIfFull: true });
+  // Teams can only register before the event starts; now move it to today.
+  await db.update(tournaments).set({ startsOn: dayOffset(0), endsOn: dayOffset(1) }).where(eq(tournaments.id, tA.id));
   full = await getAdminTournament(tA.id);
   await transitionTournament(adminCtx, tA.id, full.version, 'registration_closed', null);
   full = await getAdminTournament(tA.id);
@@ -180,11 +168,11 @@ export async function seed() {
   const tB = await createTournament(adminCtx, {
     title: 'DEMO Spring Opener', slug: 'demo-spring-opener', startsOn: dayOffset(21), endsOn: dayOffset(22), region: 'Triad, NC (DEMO)', category: 'Weekend tournament',
     summary: 'Fictional upcoming event for testing registration.', description: '**DEMO EVENT.** Fictional data.', registrationOpensAt: null, registrationClosesAt: new Date(Date.now() + 14 * 86400_000).toISOString(), rosterLocksAt: new Date(Date.now() + 18 * 86400_000).toISOString(),
-    feeInfo: 'DEMO — no fees confirmed.', refundPolicyUrl: null, rulesText: null, operationalContacts: null, reviewMode: 'manual_review', waitlistEnabled: true, paymentRequired: false, publicTeamNames: true, fieldBufferMinutes: 15, minTeamRestMinutes: 30, venueIds: [v1!.id, v2!.id],
+    feeInfo: '$400 per team', gameGuarantee: '3 games', ageCutoff: 'Age as of April 30', refundPolicyUrl: null, rulesText: null, operationalContacts: null, reviewMode: 'manual_review', waitlistEnabled: true, paymentRequired: false, publicTeamNames: true, fieldBufferMinutes: 15, minTeamRestMinutes: 30, venueIds: [v1!.id, v2!.id],
   });
   await db.update(tournaments).set({ isDemo: true }).where(eq(tournaments.id, tB.id));
   for (const [name, age, cap] of [['10U', '10U', 8], ['12U', '12U', 2]] as const) {
-    await createDivision(adminCtx, tB.id, { name, ageLabel: age, classification: null, capacity: cap, rosterMin: 9, rosterMax: 15, allowDuplicateJersey: false, rulesText: null, gameFormat: null, defaultGameMinutes: 90, tiesAllowedInPool: true, tiebreakers: [], runDifferentialCap: null, standingsSignedOff: false, sortOrder: name === '10U' ? 0 : 1 });
+    await createDivision(adminCtx, tB.id, { name, ageLabel: age, classification: null, capacity: cap, rosterMin: 9, rosterMax: 15, allowDuplicateJersey: false, rulesText: null, gameFormat: '2 pool games, then single elimination', defaultGameMinutes: 90, tiesAllowedInPool: true, tiebreakers: [], runDifferentialCap: null, standingsSignedOff: false, sortOrder: name === '10U' ? 0 : 1 });
   }
   const fb = await getAdminTournament(tB.id);
   await transitionTournament(adminCtx, tB.id, fb.version, 'published_open', null);
@@ -193,7 +181,7 @@ export async function seed() {
   // ---- Tournament C: draft (staff-only)
   await createTournament(adminCtx, {
     title: 'DEMO Winter Showcase (draft)', slug: 'demo-winter-showcase', startsOn: dayOffset(60), endsOn: dayOffset(61), region: null, category: null, summary: 'Draft — not public.', description: null,
-    registrationOpensAt: null, registrationClosesAt: null, rosterLocksAt: null, feeInfo: null, refundPolicyUrl: null, rulesText: null, operationalContacts: null, reviewMode: 'manual_review', waitlistEnabled: false, paymentRequired: false, publicTeamNames: true, fieldBufferMinutes: 0, minTeamRestMinutes: 0, venueIds: [],
+    registrationOpensAt: null, registrationClosesAt: null, rosterLocksAt: null, feeInfo: null, gameGuarantee: null, ageCutoff: null, refundPolicyUrl: null, rulesText: null, operationalContacts: null, reviewMode: 'manual_review', waitlistEnabled: false, paymentRequired: false, publicTeamNames: true, fieldBufferMinutes: 0, minTeamRestMinutes: 0, venueIds: [],
   });
 
   // ---- Content (DEMO copy, clearly marked)
@@ -218,6 +206,9 @@ export async function seed() {
   }
   const n = await saveNews(editorCtx, null, null, { title: 'DEMO: Welcome to the new site', slug: 'demo-welcome', excerpt: 'Sample news post for testing.', body: '[DEMO POST] This is placeholder news content.', tournamentId: null });
   await setNewsPublished(editorCtx, n.id, n.version, true);
+
+  // ---- Sample Game Day event (also refreshed on its own with `npm run demo:refresh`)
+  await refreshDemoEvent();
 
   return { password: DEMO_PASSWORD };
 }
