@@ -7,7 +7,7 @@
  * sky-ink = darker blue for links and small coloured text on white.
  *
  * Text on sky or flame is always text-ink (white fails WCAG AA on both). Never use sky or flame
- * themselves as text on white.
+ * themselves as text on white. Buttons sitting on sky need a border-ink edge: orange blurs into it.
  */
 @theme {
   --color-brand-flame: #e86618;

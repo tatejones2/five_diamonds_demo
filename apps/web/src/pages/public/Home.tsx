@@ -45,10 +45,10 @@ export default function Home() {
               {intro.data?.published ? <Markdown className="!text-ink [&_p]:my-0">{intro.data.body}</Markdown> : <p>Weekend tournaments across the Triad. Clear schedules, live scores and brackets, and updates the moment plans change.</p>}
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
-              <LinkButton to="/tournaments" size="lg">
+              <LinkButton to="/tournaments" size="lg" className="border-2 border-ink">
                 Find a Tournament
               </LinkButton>
-              <LinkButton to="/game-day" variant="secondary" size="lg">
+              <LinkButton to="/game-day" variant="secondary" size="lg" className="!border-2 !border-ink">
                 This Weekend
               </LinkButton>
             </div>

@@ -115,7 +115,7 @@ export function TournamentLayout() {
           </div>
           {d.registrationState === 'open' && (
             <div className="mt-6">
-              <LinkButton to={`/tournaments/${d.slug}/register`} size="lg">
+              <LinkButton to={`/tournaments/${d.slug}/register`} size="lg" className="border-2 border-ink">
                 Register a Team
               </LinkButton>
             </div>
