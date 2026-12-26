@@ -217,7 +217,9 @@ export const divisions = pgTable(
     name: text('name').notNull(),
     ageLabel: text('age_label').notNull(),
     classification: text('classification'),
-    capacity: integer('capacity').notNull(),
+    entryFeeCents: integer('entry_fee_cents'),
+    /** Null until decided; registration can't open without it. */
+    capacity: integer('capacity'),
     rosterMin: integer('roster_min'),
     rosterMax: integer('roster_max'),
     allowDuplicateJersey: boolean('allow_duplicate_jersey').notNull().default(false),
@@ -236,6 +238,7 @@ export const divisions = pgTable(
   (t) => [
     uniqueIndex('divisions_tournament_name_unique').on(t.tournamentId, t.name),
     check('divisions_capacity_ck', sql`${t.capacity} > 0`),
+    check('divisions_entry_fee_ck', sql`${t.entryFeeCents} >= 0`),
   ],
 );
 

@@ -4,6 +4,7 @@ import {
   computeStandings,
   currentTournamentStatus,
   easternDateKey,
+  feeRangeLabel,
   registrationState,
   winnerSide,
   type Paginated,
@@ -59,15 +60,16 @@ async function publicDivisions(t: TournamentRow): Promise<PublicDivision[]> {
   const open = registrationState(t) === 'open';
   return divs.map((d) => {
     const held = counts.get(d.id)?.held ?? 0;
-    const isFull = held >= d.capacity;
+    const isFull = d.capacity !== null && held >= d.capacity;
     return {
       id: d.id,
       name: d.name,
       ageLabel: d.ageLabel,
       classification: d.classification,
+      entryFeeCents: d.entryFeeCents,
       capacity: d.capacity,
       // Spots are shown only while registration is open, when the count is authoritative (spec §4).
-      spotsRemaining: open ? Math.max(0, d.capacity - held) : null,
+      spotsRemaining: open && d.capacity !== null ? Math.max(0, d.capacity - held) : null,
       teamsEntered: held,
       isFull,
       waitlistAvailable: open && isFull && t.waitlistEnabled,
@@ -88,6 +90,7 @@ function summarize(t: TournamentRow, divs: PublicDivision[], vs: PublicVenueRef[
     region: t.region,
     summary: t.summary,
     category: t.category,
+    feeRange: feeRangeLabel(divs.map((d) => d.entryFeeCents)),
     feeInfo: t.feeInfo,
     registrationOpensAt: t.registrationOpensAt?.toISOString() ?? null,
     registrationClosesAt: t.registrationClosesAt?.toISOString() ?? null,

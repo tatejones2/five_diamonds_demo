@@ -38,7 +38,9 @@ export interface PublicDivision {
   name: string;
   ageLabel: string;
   classification: string | null;
-  capacity: number;
+  entryFeeCents: number | null;
+  /** Null until the team limit is decided. */
+  capacity: number | null;
   /** Null when the count shouldn't be shown (e.g. registration not open). */
   spotsRemaining: number | null;
   /** Teams holding a spot (confirmed or under review). */
@@ -60,6 +62,8 @@ export interface PublicTournamentSummary {
   region: string | null;
   summary: string | null;
   category: string | null;
+  /** Lowest to highest division fee, e.g. "$100-$400". Null when no division has one. */
+  feeRange: string | null;
   feeInfo: string | null;
   registrationOpensAt: string | null;
   registrationClosesAt: string | null;
@@ -315,7 +319,8 @@ export interface AdminDivision {
   name: string;
   ageLabel: string;
   classification: string | null;
-  capacity: number;
+  entryFeeCents: number | null;
+  capacity: number | null;
   rosterMin: number | null;
   rosterMax: number | null;
   allowDuplicateJersey: boolean;

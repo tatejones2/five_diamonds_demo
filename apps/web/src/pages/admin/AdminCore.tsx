@@ -1,5 +1,5 @@
 import type { AdminDivision, AdminTournament, TournamentStatus } from '@fd/shared';
-import { auditActionLabel, auditSummaryText, easternDateKey, easternTimeKey, easternWallTimeToUtc, STATUS_LABELS, TIEBREAKER_LABELS, TIEBREAKERS, TOURNAMENT_TRANSITIONS, type Tiebreaker } from '@fd/shared';
+import { auditActionLabel, auditSummaryText, easternDateKey, easternTimeKey, easternWallTimeToUtc, formatFee, STATUS_LABELS, TIEBREAKER_LABELS, TIEBREAKERS, TOURNAMENT_TRANSITIONS, type Tiebreaker } from '@fd/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Building2, ClipboardCheck, FileText, Gauge, Handshake, HelpCircle, Inbox, Newspaper, Plus, ScrollText, Shield, Trophy } from 'lucide-react';
 import { useState } from 'react';
@@ -218,7 +218,7 @@ function TournamentForm({ initial, onSubmit, pending, error, submitLabel, lockRe
         <TextField label="Minimum team rest (minutes)" type="number" min={0} max={600} value={f.minTeamRestMinutes} onChange={set('minTeamRestMinutes')} />
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Fees (informational)" hint="Only enter confirmed fees." value={f.feeInfo} onChange={set('feeInfo')} />
+        <TextField label="Fee details" hint="Optional note. Set each fee on the Divisions tab." value={f.feeInfo} onChange={set('feeInfo')} />
         <TextField label="Game guarantee" hint="e.g. 3 games. Blank = not shown." maxLength={100} value={f.gameGuarantee} onChange={set('gameGuarantee')} error={fe('gameGuarantee')} />
         <TextField label="Age cutoff" hint="e.g. Age as of April 30. Blank = not shown." maxLength={100} value={f.ageCutoff} onChange={set('ageCutoff')} error={fe('ageCutoff')} />
         <TextField label="Refund / withdrawal policy URL" type="url" value={f.refundPolicyUrl} onChange={set('refundPolicyUrl')} error={fe('refundPolicyUrl')} />
@@ -320,10 +320,11 @@ export function AdminTournamentSetup() {
           <div className="mt-3 flex flex-col gap-2">
             {TOURNAMENT_TRANSITIONS[t.status].map((s) => (
               <Button key={s} variant={s === 'canceled' ? 'secondary' : 'primary'} size="sm" onClick={() => setTransition(s)}>
-                {s === 'published_open' ? (t.status === 'draft' ? 'Publish & open registration' : 'Reopen registration') : s === 'draft' ? 'Unpublish (back to draft)' : `Move to ${STATUS_LABELS.tournament[s]}`}
+                {s === 'published_open' ? (t.status === 'draft' ? 'Publish & open registration' : t.status === 'coming_soon' ? 'Open registration' : 'Reopen registration') : s === 'coming_soon' ? 'Publish, registration opening soon' : s === 'draft' ? 'Unpublish (back to draft)' : `Move to ${STATUS_LABELS.tournament[s]}`}
               </Button>
             ))}
           </div>
+          {t.divisions.some((d) => d.capacity === null) && <p className="mt-2 text-xs text-warn">Registration can't open until every division has a team limit.</p>}
           {t.status === 'draft' && t.divisions.length === 0 && <p className="mt-2 text-xs text-warn">Add a division before publishing.</p>}
         </Card>
         <Card className="p-5">
@@ -334,7 +335,7 @@ export function AdminTournamentSetup() {
         </Card>
       </div>
       <Dialog open={!!transition} onClose={() => setTransition(null)} title="Change tournament status" footer={<><Button variant="secondary" onClick={() => setTransition(null)}>Cancel</Button><Button onClick={() => move.mutate()} loading={move.isPending}>Confirm</Button></>}>
-        <p className="text-sm text-ink-muted">{t.status} → <strong>{transition}</strong>. Closing registration never removes confirmed teams. All changes are logged.</p>
+        <p className="text-sm text-ink-muted">{STATUS_LABELS.tournament[t.status]} → <strong>{transition && STATUS_LABELS.tournament[transition]}</strong>. Closing registration never removes confirmed teams. All changes are logged.</p>
         <FormError error={move.error} />
         <TextArea className="mt-4" label="Reason" hint="Required for cancellations and reversals." rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Dialog>
@@ -344,7 +345,7 @@ export function AdminTournamentSetup() {
 
 // ---- Divisions -------------------------------------------------------------------------------------
 
-const blankDiv = { name: '', ageLabel: '', classification: '', capacity: 8, rosterMin: '', rosterMax: 15, allowDuplicateJersey: false, rulesText: '', gameFormat: '', defaultGameMinutes: 90, tiesAllowedInPool: true, tiebreakers: [] as Tiebreaker[], runDifferentialCap: '', standingsSignedOff: false, sortOrder: 0 };
+const blankDiv = { name: '', ageLabel: '', classification: '', entryFee: '', capacity: '', rosterMin: '', rosterMax: 15, allowDuplicateJersey: false, rulesText: '', gameFormat: '', defaultGameMinutes: 90, tiesAllowedInPool: true, tiebreakers: [] as Tiebreaker[], runDifferentialCap: '', standingsSignedOff: false, sortOrder: 0 };
 
 export function AdminDivisions() {
   const t = useAdminT();
@@ -365,9 +366,9 @@ export function AdminDivisions() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-xl font-bold">{d.name}</h3>
-                  <p className="text-sm text-ink-muted">{d.ageLabel}{d.classification ? ` · ${d.classification}` : ''} · {d.defaultGameMinutes} min games</p>
+                  <p className="text-sm text-ink-muted">{d.ageLabel}{d.classification ? ` · ${d.classification}` : ''} · {d.entryFeeCents === null ? 'No fee set' : `${formatFee(d.entryFeeCents)} per team`} · {d.defaultGameMinutes} min games</p>
                 </div>
-                <Badge tone={d.heldSpots >= d.capacity ? 'danger' : 'ok'}>{d.heldSpots} / {d.capacity} spots</Badge>
+                {d.capacity === null ? <Badge>No team limit yet</Badge> : <Badge tone={d.heldSpots >= d.capacity ? 'danger' : 'ok'}>{d.heldSpots} / {d.capacity} spots</Badge>}
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-ink-muted">
                 <div>Roster: {d.rosterMin ?? 0}–{d.rosterMax ?? '∞'}</div>
@@ -390,9 +391,9 @@ export function AdminDivisions() {
 
 function DivisionDialog({ t, d, onClose }: { t: AdminTournament; d: AdminDivision | null; onClose: () => void }) {
   const qc = useQueryClient();
-  const [f, setF] = useState<any>(d ? { ...d, classification: d.classification ?? '', rosterMin: d.rosterMin ?? '', rosterMax: d.rosterMax ?? '', rulesText: d.rulesText ?? '', gameFormat: d.gameFormat ?? '', runDifferentialCap: d.runDifferentialCap ?? '' } : blankDiv);
+  const [f, setF] = useState<any>(d ? { ...d, classification: d.classification ?? '', entryFee: d.entryFeeCents === null ? '' : d.entryFeeCents / 100, capacity: d.capacity ?? '', rosterMin: d.rosterMin ?? '', rosterMax: d.rosterMax ?? '', rulesText: d.rulesText ?? '', gameFormat: d.gameFormat ?? '', runDifferentialCap: d.runDifferentialCap ?? '' } : blankDiv);
   const num = (v: any) => (v === '' || v === null ? null : Number(v));
-  const body = { ...f, classification: f.classification || null, rulesText: f.rulesText || null, gameFormat: f.gameFormat || null, capacity: Number(f.capacity), rosterMin: num(f.rosterMin), rosterMax: num(f.rosterMax), runDifferentialCap: num(f.runDifferentialCap), defaultGameMinutes: Number(f.defaultGameMinutes), sortOrder: Number(f.sortOrder) };
+  const body = { ...f, classification: f.classification || null, rulesText: f.rulesText || null, gameFormat: f.gameFormat || null, entryFeeCents: num(f.entryFee) === null ? null : Math.round(Number(f.entryFee) * 100), capacity: num(f.capacity), rosterMin: num(f.rosterMin), rosterMax: num(f.rosterMax), runDifferentialCap: num(f.runDifferentialCap), defaultGameMinutes: Number(f.defaultGameMinutes), sortOrder: Number(f.sortOrder) };
   const m = useMutation({
     mutationFn: () => {
       const { id: _i, version: _v, heldSpots: _h, waitlisted: _w, ...data } = body;
@@ -410,7 +411,8 @@ function DivisionDialog({ t, d, onClose }: { t: AdminTournament; d: AdminDivisio
           <TextField label="Name" required value={f.name} onChange={set('name')} error={fe('name')} />
           <TextField label="Age label" required placeholder="10U" value={f.ageLabel} onChange={set('ageLabel')} error={fe('ageLabel')} />
           <TextField label="Classification" hint="Optional (e.g. AA)" value={f.classification} onChange={set('classification')} />
-          <TextField label="Team capacity" type="number" min={1} required value={f.capacity} onChange={set('capacity')} error={fe('capacity')} />
+          <TextField label="Entry fee ($ per team)" type="number" min={0} step="0.01" hint="Blank = not shown" value={f.entryFee} onChange={set('entryFee')} error={fe('entryFeeCents')} />
+          <TextField label="Team limit" type="number" min={1} hint="Needed before registration opens" value={f.capacity} onChange={set('capacity')} error={fe('capacity')} />
           <TextField label="Roster min" type="number" min={0} value={f.rosterMin} onChange={set('rosterMin')} />
           <TextField label="Roster max" type="number" min={1} value={f.rosterMax} onChange={set('rosterMax')} error={fe('rosterMin')} />
           <TextField label="Default game length (min)" type="number" min={15} value={f.defaultGameMinutes} onChange={set('defaultGameMinutes')} />

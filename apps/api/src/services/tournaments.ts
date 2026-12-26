@@ -131,11 +131,14 @@ export async function transitionTournament(ctx: AuthedContext, id: string, versi
     if (!TOURNAMENT_TRANSITIONS[cur.status].includes(to)) {
       throw new ApiError('INVALID_TRANSITION', `A tournament can't move from ${cur.status} to ${to}.`);
     }
-    if (to === 'published_open') {
-      const [{ n }] = (await tx.select({ n: count() }).from(divisions).where(eq(divisions.tournamentId, id))) as [{ n: number }];
-      if (n === 0) throw new ApiError('INVALID_TRANSITION', 'Add at least one division before publishing.');
+    const publishes = to === 'published_open' || to === 'coming_soon';
+    if (publishes) {
+      const divs = await tx.select({ name: divisions.name, capacity: divisions.capacity }).from(divisions).where(eq(divisions.tournamentId, id)).orderBy(asc(divisions.sortOrder), asc(divisions.name));
+      if (divs.length === 0) throw new ApiError('INVALID_TRANSITION', 'Add at least one division before publishing.');
+      const unset = divs.filter((d) => d.capacity === null).map((d) => d.name);
+      if (to === 'published_open' && unset.length) throw new ApiError('INVALID_TRANSITION', `Set a team limit on the Divisions tab before opening registration. Missing: ${unset.join(', ')}.`);
     }
-    const isReversal = (cur.status === 'published_open' && to === 'draft') || (cur.status === 'completed' && to === 'in_progress') || (cur.status === 'canceled' && to === 'draft');
+    const isReversal = ((cur.status === 'published_open' || cur.status === 'coming_soon') && to === 'draft') || (cur.status === 'completed' && to === 'in_progress') || (cur.status === 'canceled' && to === 'draft');
     if (isReversal && !reason) throw new ApiError('VALIDATION_FAILED', 'A reason is required to reverse a status change.', { fields: { reason: 'Required' } });
     if (to === 'canceled' && !reason) throw new ApiError('VALIDATION_FAILED', 'A reason is required to cancel a tournament.', { fields: { reason: 'Required' } });
     const [t] = await tx
@@ -145,7 +148,7 @@ export async function transitionTournament(ctx: AuthedContext, id: string, versi
         version: cur.version + 1,
         updatedAt: new Date(),
         // Cleared when unpublished, so canceling a draft never makes it public.
-        publishedAt: to === 'draft' || (cur.status === 'draft' && to === 'canceled') ? null : to === 'published_open' && !cur.publishedAt ? new Date() : cur.publishedAt,
+        publishedAt: to === 'draft' || (cur.status === 'draft' && to === 'canceled') ? null : publishes && !cur.publishedAt ? new Date() : cur.publishedAt,
       })
       .where(eq(tournaments.id, id))
       .returning();
@@ -161,6 +164,7 @@ const divisionRow = (d: DivisionInput) => ({
   name: d.name,
   ageLabel: d.ageLabel,
   classification: d.classification,
+  entryFeeCents: d.entryFeeCents,
   capacity: d.capacity,
   rosterMin: d.rosterMin,
   rosterMax: d.rosterMax,
@@ -175,12 +179,17 @@ const divisionRow = (d: DivisionInput) => ({
   sortOrder: d.sortOrder,
 });
 
+/** Clearing the limit while teams can register would stop registration without saying so. */
+function requireLimitWhileOpen(status: TournamentStatus | undefined, d: DivisionInput) {
+  if (status === 'published_open' && d.capacity === null) throw new ApiError('VALIDATION_FAILED', 'Registration is open, so this division needs a team limit.', { fields: { capacity: 'Required while registration is open' } });
+}
+
 export async function createDivision(ctx: AuthedContext, tournamentId: string, d: DivisionInput) {
   if (d.rosterMin !== null && d.rosterMax !== null && d.rosterMin > d.rosterMax) {
     throw new ApiError('VALIDATION_FAILED', 'Minimum roster size cannot exceed the maximum.', { fields: { rosterMin: 'Too large' } });
   }
   return db.transaction(async (tx) => {
-    await lockTournament(tx, tournamentId);
+    requireLimitWhileOpen((await lockTournament(tx, tournamentId)).status, d);
     try {
       const [row] = await tx.insert(divisions).values({ ...divisionRow(d), tournamentId }).returning();
       await audit(tx, ctx, { action: 'division.create', entityType: 'division', entityId: row!.id, tournamentId, summary: d.name });
@@ -197,8 +206,10 @@ export async function updateDivision(ctx: AuthedContext, divisionId: string, ver
     const [cur] = await tx.select().from(divisions).where(eq(divisions.id, divisionId)).for('update');
     if (!cur) throw notFound('Division');
     if (cur.version !== version) throw versionConflict();
+    const [t] = await tx.select({ status: tournaments.status }).from(tournaments).where(eq(tournaments.id, cur.tournamentId));
+    requireLimitWhileOpen(t?.status, d);
     const held = await heldSpots(tx, divisionId);
-    if (d.capacity < held) {
+    if (d.capacity !== null && d.capacity < held) {
       throw new ApiError('CONFLICT', `Capacity can't go below the ${held} teams already holding spots.`, { fields: { capacity: `Minimum ${held}` } });
     }
     const [row] = await tx
@@ -211,7 +222,7 @@ export async function updateDivision(ctx: AuthedContext, divisionId: string, ver
       entityType: 'division',
       entityId: divisionId,
       tournamentId: cur.tournamentId,
-      data: { before: { capacity: cur.capacity, tiebreakers: cur.tiebreakers, signedOff: cur.standingsSignedOff }, after: { capacity: d.capacity, tiebreakers: d.tiebreakers, signedOff: d.standingsSignedOff } },
+      data: { before: { entryFeeCents: cur.entryFeeCents, capacity: cur.capacity, tiebreakers: cur.tiebreakers, signedOff: cur.standingsSignedOff }, after: { entryFeeCents: d.entryFeeCents, capacity: d.capacity, tiebreakers: d.tiebreakers, signedOff: d.standingsSignedOff } },
     });
     return row!;
   });
@@ -258,6 +269,7 @@ export function toAdminDivision(d: DivisionRow, c?: { held: number; waitlisted: 
     name: d.name,
     ageLabel: d.ageLabel,
     classification: d.classification,
+    entryFeeCents: d.entryFeeCents,
     capacity: d.capacity,
     rosterMin: d.rosterMin,
     rosterMax: d.rosterMax,
@@ -311,7 +323,7 @@ export async function getAdminTournament(id: string): Promise<AdminTournament> {
   };
 }
 
-const isFull = (divs: DivisionRow[], counts: Awaited<ReturnType<typeof divisionCounts>>) => divs.length > 0 && divs.every((d) => (counts.get(d.id)?.held ?? 0) >= d.capacity);
+const isFull = (divs: DivisionRow[], counts: Awaited<ReturnType<typeof divisionCounts>>) => divs.length > 0 && divs.every((d) => d.capacity !== null && (counts.get(d.id)?.held ?? 0) >= d.capacity);
 
 export function serializeTournament(t: TournamentRow, allDivisionsFull: boolean) {
   return {

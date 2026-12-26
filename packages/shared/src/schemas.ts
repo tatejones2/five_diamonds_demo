@@ -131,7 +131,10 @@ export const divisionInput = z.object({
   name: required(80),
   ageLabel: required(20),
   classification: optionalText(40),
-  capacity: z.number().int().min(1).max(256),
+  /** Per team. Null = not set. */
+  entryFeeCents: z.number().int().min(0).max(1_000_000).nullable().default(null),
+  /** Null = not decided yet; required before registration can open. */
+  capacity: z.number().int().min(1).max(256).nullable().default(null),
   rosterMin: z.number().int().min(0).max(60).nullable().default(null),
   rosterMax: z.number().int().min(1).max(60).nullable().default(null),
   allowDuplicateJersey: z.boolean().default(false),

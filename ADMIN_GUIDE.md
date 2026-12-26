@@ -19,10 +19,12 @@ with your name.
 2. **Tournaments → New tournament:** title, dates, venues, registration window, roster deadline.
    - **Review mode** (pick before opening): *Manual review* holds each team's spot until you confirm it.
      *Auto-confirm* confirms instantly when there's room. This can't change after teams register.
-   - Only enter **fees**, **game guarantee**, **age cutoff** and **rules** the owner has confirmed. Blank ones aren't shown.
-3. **Divisions:** add each age group with its capacity and roster limits. Leave tie-breakers empty until the
+   - Only enter **fee details**, **game guarantee**, **age cutoff** and **rules** the owner has confirmed. Blank ones aren't shown.
+3. **Divisions:** add each age group with its entry fee, team limit and roster limits. Leave the team limit
+   blank until it's decided; registration can't open without it. Leave tie-breakers empty until the
    owner signs off. Standings show "Unofficial" until then.
 4. **Setup → Publish & open registration.** The event becomes public and teams can register.
+   Not ready for teams? Choose **Publish, registration opening soon** to show the event first, then **Open registration** later.
 5. **Status follows the dates.** Registration closes and the event shows as *In Progress* on its start date, and as
    *Completed* the day after it ends. If you cancel a published event, its page stays up with a cancellation message.
 

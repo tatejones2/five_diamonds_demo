@@ -1,4 +1,5 @@
 import type { PublicAnnouncement, PublicBracket, PublicGame, PublicSchedule, PublicStandingsDivision, PublicTeamRef, PublicTournamentDetail } from '@fd/shared';
+import { ageRangeLabel, formatFee } from '@fd/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, MapPin, RefreshCw } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -110,7 +111,7 @@ export function TournamentLayout() {
               </span>
             )}
             {d.ageLabels.length > 0 && (
-              <span>{d.ageLabels.join(' · ')}</span>
+              <span>{ageRangeLabel(d.ageLabels)}</span>
             )}
           </div>
           {d.registrationState === 'open' && (
@@ -175,17 +176,24 @@ export function TournamentOverview() {
                     <div>
                       <h3 className="text-lg font-bold">{d.name}</h3>
                       <p className="text-sm text-ink-muted">
-                        {[d.ageLabel !== d.name && d.ageLabel, d.classification, `${d.teamsEntered} ${d.teamsEntered === 1 ? 'team' : 'teams'} entered`].filter(Boolean).join(' · ')}
+                        {[d.ageLabel !== d.name && d.ageLabel, d.classification, (d.teamsEntered > 0 || t.registrationState !== 'not_yet_open') && `${d.teamsEntered} ${d.teamsEntered === 1 ? 'team' : 'teams'} entered`].filter(Boolean).join(' · ')}
                       </p>
                     </div>
-                    {d.spotsRemaining !== null &&
-                      (d.isFull ? (
-                        <Badge tone={d.waitlistAvailable ? 'warn' : 'danger'}>{d.waitlistAvailable ? 'Waitlist' : 'Full'}</Badge>
-                      ) : (
-                        <Badge tone="ok">
-                          {d.spotsRemaining} of {d.capacity} spots left
-                        </Badge>
-                      ))}
+                    <div className="flex shrink-0 flex-col items-end gap-1.5">
+                      {d.entryFeeCents !== null && (
+                        <p className="tabular text-lg font-bold">
+                          {formatFee(d.entryFeeCents)} <span className="text-sm font-normal text-ink-muted">per team</span>
+                        </p>
+                      )}
+                      {d.spotsRemaining !== null &&
+                        (d.isFull ? (
+                          <Badge tone={d.waitlistAvailable ? 'warn' : 'danger'}>{d.waitlistAvailable ? 'Waitlist' : 'Full'}</Badge>
+                        ) : (
+                          <Badge tone="ok">
+                            {d.spotsRemaining} of {d.capacity} spots left
+                          </Badge>
+                        ))}
+                    </div>
                   </div>
                   {d.rulesText && (
                     <details className="mt-3 text-sm">
@@ -210,7 +218,8 @@ export function TournamentOverview() {
           <h2 className="text-lg font-bold">Key details</h2>
           <dl className="mt-3 space-y-3 text-sm">
             <Detail label="Dates">{formatDateRange(t.startsOn, t.endsOn)}</Detail>
-            {t.feeInfo && <Detail label="Entry fee">{t.feeInfo}</Detail>}
+            {t.feeRange && <Detail label="Entry fee">{t.feeRange} per team, by division</Detail>}
+            {t.feeInfo && <Detail label={t.feeRange ? 'Fee details' : 'Entry fee'}>{t.feeInfo}</Detail>}
             {t.gameGuarantee && <Detail label="Game guarantee">{t.gameGuarantee}</Detail>}
             {formats.length > 0 && (
               <Detail label="Format">{sameFormat ? formats[0]!.gameFormat : formats.map((d) => <span key={d.id} className="block">{d.name}: {d.gameFormat}</span>)}</Detail>

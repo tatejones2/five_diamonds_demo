@@ -54,6 +54,14 @@ describe('tournament status by date', () => {
     expect(label(t, before, false, { staff: true })).toBe('Registration Open');
   });
 
+  it('registration opening soon: public wording until the event starts, never open', () => {
+    const t = event('coming_soon');
+    expect(label(t, before)).toBe('Registration opening soon');
+    expect(registrationState(t, before)).toBe('not_yet_open');
+    expect(label(t, during)).toBe('In Progress');
+    expect(registrationState(t, during)).toBe('closed');
+  });
+
   it('respects registration opening and closing times', () => {
     expect(registrationState(event('published_open', { registrationOpensAt: new Date('2026-10-02') }), before)).toBe('not_yet_open');
     expect(registrationState(event('published_open', { registrationClosesAt: before }), before)).toBe('closed');

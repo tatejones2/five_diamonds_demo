@@ -37,7 +37,7 @@ export function AdminRegistrations() {
         </SelectField>
         <SelectField label="Division" value={divisionId} onChange={(e) => setDivisionId(e.target.value)}>
           <option value="">All divisions</option>
-          {t.divisions.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.heldSpots}/{d.capacity})</option>)}
+          {t.divisions.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.capacity === null ? d.heldSpots : `${d.heldSpots}/${d.capacity}`})</option>)}
         </SelectField>
       </div>
       {list.isPending ? <SkeletonList /> : list.isError ? <ErrorState error={list.error} retry={() => list.refetch()} /> : list.data.length === 0 ? <EmptyState title="No registrations match" /> : (

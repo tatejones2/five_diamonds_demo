@@ -1,7 +1,7 @@
 # Run the 5 Diamonds site on your computer
 
-This runs a private copy of the website on your own machine, filled with **fictional DEMO data**
-(made-up tournaments, teams and players). Nothing you do here affects any real website, sends real
+This runs a private copy of the website on your own machine, filled with the **2027 tournament
+schedule** plus made-up accounts, teams and players. Nothing you do here affects any real website, sends real
 email, or charges money.
 
 ## 1. One-time installs
@@ -31,7 +31,7 @@ cd five_diamonds_demo
 npm start
 ```
 
-The first run takes a minute or two. It installs everything, sets up the database, loads the DEMO data,
+The first run takes a minute or two. It installs everything, sets up the database, loads the starting data,
 and opens **http://localhost:5173** in your browser. Leave the Terminal window open while you use the site.
 
 **To stop:** click the Terminal window and press **Ctrl+C**.
@@ -44,36 +44,29 @@ Click **Coach sign in** (top right). Every DEMO account uses the password **`dem
 
 | Email | Role | Things to try |
 |---|---|---|
-| `director@demo.5diamonds.invalid` | Tournament director | **Admin → Tournaments → DEMO Fall Classic**: build the schedule, enter scores, seed the bracket, post a weather notice |
-| `coach1@demo.5diamonds.invalid` | Team manager | **My Teams**: edit a roster or import a spreadsheet; register a team for **DEMO Spring Opener** |
-| `scorekeeper@demo.5diamonds.invalid` | Scorekeeper | **Admin → Score entry**: can score only the one game it's assigned |
+| `director@demo.5diamonds.invalid` | Tournament director | **Admin → Tournaments**: rename an event, set team limits, open registration, build the schedule |
+| `coach1@demo.5diamonds.invalid` | Team manager | **My Teams**: edit a roster or import a spreadsheet; register once a tournament is open |
+| `scorekeeper@demo.5diamonds.invalid` | Scorekeeper | **Admin → Score entry**: can score only games it's assigned (none to start) |
 | `editor@demo.5diamonds.invalid` | Content editor | **Admin → Pages / News / FAQs** |
 | `admin@demo.5diamonds.invalid` | Super admin | Everything, including **Staff & roles** and the **Audit log** |
 
-You can also just browse as a parent, with no sign-in: try **Game Day** and the **DEMO Fall Classic** schedule,
-brackets and standings. To see the phone layout, make your browser window narrow.
+You can also just browse as a parent, with no sign-in: try **Tournaments**, the calendar and
+any tournament page. To see the phone layout, make your browser window narrow.
 
 **Creating your own account:** click **Create an account** and fill in the form. You're signed in right
 away; there's no email to confirm. (Password-reset emails aren't really sent either: open
 `http://localhost:5173/api/dev/mailbox?to=YOUR-EMAIL` in your browser and copy the link from the message.)
 
-## 5. Start over with fresh DEMO data
+## 5. Start over with fresh data
 
 ```bash
 npm start -- --reset
 ```
 
-**Before showing the site to someone**, with the site already set up, refresh the sample Game Day event:
+This erases everything in your local copy and reloads the starting data, including the 2027 schedule with
+its temporary names. **Changes made in Admin are lost.**
 
-```bash
-npm run demo:refresh
-```
-
-This rebuilds only "Walker Mill Classic" so that it runs from yesterday to tomorrow, with final scores, one
-live game and games still to come. Your other events are kept. Run it the same day: the live game is placed
-about 40 minutes before you run it. Any changes made to that one event are replaced.
-
-This erases everything in your local copy and reloads the original DEMO data.
+To add back only missing 2027 tournaments without touching anything else: `npm run schedule:2027`.
 
 ## Troubleshooting
 
@@ -92,4 +85,4 @@ The database runs in Docker on port 5442. To shut it down fully when you're fini
 
 *For developers:* `npm start` is a wrapper (`scripts/local.mjs`) around `npm install`, `.env` creation,
 `npm run db:up`, `db:migrate`, a first-run `db:seed`, and `npm run dev`. Tests: `npm test` and
-`npm run test:e2e` (the E2E suite reseeds the DEMO data). Set `NO_BROWSER=1` to skip opening a browser.
+`npm run test:e2e` (the E2E suite runs its own copy of the site on a separate `fivediamonds_e2e` database). Set `NO_BROWSER=1` to skip opening a browser.

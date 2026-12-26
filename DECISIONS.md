@@ -152,9 +152,16 @@ is closed; after the end date it is Completed. Drafts and cancellations never ch
 stays what staff chose, so nothing has to run at midnight and correcting a date corrects the status.
 An event is public only if it is not a draft and has been published; canceling a draft keeps it hidden.
 
-### ADR-024 Sample Game Day event — Accepted (2026-12-24)
-`npm run demo:refresh` deletes and rebuilds one event (`walker-mill-classic`) through the normal services, so its
-standings and bracket come from its scores. It refuses non-local databases and an event not marked Demo.
+### ADR-024 Sample Game Day event — Superseded by ADR-025 (2026-12-26)
+The rebuilt-daily sample event now exists only as test data (`apps/api/test/demo-event.ts`).
+
+### ADR-025 Real 2027 schedule replaces the demo tournaments — Owner request (2026-12-26)
+- `npm run schedule:2027` adds 11 weekends at New Market with 9 divisions each. It skips any weekend that already
+  exists, by web address or by date and park, so rerunning never duplicates or overwrites Admin changes.
+- Fees live on each division (`entry_fee_cents`); cards show the range. The tournament's fee text is an optional note.
+- A division's team limit may be blank until decided. Blank never reads as full, and registration can't open without it.
+- New status `coming_soon` ("Registration opening soon"): public, registration closed until staff open it.
+- Browser tests run on their own ports and a `*_e2e` database; their seed refuses any other name.
 
 ## Content/brand assumptions
 
@@ -165,7 +172,7 @@ standings and bracket come from its scores. It refuses non-local databases and a
 | B3 | Fonts: Oswald (display) + Inter (UI), both SIL OFL — license-safe | Owner prefers others |
 | B4 | No Perfect Game branding/partnership claims on new site | Owner confirms relationship |
 | B5 | Legacy staff names/phones/emails are **not** seeded; staff page is CMS-driven | Owner confirms staff list |
-| B6 | All tournaments, teams and players in seed data are fictional and tagged Demo. The two real parks (New Market, Carolyn Allen) are listed by name, address and field count only | — |
+| B6 | The 2027 dates, park, divisions and fees are the client's; tournament names are temporary. Sample teams and players are fictional. The two real parks (New Market, Carolyn Allen) are listed by name, address and field count only | — |
 | B7 | Orange and blue are never used for small text on white, and always carry near-black text (white fails WCAG AA on both) | Owner changes the palette (re-check contrast) |
 | B8 | Registered **team names are public by default** (per-tournament `publicTeamNames` switch). Rosters are never public | Owner decides display policy |
 | B9 | A registration under review **holds a capacity slot** (no oversubscription in review mode) | Owner confirms waitlist/review policy |

@@ -2,8 +2,9 @@ import { easternDateKey } from '@fd/shared';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client';
-import { DEMO_EVENT_SLUG, makeUser as seedUser, refreshDemoEvent } from '../src/db/demo-event';
+import { DEMO_EVENT_SLUG, refreshDemoEvent } from './demo-event';
 import { roleAssignments, tournaments } from '../src/db/schema';
+import { makeUser as seedUser } from '../src/db/seed';
 import { anon, divisionBody, expectStatus, freshDb, json, makeUser, tournamentBody, type Client } from './helpers';
 
 const get = async (path: string) => json<any>(expectStatus(await anon.get(`/api${path}`), 200));

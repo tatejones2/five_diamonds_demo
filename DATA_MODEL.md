@@ -43,7 +43,7 @@ erDiagram
 | teams, team_memberships | `teams`, `team_memberships` | Coach contact fields are private (never projected publicly). |
 | players, team_roster_entries | `team_roster_entries(player_name, jersey_number text)` | **No separate `players` table** (ADR-008, privacy). Check: jersey `^[0-9]{1,2}$`. |
 | tournament_roster_snapshots | same | Unique (registration, revision). Append-only revisions. |
-| tournaments, divisions | same | Check `ends_on >= starts_on`, `capacity > 0`. Tie-breakers stored as JSON per division. |
+| tournaments, divisions | same | Check `ends_on >= starts_on`, `capacity > 0` (null = not decided), `entry_fee_cents >= 0` (null = not set). Tie-breakers stored as JSON per division. |
 | venues, fields | `venues`, `fields`, `tournament_venues` | Unique field name per venue. |
 | registrations | same | **Partial unique index** `(division_id, team_id) WHERE status IN active set`. Reference codes unique. |
 | registration_status_events | same | `seq` identity column for deterministic ordering. |
@@ -66,6 +66,7 @@ erDiagram
 Defined once in `packages/shared/src/enums.ts` and enforced by the services.
 
 - Tournament: `draft → published_open → registration_closed → in_progress → completed`, with `canceled`.
+  `coming_soon` can sit between `draft` and `published_open`: public, but registration hasn't opened.
   Reversals are allowed but need a reason and are audited. What people see also depends on the event dates
   (`packages/shared/src/status.ts`, ADR-023).
 - Registration: `submitted → confirmed | pending_review | waitlisted`, then `withdrawn/rejected/canceled`.

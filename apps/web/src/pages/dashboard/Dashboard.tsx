@@ -1,5 +1,5 @@
 import type { ManagerTeam, PublicGame, RegistrationDto, RosterSnapshotDto } from '@fd/shared';
-import { teamInput } from '@fd/shared';
+import { formatFee, teamInput } from '@fd/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CalendarDays, ClipboardList, Home, LogOut, Plus, Settings, ShieldCheck, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -342,7 +342,7 @@ export function RegisterForTournament() {
                       <input type="radio" name="division" value={x.id} checked={divisionId === x.id} onChange={() => setDivisionId(x.id)} className="mt-1 accent-brand-sky-ink" required />
                       <span>
                         <span className="block font-semibold">{x.name}</span>
-                        <span className="text-xs text-ink-muted">{x.ageLabel}{x.classification ? ` · ${x.classification}` : ''}</span>
+                        <span className="text-xs text-ink-muted">{x.ageLabel}{x.classification ? ` · ${x.classification}` : ''}{x.entryFeeCents !== null && ` · ${formatFee(x.entryFeeCents)}`}</span>
                       </span>
                     </span>
                     {x.spotsRemaining !== null && (x.isFull ? <Badge tone="warn">{x.waitlistAvailable ? 'Waitlist' : 'Full'}</Badge> : <Badge tone="ok">{x.spotsRemaining} left</Badge>)}
@@ -356,7 +356,7 @@ export function RegisterForTournament() {
             {team && team.rosterCount === 0 && <Alert tone="info" title="This team has no roster yet">You can register now and add players before the roster deadline.</Alert>}
             {(division?.isFull || fullError) && division?.waitlistAvailable !== false && <Checkbox label="Join the waitlist if the division is full" checked={waitlist} onChange={(e) => setWaitlist(e.target.checked)} />}
             <Checkbox required label="I have read the event and division rules and confirm this team is eligible." checked={ack} onChange={(e) => setAck(e.target.checked)} />
-            {d.feeInfo && <p className="text-sm text-ink-muted"><strong className="text-ink">Fees:</strong> {d.feeInfo} Payment arrangements are confirmed separately; submitting does not charge you.</p>}
+            {(d.feeRange || d.feeInfo) && <p className="text-sm text-ink-muted"><strong className="text-ink">Fees:</strong> {division && division.entryFeeCents !== null ? `${formatFee(division.entryFeeCents)} for ${division.name}.` : d.feeRange && `${d.feeRange} per team, by division.`} {d.feeInfo} Payment arrangements are confirmed separately; submitting does not charge you.</p>}
             <Button type="submit" size="lg" loading={m.isPending} disabled={!teamId || !divisionId || !ack}>
               Submit registration
             </Button>

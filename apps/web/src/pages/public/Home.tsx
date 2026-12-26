@@ -24,7 +24,7 @@ export default function Home() {
   const sponsors = useQuery({ queryKey: ['sponsors'], queryFn: () => api<{ id: string; name: string; websiteUrl: string | null }[]>('/content/sponsors') });
 
   // The list also holds events being played now and cancellations; the hero names the next one still ahead.
-  const next = upcoming.data?.items.find((t) => t.status === 'published_open' || t.status === 'registration_closed');
+  const next = upcoming.data?.items.find((t) => t.status === 'coming_soon' || t.status === 'published_open' || t.status === 'registration_closed');
 
   return (
     <>

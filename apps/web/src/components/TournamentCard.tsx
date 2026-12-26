@@ -1,4 +1,4 @@
-import type { PublicTournamentSummary } from '@fd/shared';
+import { ageRangeLabel, type PublicTournamentSummary } from '@fd/shared';
 import { ChevronRight, MapPin } from 'lucide-react';
 import { Link } from 'react-router';
 import { formatDateRange, formatEasternStamp } from '../lib/format';
@@ -37,7 +37,7 @@ export function TournamentCard({ t }: { t: PublicTournamentSummary }) {
           {t.ageLabels.length > 0 && (
             <div className="flex items-center gap-1.5">
               <dt className="sr-only">Divisions</dt>
-              <dd>{t.ageLabels.join(' · ')}</dd>
+              <dd>{ageRangeLabel(t.ageLabels)}</dd>
             </div>
           )}
           {t.registrationState === 'open' && t.registrationClosesAt && (
@@ -46,10 +46,10 @@ export function TournamentCard({ t }: { t: PublicTournamentSummary }) {
               <dd>{formatEasternStamp(t.registrationClosesAt)}</dd>
             </div>
           )}
-          {t.feeInfo && (
+          {(t.feeRange ?? t.feeInfo) && (
             <div className="flex items-center gap-1.5">
               <dt className="font-medium text-ink">Entry fee</dt>
-              <dd>{t.feeInfo}</dd>
+              <dd>{t.feeRange ?? t.feeInfo}</dd>
             </div>
           )}
         </dl>

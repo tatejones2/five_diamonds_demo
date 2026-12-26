@@ -1,30 +1,23 @@
 // The sample Game Day event: always yesterday, today and tomorrow, with finals, one live game and games
 // still to come. Rebuilt from scratch on every run through the real services (generator, scoring,
 // standings, seeding, advancement), so its standings and bracket always agree with its scores.
-//   npm run demo:refresh      local database only; touches nothing but this event and its two parks
+// Test data only: used by the API tests and the browser tests, never by the site's own database.
 import { computeStandings, DEFAULT_TIEBREAKERS, easternDateKey, easternTimeKey } from '@fd/shared';
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import { auth } from '../auth';
-import { config, isProd } from '../config';
-import type { AuthedContext } from '../lib/context';
-import { bracketView, listBrackets, publishBracket, scheduleMatchup, setSeeds } from '../services/brackets';
-import { updateGame } from '../services/games';
-import { generateBrackets } from '../services/generate';
-import { createRegistration } from '../services/registrations';
-import { previewSchedule, publishSchedule, saveDraftGame, serializeAdminGame } from '../services/schedule';
-import { createTeam } from '../services/teams';
-import { createDivision, createTournament, getAdminTournament, transitionTournament } from '../services/tournaments';
-import { db, pool } from './client';
-import { brackets, fields, games, paymentAttempts, registrations, roleAssignments, teams, tournaments, user, venues } from './schema';
+import { config, isProd } from '../src/config';
+import { bracketView, listBrackets, publishBracket, scheduleMatchup, setSeeds } from '../src/services/brackets';
+import { updateGame } from '../src/services/games';
+import { generateBrackets } from '../src/services/generate';
+import { createRegistration } from '../src/services/registrations';
+import { previewSchedule, publishSchedule, saveDraftGame, serializeAdminGame } from '../src/services/schedule';
+import { createTeam } from '../src/services/teams';
+import { createDivision, createTournament, getAdminTournament, transitionTournament } from '../src/services/tournaments';
+import { db } from '../src/db/client';
+import { ctxFor, ensureParks, makeUser } from '../src/db/seed';
+import { brackets, fields, games, paymentAttempts, registrations, roleAssignments, teams, tournaments, user, venues } from '../src/db/schema';
 
-export const DEMO_PASSWORD = process.env.SEED_PASSWORD ?? 'demo-password-2026';
 export const DEMO_EVENT_SLUG = 'walker-mill-classic';
 const TEAM_OWNER = 'sample-teams@demo.5diamonds.invalid';
-
-const PARKS = [
-  { slug: 'new-market', name: 'New Market Civitan Park', addressLine1: '5255 Walker Mill Rd', city: 'Sophia', state: 'NC', postalCode: '27350', fieldNames: ['Field A', 'Field B', 'Field C', 'Field D', 'Field E'] },
-  { slug: 'carolyn-allen-park', name: 'Carolyn S. Allen Regional Park and Athletic Complex', addressLine1: '3610 Drawbridge Pkwy', city: 'Greensboro', state: 'NC', postalCode: '27410', fieldNames: ['Field 1', 'Field 2', 'Field 3', 'Field 4'] },
-];
 
 // Invented names, strongest first.
 const TEAMS: Record<string, string[]> = {
@@ -32,27 +25,6 @@ const TEAMS: Record<string, string[]> = {
   '12U': ['Saddle Creek Bison', 'Tin Roof Roosters', 'Marble Falls Moose', 'Windy Gap Wrens', 'Juniper Bend Jackrabbits', 'Old Orchard Owls', 'Pebble Brook Beavers', 'Rusty Gate Raccoons'],
 };
 const SCORES = [[7, 4], [9, 2], [5, 3], [6, 5], [8, 1], [4, 3], [11, 6], [3, 2]] as const;
-
-export async function makeUser(email: string, name: string) {
-  await auth.api.signUpEmail({ body: { email, password: DEMO_PASSWORD, name } });
-  await db.update(user).set({ emailVerified: true }).where(eq(user.email, email));
-  const [u] = await db.select().from(user).where(eq(user.email, email));
-  return u!;
-}
-
-export const ctxFor = (u: typeof user.$inferSelect, roles: AuthedContext['roles'] = []): AuthedContext => ({
-  user: { id: u.id, name: u.name, email: u.email, emailVerified: true, twoFactorEnabled: false },
-  roles,
-  ip: 'seed',
-});
-
-/** The real ballparks, added only when missing. Details that staff have edited are left alone. */
-async function ensureParks() {
-  for (const { fieldNames, ...park } of PARKS) {
-    const [added] = await db.insert(venues).values({ ...park, isPublished: true }).onConflictDoNothing().returning();
-    if (added) await db.insert(fields).values(fieldNames.map((name) => ({ venueId: added.id, name })));
-  }
-}
 
 async function removeOldEvent() {
   await db.transaction(async (tx) => {
@@ -75,7 +47,7 @@ export async function refreshDemoEvent(now = new Date()) {
   const host = new URL(config.DATABASE_URL).hostname;
   if (isProd || !['localhost', '127.0.0.1', '[::1]'].includes(host)) throw new Error('The sample event can only be loaded into a local database.');
   const [admin] = await db.select({ u: user }).from(user).innerJoin(roleAssignments, eq(roleAssignments.userId, user.id)).where(and(eq(roleAssignments.role, 'super_admin'), eq(user.email, 'admin@demo.5diamonds.invalid')));
-  if (!admin) throw new Error('Demo accounts not found. Run "npm start" once to load the demo data first.');
+  if (!admin) throw new Error('Demo accounts not found. Seed the accounts first.');
   const adminCtx = ctxFor(admin.u, [{ role: 'super_admin', tournamentId: null }]);
 
   const today = easternDateKey(now);
@@ -88,7 +60,7 @@ export async function refreshDemoEvent(now = new Date()) {
   await ensureParks();
   await removeOldEvent();
 
-  const [park] = await db.select().from(venues).where(eq(venues.slug, PARKS[0]!.slug));
+  const [park] = await db.select().from(venues).where(eq(venues.slug, 'new-market'));
   const f = await db.select().from(fields).where(and(eq(fields.venueId, park!.id), eq(fields.isActive, true))).orderBy(asc(fields.name));
   if (f.length < 4) throw new Error(`${park!.name} needs at least 4 active fields.`);
 
@@ -101,7 +73,7 @@ export async function refreshDemoEvent(now = new Date()) {
   });
   await db.update(tournaments).set({ isDemo: true }).where(eq(tournaments.id, t.id));
   for (const [i, age] of Object.keys(TEAMS).entries()) {
-    await createDivision(adminCtx, t.id, { name: age, ageLabel: age, classification: null, capacity: 8, rosterMin: null, rosterMax: 15, allowDuplicateJersey: false, rulesText: null, gameFormat: '2 pool games, then single elimination with a consolation game', defaultGameMinutes: 90, tiesAllowedInPool: true, tiebreakers: DEFAULT_TIEBREAKERS, runDifferentialCap: null, standingsSignedOff: true, sortOrder: i });
+    await createDivision(adminCtx, t.id, { name: age, ageLabel: age, classification: null, entryFeeCents: null, capacity: 8, rosterMin: null, rosterMax: 15, allowDuplicateJersey: false, rulesText: null, gameFormat: '2 pool games, then single elimination with a consolation game', defaultGameMinutes: 90, tiesAllowedInPool: true, tiebreakers: DEFAULT_TIEBREAKERS, runDifferentialCap: null, standingsSignedOff: true, sortOrder: i });
   }
   const { version, divisions: divs } = await getAdminTournament(t.id);
   await transitionTournament(adminCtx, t.id, version, 'published_open', null);
@@ -165,14 +137,4 @@ export async function refreshDemoEvent(now = new Date()) {
   const g = await gameFor(quarters[3]!.id);
   await updateGame(adminCtx, g.id, { version: g.version, status: 'in_progress', resultType: 'played', homeScore: 4, awayScore: 3, forfeitWinner: null, reason: null });
   return { title: t.title, slug: DEMO_EVENT_SLUG, dates: `${yesterday} to ${tomorrow}`, liveAt, liveField: f[0]!.name };
-}
-
-if (import.meta.url === `file://${process.argv[1]}`) {
-  refreshDemoEvent()
-    .then((r) => console.log(`\n${r.title} refreshed: ${r.dates}. Live game: today ${r.liveAt} (24-hour Eastern) on ${r.liveField}.\nOpen /game-day or /tournaments/${r.slug}`))
-    .catch((e) => {
-      console.error(e instanceof Error ? e.message : e);
-      process.exitCode = 1;
-    })
-    .finally(() => pool.end());
 }

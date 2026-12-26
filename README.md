@@ -4,17 +4,17 @@ Website and tournament-management platform: public tournament finder and game-da
 portal (multi-team, rosters, native registration), and staff tools (native schedule builder, brackets,
 score entry, notices, CMS). Built to `5_diamonds_website_development_spec_v1.md`.
 
-> **Pre-launch.** All tournaments, teams, players, venues and copy in the seed data are fictional and
-> labeled **DEMO**. Brand colors and the logo are temporary. Nothing has been deployed.
+> **Pre-launch.** Local data holds the client's 2027 schedule (temporary names) plus sample accounts, teams
+> and placeholder copy. Brand colors and the logo are temporary. Nothing has been deployed.
 
 ## Quick start
 
 Requires Node 22+ and Docker Desktop (running). Step-by-step guide: **[LOCAL_SETUP.md](LOCAL_SETUP.md)**.
 
 ```bash
-npm start              # installs, creates .env, starts Postgres, migrates, seeds DEMO data (first run), runs the site
-npm start -- --reset   # same, but reloads fresh DEMO data (erases everything else in the local database)
-npm run demo:refresh   # rebuild only the sample Game Day event around today (local database only)
+npm start              # installs, creates .env, starts Postgres, migrates, loads local data (first run), runs the site
+npm start -- --reset   # same, but reloads fresh local data (erases everything in the local database, including Admin changes)
+npm run schedule:2027  # add any missing 2027 tournaments; never changes existing ones (local database only)
 ```
 
 Opens http://localhost:5173. DEMO accounts (password `demo-password-2026`, all `@demo.5diamonds.invalid`):
@@ -25,7 +25,7 @@ Dev emails land in the dev mailbox: `GET /api/dev/mailbox?to=<email>`.
 
 ```bash
 npm test             # domain unit tests (shared) + API integration tests on real Postgres
-npm run test:e2e     # Playwright: desktop + phone, axe accessibility (reseeds the dev DB)
+npm run test:e2e     # Playwright: desktop + phone, axe accessibility (own ports and own fivediamonds_e2e database)
 npm run typecheck
 npm run build
 ```

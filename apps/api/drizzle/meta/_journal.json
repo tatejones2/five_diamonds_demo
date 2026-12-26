@@ -22,6 +22,13 @@
       "when": 1798130390599,
       "tag": "0002_game_guarantee_age_cutoff",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798327735909,
+      "tag": "0003_division_fees_coming_soon",
+      "breakpoints": true
     }
   ]
 }

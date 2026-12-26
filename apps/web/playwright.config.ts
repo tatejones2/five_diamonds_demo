@@ -1,6 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Runs against the dev stack (npm run dev). global-setup reseeds DEMO data, so never point this at production.
+// Starts its own copy of the site on its own ports and its own database (fivediamonds_e2e), which it wipes and
+// reseeds. The seed refuses any other database, so the site's data is never touched.
+const DATABASE_URL = process.env.E2E_DATABASE_URL ?? 'postgres://fivediamonds:fivediamonds_dev_only@localhost:5442/fivediamonds_e2e';
+const [web, api] = [5273, 4100];
+const baseURL = `http://localhost:${web}`;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -8,17 +13,18 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  globalSetup: './e2e/global-setup.ts',
   reporter: [['list']],
-  use: { baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:5173', trace: 'retain-on-failure' },
+  use: { baseURL, trace: 'retain-on-failure' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } } },
     { name: 'phone', use: { ...devices['Pixel 7'] }, grep: /@phone/ },
   ],
   webServer: {
-    command: 'npm run dev --prefix ../..',
-    url: 'http://localhost:5173/api/health',
-    reuseExistingServer: true,
-    timeout: 60_000,
+    command: `npm run db:seed:e2e -w @fd/api && npx concurrently "npm run dev -w @fd/api" "npm run dev -w @fd/web -- --port ${web}"`,
+    cwd: '../..',
+    env: { DATABASE_URL, API_PORT: String(api), APP_ORIGIN: baseURL },
+    url: `${baseURL}/api/health`,
+    reuseExistingServer: false,
+    timeout: 120_000,
   },
 });

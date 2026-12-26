@@ -23,7 +23,7 @@ export function currentTournamentStatus(t: Dated, now = new Date()): TournamentS
 
 export function registrationState(t: Dated & { registrationOpensAt: Date | null; registrationClosesAt: Date | null }, now = new Date()): RegistrationState {
   const status = currentTournamentStatus(t, now);
-  if (status !== 'published_open') return status === 'draft' ? 'not_yet_open' : 'closed';
+  if (status !== 'published_open') return status === 'draft' || status === 'coming_soon' ? 'not_yet_open' : 'closed';
   if (t.registrationOpensAt && now < t.registrationOpensAt) return 'not_yet_open';
   if (t.registrationClosesAt && now >= t.registrationClosesAt) return 'closed';
   return 'open';

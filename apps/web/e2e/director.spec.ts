@@ -76,7 +76,7 @@ test('correcting a semifinal after the final has a result requires explicit reso
   const [semi1, semi2, fin] = b.matchups;
   const finalize = async (gameId: string, h: number, a: number, extra = {}) => {
     const g = (await (await page.request.get(`/api/admin/games/${gameId}`)).json()).game;
-    return page.request.patch(`/api/admin/games/${gameId}`, { data: { version: g.version, status: 'final', resultType: 'played', homeScore: h, awayScore: a, forfeitWinner: null, ...extra }, headers: { origin: 'http://localhost:5173' } });
+    return page.request.patch(`/api/admin/games/${gameId}`, { data: { version: g.version, status: 'final', resultType: 'played', homeScore: h, awayScore: a, forfeitWinner: null, ...extra }, headers: { origin: new URL(page.url()).origin } });
   };
   expect((await finalize(semi1.gameId, 6, 2)).status()).toBe(200);
   expect((await finalize(semi2.gameId, 4, 3)).status()).toBe(200);
