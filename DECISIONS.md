@@ -193,7 +193,7 @@ The box may mention Perfect Game (owner, 2026-12-26); the site's own pages and c
 
 | ID | Assumption | Replace when |
 |---|---|---|
-| B1 | Temporary wordmark "5 Diamonds" + diamond glyph, marked `TEMP` in code | Owner supplies SVG logo |
+| B1 | Owner's logo in use since 2026-12-26 from a 558×566 PNG. The browser-tab icon stays a plain diamond because the full logo is unreadable that small | Owner supplies SVG logo |
 | B2 | Palette tokens in `apps/web/src/styles/tokens.css`: white, light blue `#429DD4` (large areas, links, selections) and orange `#E86618` (actions, live). No navy | Owner changes brand values |
 | B3 | Fonts: Oswald (display) + Inter (UI), both SIL OFL — license-safe | Owner prefers others |
 | B4 | No Perfect Game branding/partnership claims on new site | Owner confirms relationship |
@@ -205,7 +205,7 @@ The box may mention Perfect Game (owner, 2026-12-26); the site's own pages and c
 
 ## Pending owner decisions (copied from spec §19 — launch blockers marked ⛔)
 
-- ⛔ Official logo files, brand colors, photography + usage rights
+- ⛔ Logo as SVG (PNG received), photography + usage rights
 - ⛔ Rules per age group, classifications, eligibility, roster cutoffs, time limits
 - ⛔ Scheduling pattern: fields, game lengths, pool games, rest; a real anonymized example event
 - ⛔ Bracket formats in use (double-elim, consolation, guarantees), tie-breaker order, byes

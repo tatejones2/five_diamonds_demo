@@ -6,7 +6,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { api } from '../lib/api';
 import { useMe } from '../lib/auth';
 import { AlertBanner } from './alerts';
-import { BrandLogo } from './brand';
+import { BrandLogo, FullLogo } from './brand';
 import { cx } from './ui';
 
 const primary = [
@@ -194,7 +194,7 @@ function Footer() {
     <footer className="mt-16 border-t-4 border-brand-sky bg-brand-sky-soft pb-[calc(4rem+env(safe-area-inset-bottom))] text-ink lg:pb-0">
       <div className="container-page grid gap-10 py-12 md:grid-cols-4">
         <div className="md:col-span-1">
-          <BrandLogo />
+          <FullLogo className="h-36" />
           <p className="mt-4 text-sm">Youth tournament baseball in the North Carolina Triad.</p>
           <p className="mt-2 text-xs text-ink-muted">All game times are Eastern Time.</p>
         </div>
@@ -220,7 +220,7 @@ function Footer() {
       <div className="border-t border-ink/15">
         <div className="container-page flex flex-col gap-2 py-5 text-xs text-ink-muted sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} 5 Diamonds Tournament Baseball</p>
-          {import.meta.env.VITE_PRELAUNCH !== 'false' && <p>Pre-launch build: brand assets are temporary pending owner approval.</p>}
+          {import.meta.env.VITE_PRELAUNCH !== 'false' && <p>Pre-launch build</p>}
         </div>
       </div>
     </footer>

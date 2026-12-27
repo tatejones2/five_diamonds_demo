@@ -5,7 +5,7 @@ portal (multi-team, rosters, native registration), and staff tools (native sched
 score entry, notices, CMS). Built to `5_diamonds_website_development_spec_v1.md`.
 
 > **Pre-launch.** Local data holds the client's 2027 schedule (temporary names) plus sample accounts, teams
-> and placeholder copy. Brand colors and the logo are temporary. Nothing has been deployed.
+> and placeholder copy. Nothing has been deployed.
 
 ## Quick start
 

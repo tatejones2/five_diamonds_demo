@@ -1,7 +1,7 @@
 import type { HomepagePhoto } from '@fd/shared';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useEffect, useReducer, useRef, useState, type PointerEvent } from 'react';
-import { BrandLogo } from './brand';
+import { FullLogo } from './brand';
 import { cx } from './ui';
 
 const INTERVAL_MS = 6000;
@@ -40,7 +40,7 @@ export function PhotoSlideshow({ photos }: { photos: HomepagePhoto[] | undefined
   if (!usable.length) {
     return (
       <div className={cx(frame, 'flex items-center justify-center bg-brand-sky')}>
-        <span className="rounded-lg bg-surface px-6 py-4 sm:scale-125"><BrandLogo /></span>
+        <span className="rounded-lg bg-surface p-4"><FullLogo className="h-40 sm:h-64" /></span>
       </div>
     );
   }

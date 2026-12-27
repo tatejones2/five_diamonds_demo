@@ -42,7 +42,7 @@ Redirect status: ✅ in `infra/caddy/Caddyfile` · ⬜ pending.
 
 | Asset | Observation | Status |
 |---|---|---|
-| Logo PNG (183×145) on the DigitalShift CDN | Home-plate/diamond shape: sky blue, navy lettering, orange-red outline, baseball | **Not hotlinked or copied.** Need the official SVG from the owner. A temporary wordmark is in `apps/web/src/components/brand.tsx` |
+| Logo PNG (183×145) on the DigitalShift CDN | Home-plate/diamond shape: sky blue, navy lettering, orange-red outline, baseball | **Not hotlinked or copied.** The owner supplied the current logo (PNG, 558×566) on 2026-12-26; web copies are `apps/web/public/logo*.webp`. An SVG is still wanted for print and large sizes |
 | Colors | Navy `#213a83` (inline on the legacy page), sky `≈#3a92c9` (sampled from the logo), flame `≈#c93c1f` (legacy CSS and logo) | Superseded: owner-supplied orange `#E86618` and blue `#429DD4`, on white, without navy. Defined in `apps/web/src/styles/tokens.css` |
 | Fonts | Legacy uses Roboto, Roboto Condensed and Playwrite IS (Google Fonts) | New site self-hosts Oswald + Inter (OFL). No third-party font requests |
 
