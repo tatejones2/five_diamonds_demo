@@ -67,11 +67,12 @@ You choose:
   including those of another tournament at the same park.
 - **Format**, below. Your settings are remembered for next time.
 
-- **Pool play, then single elimination with consolation** (default): pool games on every day but the last, bracket on the last
-  day (Saturday and Sunday for a weekend event). You choose 2 or 3 pool games per team and whether everyone or
-  only the top 8, 4 or 2 make the bracket. A team that loses its first bracket game plays one consolation game;
-  a team that wins and then loses is done. With byes, round 2 losers join the consolation games when it may be
-  their first game, so in those brackets a few teams can play one extra.
+- **Pool play, then single elimination, no consolation** (default): pool games on every day but the last, bracket on the
+  last day (Saturday and Sunday for a weekend event). You choose 2 or 3 pool games per team and whether everyone or
+  only the top 8, 4 or 2 make the bracket. One bracket loss and a team is done.
+- **Pool play, then single elimination with consolation**: the same, but a team that loses its first bracket game plays
+  one consolation game; a team that wins and then loses is done. With byes, round 2 losers join the consolation games
+  when it may be their first game, so in those brackets a few teams can play one extra.
 - **Single elimination**, **double elimination**, or **round robin** (no bracket).
 
 **Preview** shows every matchup, field and start time; nothing is saved yet. If the games don't fit, it says which ones,

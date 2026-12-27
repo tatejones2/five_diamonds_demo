@@ -23,7 +23,7 @@ async function event(n: number) {
     await db.insert(registrations).values({ referenceCode: `G-${t.id}`, tournamentId: s.t.id, divisionId: s.divisionId, teamId: t.id, status: 'confirmed', createdAt: new Date(2030, 0, 1, 0, i) });
   }
   const base = `/api/admin/tournaments/${s.t.id}`;
-  const settings = { divisionId: s.divisionId, fieldIds: s.fieldIds, startTimes: { [SAT]: '08:00', [SUN]: '08:00' }, minutesBetweenStarts: 90 };
+  const settings = { format: 'pool_to_single', divisionId: s.divisionId, fieldIds: s.fieldIds, startTimes: { [SAT]: '08:00', [SUN]: '08:00' }, minutesBetweenStarts: 90 };
   const dryRun = (body: Record<string, unknown> = {}, who = admin) => who.post(`${base}/brackets/generate`, { ...settings, ...body, dryRun: true });
   return {
     ...s,
@@ -94,6 +94,17 @@ describe('bracket generator', () => {
     const log = json<any>(await admin.get(`/api/admin/audit-events?tournamentId=${e.t.id}`));
     const entry = (log.items ?? log).find((x: any) => x.action === 'bracket.generate');
     expect(entry.summary).toBe('10U: pool_to_single, 13 games on Field 1, Field 2. Earliest starts: Thursday, April 18 08:00, Friday, April 19 08:00. 90 minutes between starts.');
+  });
+
+  it('defaults to pools into a single elimination bracket with no consolation games', async () => {
+    const e = await event(8);
+    const plan = json(expectStatus(await e.generate({ format: undefined }), 200));
+    expect(plan).toMatchObject({ poolGames: 8, poolGamesPerTeam: [2, 2], bracketTeams: 8, bracketGames: 7, consolationGames: 0, days: [{ date: SAT, games: 8 }, { date: SUN, games: 7 }] });
+    const b = await e.bracket();
+    expect(b.rounds.map((r: any) => r.name)).toEqual(['Quarterfinals', 'Semifinals', 'Championship']);
+    expect(b.matchups.flatMap((m: any) => m.slots).every((x: any) => x.team === null)).toBe(true); // seeded after pool play
+    expect(json(await director.get(`/api/admin/tournaments/${e.t.id}`)).divisions[0].tiebreakers).toEqual(['runs_allowed', 'runs_scored']);
+    expect((await e.status())[0].settings.format).toBe('pool_to_single_no_consolation');
   });
 
   it('uses only the chosen fields, each day\'s start time and the spacing, with bracket games after their feeders', async () => {

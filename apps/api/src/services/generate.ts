@@ -8,6 +8,7 @@ import {
   easternDateKey,
   easternWallTimeToUtc,
   formatCalendarDate,
+  isPoolToBracket,
   makePools,
   MAX_BRACKET_SIZE,
   nextPowerOfTwo,
@@ -147,10 +148,11 @@ function generate(ctx: AuthedContext, tournamentId: string, input: BracketGenera
     if (teamIds.length < min) throw new ApiError('CONFLICT', `${d.name} needs at least ${min} confirmed teams (has ${teamIds.length}).`);
 
     // ---- Matchups
-    const bracketFormat: BracketFormat | null = input.format === 'pool_to_single' ? 'single_elimination' : input.format === 'round_robin' ? null : input.format;
-    const entrants = Math.min((input.format === 'pool_to_single' && input.advance) || teamIds.length, teamIds.length);
+    const poolToBracket = isPoolToBracket(input.format);
+    const bracketFormat: BracketFormat | null = input.format === 'pool_to_single' || input.format === 'pool_to_single_no_consolation' ? 'single_elimination' : input.format === 'round_robin' ? null : input.format;
+    const entrants = Math.min((poolToBracket && input.advance) || teamIds.length, teamIds.length);
     if (bracketFormat && entrants > MAX_BRACKET_SIZE) throw new ApiError('CONFLICT', `Brackets hold up to ${MAX_BRACKET_SIZE} teams (${d.name} has ${entrants}).`);
-    const pools = input.format === 'round_robin' ? [teamIds] : input.format === 'pool_to_single' ? makePools(teamIds, input.poolGames) : [];
+    const pools = input.format === 'round_robin' ? [teamIds] : poolToBracket ? makePools(teamIds, input.poolGames) : [];
     const poolGames = pools
       .flatMap((pool, pi) => poolPairings(pool, input.format === 'round_robin' ? Infinity : input.poolGames).map((p, i) => ({ ...p, key: `pool:${pi}:${i}`, pool: poolName(pi) })))
       .sort((a, b) => a.round - b.round);
@@ -160,7 +162,7 @@ function generate(ctx: AuthedContext, tournamentId: string, input: BracketGenera
     const playedKeys = new Set(played.map((m) => m.key));
 
     // ---- Times and fields. Pools on every day but the last, bracket on the last; a one-day event fits both in.
-    const split = input.format === 'pool_to_single' && days.length > 1;
+    const split = poolToBracket && days.length > 1;
     const poolDays = split ? days.slice(0, -1) : days;
     const bracketDays = split ? days.slice(-1) : days;
     const windows = (dates: string[]) => dates.map((x) => ({ firstStart: easternWallTimeToUtc(x, input.startTimes[x]!), lastStart: easternWallTimeToUtc(x, input.lastStart) }));
@@ -169,7 +171,7 @@ function generate(ctx: AuthedContext, tournamentId: string, input: BracketGenera
       ...played.map((m) => ({
         key: m.key,
         durationMinutes,
-        teamIds: input.format === 'pool_to_single' ? [] : m.slots.flatMap((s) => (s.seed ? [teamIds[s.seed - 1]!] : [])),
+        teamIds: poolToBracket ? [] : m.slots.flatMap((s) => (s.seed ? [teamIds[s.seed - 1]!] : [])),
         after: [...plan!.edges.filter((e) => e.to === m.key && playedKeys.has(e.from)).map((e) => e.from), ...(split ? [] : poolGames.map((g) => g.key))],
         windows: windows(bracketDays),
       })),
@@ -233,7 +235,7 @@ function generate(ctx: AuthedContext, tournamentId: string, input: BracketGenera
     const { format, poolGames: perTeamGames, advance, fieldIds, startTimes, minutesBetweenStarts, lastStart } = input;
     const settings: GeneratorSettings = { format, poolGames: perTeamGames, advance, fieldIds, startTimes, minutesBetweenStarts, lastStart };
     // Rank the standings the way the bracket will be seeded, unless the director already chose tie-breakers.
-    const tiebreakers = input.format === 'pool_to_single' && !d.tiebreakers.length ? { tiebreakers: DEFAULT_TIEBREAKERS, version: d.version + 1, updatedAt: new Date() } : {};
+    const tiebreakers = poolToBracket && !d.tiebreakers.length ? { tiebreakers: DEFAULT_TIEBREAKERS, version: d.version + 1, updatedAt: new Date() } : {};
     await tx.update(divisions).set({ generatorSettings: settings, ...tiebreakers }).where(eq(divisions.id, d.id));
     let bracketId: string | null = null;
     if (plan) {
@@ -248,7 +250,7 @@ function generate(ctx: AuthedContext, tournamentId: string, input: BracketGenera
     const created = await tx.insert(games).values(rows).returning();
     await tx.insert(gameVersions).values(created.map((g) => ({ gameId: g.id, kind: 'draft_edit' as const, snapshot: toProjection(g), actorUserId: ctx.user.id, reason: 'Generated' })));
     // Seeds follow registration order when there is no pool play; otherwise they wait for the standings.
-    if (bracketId) await seedNewBracket(tx, ctx, bracketId, input.format === 'pool_to_single' ? [] : teamIds);
+    if (bracketId) await seedNewBracket(tx, ctx, bracketId, poolToBracket ? [] : teamIds);
 
     // ---- Report
     const saved = await tx.select().from(games).where(inArray(games.id, created.map((g) => g.id)));

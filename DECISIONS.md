@@ -139,7 +139,7 @@ planner; games that don't fit are created without a time and reported, never sta
 drafts are replaced only on request, and divisions with published or started games are skipped. Seeding from
 standings is a suggestion the director saves, because tie-breakers are not confirmed (ADR-014).
 
-### ADR-022 Default format, consolation and seeding — Owner decision (2026-12-23)
+### ADR-022 Default format, consolation and seeding — Owner decision (2026-12-23), default changed by ADR-026
 Two pool games per team, then single elimination on the last day. First-game losers play one consolation game;
 teams that lose after a win are done. Seeds: record, then runs allowed, then runs scored (`DEFAULT_TIEBREAKERS`),
 ranked across the division. The generator sets these tie-breakers on divisions that have none; it does not sign
@@ -171,6 +171,7 @@ The rebuilt-daily sample event now exists only as test data (`apps/api/test/demo
 - A preview is a real save that is rolled back. Saving needs the preview's token, so nothing unseen is ever saved.
 - Replacing a public bracket sets `brackets.replaced_at` and soft-deletes its games. Both stay public until the next
   schedule publish, which removes them and publishes the new bracket if it is seeded.
+- The default format is pool play, then single elimination with no consolation; the ADR-022 format is still offered.
 - New Market's fields are named Field 1 to Field 5 (they were Field A to Field E).
 
 ## Content/brand assumptions

@@ -1,5 +1,5 @@
 import type { BracketGeneratorDto, GenerateResult, GeneratorSettings, TournamentFormat } from '@fd/shared';
-import { easternDateKey, FORMAT_LABELS, formatCalendarDate, TOURNAMENT_FORMATS } from '@fd/shared';
+import { easternDateKey, FORMAT_LABELS, formatCalendarDate, isPoolToBracket, TOURNAMENT_FORMATS } from '@fd/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -61,7 +61,7 @@ function GenerateDialog({ tournamentId, g, d, onClose, onDone }: { tournamentId:
   const qc = useQueryClient();
   const s = d.settings;
   const [f, setF] = useState({
-    format: s?.format ?? ('pool_to_single' as TournamentFormat),
+    format: s?.format ?? ('pool_to_single_no_consolation' as TournamentFormat),
     poolGames: s?.poolGames ?? 2,
     advance: s?.advance ? String(s.advance) : '',
     fieldIds: s?.fieldIds.filter((id) => g.fields.some((x) => x.id === id)) ?? [],
@@ -96,9 +96,10 @@ function GenerateDialog({ tournamentId, g, d, onClose, onDone }: { tournamentId:
   const oneDay = g.days.length === 1;
   const day = (x: string) => formatCalendarDate(x, { weekday: 'long' });
   const poolDays = g.days.length > 2 ? `${day(g.days[0]!)} to ${day(g.days.at(-2)!)}` : day(g.days[0]!);
-  const consolation = 'Seeded by record, then fewest runs allowed, then most runs scored. A team that loses its first bracket game plays one consolation game.';
+  const pools = `${oneDay ? `Pool play, then the bracket, all on ${poolDays}` : `Pool play on ${poolDays}, bracket on ${day(g.days.at(-1)!)}`}. Seeded by record, then fewest runs allowed, then most runs scored.`;
   const about: Record<TournamentFormat, string> = {
-    pool_to_single: oneDay ? `Pool play, then the bracket, all on ${poolDays}. ${consolation}` : `Pool play on ${poolDays}, bracket on ${day(g.days.at(-1)!)}. ${consolation}`,
+    pool_to_single: `${pools} A team that loses its first bracket game plays one consolation game.`,
+    pool_to_single_no_consolation: `${pools} One bracket loss and you are out.`,
     single_elimination: 'One loss and you are out. Teams are seeded in the order they registered, and you can change that.',
     double_elimination: 'A team is out after two losses. The championship has a second game if the undefeated team loses the first.',
     round_robin: 'Every team plays every other team in the division. No bracket.',
@@ -188,7 +189,7 @@ function GenerateDialog({ tournamentId, g, d, onClose, onDone }: { tournamentId:
           <SelectField label="Format" hint={about[f.format]} value={f.format} onChange={(e) => setF({ ...f, format: e.target.value as TournamentFormat })}>
             {TOURNAMENT_FORMATS.map((x) => <option key={x} value={x}>{FORMAT_LABELS[x]}</option>)}
           </SelectField>
-          {f.format === 'pool_to_single' && (
+          {isPoolToBracket(f.format) && (
             <div className="grid gap-4 sm:grid-cols-2">
               <SelectField label="Pool games per team" value={f.poolGames} onChange={(e) => setF({ ...f, poolGames: Number(e.target.value) })}>
                 <option value={2}>2</option>

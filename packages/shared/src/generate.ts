@@ -1,13 +1,17 @@
 // Pure planning for the tournament generator: pools, pool pairings and time slots.
 
-export const TOURNAMENT_FORMATS = ['pool_to_single', 'single_elimination', 'double_elimination', 'round_robin'] as const;
+export const TOURNAMENT_FORMATS = ['pool_to_single_no_consolation', 'pool_to_single', 'single_elimination', 'double_elimination', 'round_robin'] as const;
 export type TournamentFormat = (typeof TOURNAMENT_FORMATS)[number];
 export const FORMAT_LABELS: Record<TournamentFormat, string> = {
   pool_to_single: 'Pool play, then single elimination with consolation',
+  pool_to_single_no_consolation: 'Pool play, then single elimination, no consolation',
   single_elimination: 'Single elimination',
   double_elimination: 'Double elimination',
   round_robin: 'Round robin (everyone plays everyone)',
 };
+
+/** Pool play first, then a bracket seeded from the standings. */
+export const isPoolToBracket = (f: TournamentFormat) => f === 'pool_to_single' || f === 'pool_to_single_no_consolation';
 
 /** Deal teams into pools whose sizes differ by at most one: about 4 per pool, big enough for `gamesPerTeam`. */
 export function makePools<T>(teams: T[], gamesPerTeam: number): T[][] {

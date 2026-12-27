@@ -282,7 +282,7 @@ export const bracketCreate = z.object({
 });
 
 const generatorSettings = z.object({
-  format: z.enum(TOURNAMENT_FORMATS).default('pool_to_single'),
+  format: z.enum(TOURNAMENT_FORMATS).default('pool_to_single_no_consolation'),
   poolGames: z.number().int().min(2).max(3).default(2),
   /** Teams that go on from pool play; null = all of them. */
   advance: z.number().int().min(2).max(64).nullable().default(null),
