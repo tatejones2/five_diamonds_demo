@@ -12,10 +12,15 @@
 @theme {
   --color-brand-flame: #e86618;
   --color-brand-flame-hover: #f47c33;
+  --color-brand-flame-soft: #fdebe0;
   --color-brand-sky: #429dd4;
   --color-brand-sky-hover: #63b0df;
   --color-brand-sky-soft: #e3f1fa;
   --color-brand-sky-ink: #1a6598;
+
+  /* Days-of-the-week box on tournament cards when the event starts on a Friday; other days use flame. */
+  --color-friday: #3fa65c;
+  --color-friday-soft: #e0f4e5;
 
   --color-ink: #1a1d21;
   --color-ink-muted: #475569;

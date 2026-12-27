@@ -194,7 +194,7 @@ The box may mention Perfect Game (owner, 2026-12-26); the site's own pages and c
 | ID | Assumption | Replace when |
 |---|---|---|
 | B1 | Owner's logo in use since 2026-12-26 from a 558×566 PNG. The browser-tab icon stays a plain diamond because the full logo is unreadable that small | Owner supplies SVG logo |
-| B2 | Palette tokens in `apps/web/src/styles/tokens.css`: white, light blue `#429DD4` (large areas, links, selections) and orange `#E86618` (actions, live). No navy | Owner changes brand values |
+| B2 | Palette tokens in `apps/web/src/styles/tokens.css`: white, light blue `#429DD4` (large areas, links, selections) and orange `#E86618` (actions, live, Sat–Sun on tournament cards). Green marks Friday events on those cards only. No navy | Owner changes brand values |
 | B3 | Fonts: Oswald (display) + Inter (UI), both SIL OFL — license-safe | Owner prefers others |
 | B4 | No Perfect Game branding/partnership claims on new site | Owner confirms relationship |
 | B5 | Legacy staff names/phones/emails are **not** seeded; staff page is CMS-driven | Owner confirms staff list |
