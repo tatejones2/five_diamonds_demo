@@ -1,4 +1,4 @@
-// Local starting data: sample accounts and teams, the two real ballparks, placeholder pages and the 2027
+// Local starting data: sample accounts and teams, the two real ballparks, starting page text and the 2027
 // schedule. It creates no demo tournaments; those live in test/e2e-seed.ts for the browser tests.
 // Emails use the reserved .invalid TLD so nothing can ever be delivered to a real person.
 import { eq } from 'drizzle-orm';
@@ -8,6 +8,7 @@ import type { AuthedContext } from '../lib/context';
 import { publishPage, saveNews, savePage, setNewsPublished, upsertFaq } from '../services/content';
 import { createTeam, replaceRoster } from '../services/teams';
 import { db, pool } from './client';
+import { FAQS, PAGES } from './page-copy';
 import { resetDatabase } from './reset';
 import { addSchedule2027 } from './schedule-2027';
 import { fields, roleAssignments, user, venues } from './schema';
@@ -85,23 +86,13 @@ export async function seedBase() {
     teamsBy[name] = { id: t.id, owner };
   }
 
-  // ---- Content (DEMO copy, clearly marked)
+  // ---- Content
   const editorCtx = ctxFor(editor, [{ role: 'content_editor', tournamentId: null }]);
-  const pages: [string, string, string][] = [
-    ['about', 'About 5 Diamonds', '[DEMO COPY — owner-approved history required.]\n\nThe legacy site did not include a published history, so this page awaits approved copy.'],
-    ['rules', 'Rules', '[DEMO COPY — owner-approved rules required.]\n\nEvent-specific rules appear on each tournament page.'],
-    ['get_involved', 'Get Involved', '[DEMO COPY] Interested in bringing your team or helping run events? Contact us.'],
-  ];
-  for (const [key, title, body] of pages) {
-    await savePage(editorCtx, key, { version: 0, title, body, seoDescription: null });
+  for (const [key, title, body, seoDescription] of PAGES) {
+    await savePage(editorCtx, key, { version: 0, title, body, seoDescription });
     await publishPage(editorCtx, key, { version: 1 });
   }
-  const faqSeed: [string, string][] = [
-    ['How do I register a team?', 'Create a free team manager account, add your team, then choose a division on the tournament page. [DEMO FAQ]'],
-    ['Are player rosters public?', 'No. Rosters are visible only to the team manager and authorized tournament staff.'],
-    ['Where do I find game times on game day?', 'Use Game Day in the top menu, or open the tournament and choose Schedule. Times are Eastern.'],
-  ];
-  for (const [i, [q, a]] of faqSeed.entries()) {
+  for (const [i, [q, a]] of FAQS.entries()) {
     await upsertFaq(editorCtx, null, { question: q, answer: a, isPublished: true, sortOrder: i });
   }
   const n = await saveNews(editorCtx, null, null, { title: 'DEMO: Welcome to the new site', slug: 'demo-welcome', excerpt: 'Sample news post for testing.', body: '[DEMO POST] This is placeholder news content.', tournamentId: null });

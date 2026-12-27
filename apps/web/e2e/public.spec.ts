@@ -29,6 +29,20 @@ test.describe('public visitor @phone', () => {
     await expect(page.getByText('DEMO: Lightning watch this afternoon').first()).toBeVisible();
   });
 
+  test('More pages have real text, and their buttons open the contact form on the right topic', async ({ page }) => {
+    for (const path of ['/about', '/rules', '/faq', '/media', '/sponsorship', '/get-involved']) {
+      await page.goto(path);
+      await expect(page.locator('main .prose-fd, main details').first()).toBeAttached();
+      await expect(page.locator('main')).not.toContainText(/\[DEMO/);
+      await expectNoHorizontalScroll(page);
+      await expectNoA11yViolations(page);
+    }
+    await page.getByRole('link', { name: 'Send us a message' }).click();
+    await expect(page.getByLabel('Topic')).toHaveValue('get_involved');
+    await page.goto('/contact?topic=nonsense');
+    await expect(page.getByLabel('Topic')).toHaveValue('general');
+  });
+
   test('draft tournaments are not reachable by slug', async ({ page }) => {
     await page.goto('/tournaments/demo-winter-showcase');
     await expect(page.getByText('Not found')).toBeVisible();

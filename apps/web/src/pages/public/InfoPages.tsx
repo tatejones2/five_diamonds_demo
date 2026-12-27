@@ -1,8 +1,8 @@
 import type { PublicAnnouncement, PublicTournamentSummary } from '@fd/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ChevronDown, ExternalLink, Mail, MapPin, Phone } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useState, type ReactNode } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { AlertBanner } from '../../components/alerts';
 import { Markdown } from '../../components/Markdown';
 import { TournamentBadges } from '../../components/status';
@@ -178,7 +178,7 @@ interface PageContent {
   seoDescription: string | null;
 }
 
-export function ContentPage({ pageKey, fallbackTitle, legal }: { pageKey: string; fallbackTitle: string; legal?: boolean }) {
+export function ContentPage({ pageKey, fallbackTitle, legal, action }: { pageKey: string; fallbackTitle: string; legal?: boolean; action?: ReactNode }) {
   const q = useQuery({ queryKey: ['content', pageKey], queryFn: () => api<PageContent>(`/content/pages?key=${pageKey}`) });
   useSeo({ title: q.data?.title ?? fallbackTitle, description: q.data?.seoDescription ?? undefined });
   return (
@@ -193,11 +193,13 @@ export function ContentPage({ pageKey, fallbackTitle, legal }: { pageKey: string
           <EmptyState title={legal ? 'This policy is being finalized' : 'Coming soon'}>
             {legal ? 'Our updated policy is under review and will be published here. Contact us with any questions in the meantime.' : 'This page is being prepared. Check back soon.'}
           </EmptyState>
+          {action && <div className="mt-6">{action}</div>}
         </>
       ) : (
         <>
           <PageHeader title={q.data.title ?? fallbackTitle} />
           <Markdown>{q.data.body}</Markdown>
+          {action && <div className="mt-8">{action}</div>}
           {q.data.updatedAt && <p className="mt-8 text-sm text-ink-subtle">Last updated {formatCalendarDate(q.data.updatedAt.slice(0, 10))}</p>}
         </>
       )}
@@ -305,7 +307,7 @@ export function Partners() {
       ) : q.isError ? (
         <ErrorState error={q.error} retry={() => q.refetch()} />
       ) : q.data.length === 0 ? (
-        <EmptyState title="Partner listings coming soon" action={<LinkButton to="/contact">Ask about sponsorship</LinkButton>} />
+        <EmptyState title="Partner listings coming soon" action={<LinkButton to="/contact?topic=sponsorship">Ask about sponsorship</LinkButton>} />
       ) : (
         <ul className="max-w-3xl divide-y divide-line border-y border-line">
           {q.data.map((s) => (
@@ -354,9 +356,20 @@ export function Faq() {
   );
 }
 
+const TOPICS = [
+  ['general', 'General question'],
+  ['registration', 'Team registration'],
+  ['sponsorship', 'Sponsorship / partnership'],
+  ['get_involved', 'Get involved / bring a team'],
+  ['media', 'Photos & media'],
+  ['other', 'Other'],
+];
+
+/** /contact?topic=sponsorship opens the form with that topic chosen. */
 export function Contact() {
   useSeo({ title: 'Contact', description: 'Questions about registration, sponsorship or getting involved? Send us a message.' });
-  const [form, setForm] = useState({ name: '', email: '', phone: '', topic: 'general', message: '', website: '' });
+  const [params] = useSearchParams();
+  const [form, setForm] = useState({ name: '', email: '', phone: '', topic: TOPICS.find(([v]) => v === params.get('topic'))?.[0] ?? 'general', message: '', website: '' });
   const m = useMutation({ mutationFn: () => api('/contact', { body: form }) });
   const fieldErr = (k: string) => (m.error instanceof ApiRequestError ? m.error.fields[k] : undefined);
   if (m.isSuccess) {
@@ -384,12 +397,9 @@ export function Contact() {
           <TextField label="Email" type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={fieldErr('email')} />
           <TextField label="Phone" type="tel" autoComplete="tel" hint="Optional" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           <SelectField label="Topic" value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })}>
-            <option value="general">General question</option>
-            <option value="registration">Team registration</option>
-            <option value="sponsorship">Sponsorship / partnership</option>
-            <option value="get_involved">Get involved / bring a team</option>
-            <option value="media">Photos & media</option>
-            <option value="other">Other</option>
+            {TOPICS.map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </SelectField>
         </div>
         <TextArea label="Message" required rows={6} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} error={fieldErr('message')} />

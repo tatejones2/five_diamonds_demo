@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router';
 import { SiteLayout } from './components/Layout';
-import { Spinner } from './components/ui';
+import { LinkButton, Spinner } from './components/ui';
 import { Login, RequireAuth, ResetPassword, SignUp, VerifyEmail } from './pages/auth/AuthPages';
 import Home from './pages/public/Home';
 import { Contact, ContentPage, Facilities, FacilityDetail, Faq, GameDay, NewsList, NewsPost, NotFound, Partners, Staff } from './pages/public/InfoPages';
@@ -87,8 +87,8 @@ export const router = createBrowserRouter([
       { path: '/contact', element: <Contact /> },
       { path: '/about', element: <ContentPage pageKey="about" fallbackTitle="About" /> },
       { path: '/rules', element: <ContentPage pageKey="rules" fallbackTitle="Rules" /> },
-      { path: '/get-involved', element: <ContentPage pageKey="get_involved" fallbackTitle="Get Involved" /> },
-      { path: '/sponsorship', element: <ContentPage pageKey="sponsorship" fallbackTitle="Sponsorship" /> },
+      { path: '/get-involved', element: <ContentPage pageKey="get_involved" fallbackTitle="Get Involved" action={<LinkButton to="/contact?topic=get_involved">Send us a message</LinkButton>} /> },
+      { path: '/sponsorship', element: <ContentPage pageKey="sponsorship" fallbackTitle="Sponsorship" action={<LinkButton to="/contact?topic=sponsorship">Ask about sponsorship</LinkButton>} /> },
       { path: '/media', element: <ContentPage pageKey="media" fallbackTitle="Photos & Video" /> },
       { path: '/privacy', element: <ContentPage pageKey="privacy" fallbackTitle="Privacy Policy" legal /> },
       { path: '/terms', element: <ContentPage pageKey="terms" fallbackTitle="Terms of Use" legal /> },
