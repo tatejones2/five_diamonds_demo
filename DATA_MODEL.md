@@ -55,6 +55,7 @@ erDiagram
 | announcements | `announcements`, `announcement_games` | Scope + scope_id validated to belong to the tournament. |
 | notification_preferences, notification_deliveries | same | The deliveries table doubles as the email outbox (status, attempts, next_attempt_at, last_error). |
 | news_posts, content_pages | same + `content_revisions` | Draft and published bodies kept separately. Legal pages need `owner_approved`. |
+| homepage_photos | same | Homepage slideshow details. Files are in storage. Deleted rows stay (`deleted_at`), without files. |
 | media_assets | table only | ⚠ Upload endpoint not built yet (see IMPLEMENTATION_PLAN). |
 | sponsors | same | Public only if `is_published AND owner_approved`. |
 | (staff page) | `staff_profiles`, `faqs` | Contact details public only with `contact_publishing_approved`. |

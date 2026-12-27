@@ -8,6 +8,7 @@ import { parse } from '../lib/validate';
 import { activeAlerts, announcementHistory } from '../services/announcements';
 import { bracketView, listBrackets } from '../services/brackets';
 import { publicContent } from '../services/content';
+import { photoFile, publicPhotos } from '../services/photos';
 import {
   gameDay,
   getPublicTournament,
@@ -40,6 +41,16 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
   app.get('/me', async (req): Promise<MeResponse> => {
     const ctx = await getContext(req);
     return { user: ctx.user, roles: ctx.roles, isStaff: isStaff(ctx) };
+  });
+
+  // Not cached, so an admin who changes the photos sees it on the homepage right away.
+  app.get('/homepage-photos', () => publicPhotos());
+
+  // Names are random and a file never changes, so browsers can keep it.
+  app.get('/photos/:key/:file', { config: { rateLimit: { max: 1000, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const { key, file } = parse(z.object({ key: z.string().regex(/^[0-9a-f]{32}$/), file: z.string().regex(/^\d{1,4}\.webp$/) }), req.params);
+    const body = await photoFile(key, file);
+    return reply.header('cache-control', 'public, max-age=31536000, immutable').header('x-content-type-options', 'nosniff').type('image/webp').send(body);
   });
 
   app.get('/tournaments', async (req, reply) => {

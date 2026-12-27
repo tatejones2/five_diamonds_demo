@@ -761,6 +761,33 @@ export const mediaAssets = pgTable('media_assets', {
   createdAt: createdAt(),
 });
 
+/** Homepage slideshow. Photo files live in storage (adapters/storage.ts), never here. */
+export const homepagePhotos = pgTable(
+  'homepage_photos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Random name shared by all of the photo's sizes in storage. */
+    storageKey: text('storage_key').notNull().unique(),
+    widths: jsonb('widths').$type<number[]>().notNull(),
+    altText: text('alt_text').notNull(),
+    isVisible: boolean('is_visible').notNull().default(true),
+    isDemo: boolean('is_demo').notNull().default(false),
+    /** The point to keep in view when the photo is cropped, in percent from the left and top. */
+    focusX: integer('focus_x').notNull().default(50),
+    focusY: integer('focus_y').notNull().default(50),
+    sortOrder: integer('sort_order').notNull().default(0),
+    /** Demo file name (e.g. "demo-01"), so importing again never duplicates or restores a photo. */
+    importKey: text('import_key').unique(),
+    uploadedBy: userRef('uploaded_by'),
+    version: versionCol(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    /** The files are gone; the row remains as a record. */
+    deletedAt: ts('deleted_at'),
+  },
+  (t) => [check('homepage_photos_focus_ck', sql`${t.focusX} between 0 and 100 and ${t.focusY} between 0 and 100`)],
+);
+
 export const sponsors = pgTable('sponsors', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),

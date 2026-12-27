@@ -416,3 +416,18 @@ export interface BracketGeneratorDto {
     settings: GeneratorSettings | null;
   }[];
 }
+
+export interface HomepagePhoto {
+  id: string;
+  /** May be blank. */
+  altText: string;
+  focusX: number;
+  focusY: number;
+  /** Same photo at each stored width, smallest first. */
+  sizes: { width: number; url: string }[];
+}
+export interface AdminHomepagePhoto extends HomepagePhoto {
+  version: number;
+  isVisible: boolean;
+  isDemo: boolean;
+}

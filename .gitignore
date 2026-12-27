@@ -7,4 +7,5 @@ coverage
 playwright-report
 test-results
 .uploads
+/demo-photos
 .DS_Store

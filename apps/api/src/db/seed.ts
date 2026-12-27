@@ -88,7 +88,6 @@ export async function seedBase() {
   // ---- Content (DEMO copy, clearly marked)
   const editorCtx = ctxFor(editor, [{ role: 'content_editor', tournamentId: null }]);
   const pages: [string, string, string][] = [
-    ['home_intro', 'Tournament baseball in the Triad', '[DEMO COPY — replace with owner-approved introduction.] Weekend youth baseball tournaments across the North Carolina Triad.'],
     ['about', 'About 5 Diamonds', '[DEMO COPY — owner-approved history required.]\n\nThe legacy site did not include a published history, so this page awaits approved copy.'],
     ['rules', 'Rules', '[DEMO COPY — owner-approved rules required.]\n\nEvent-specific rules appear on each tournament page.'],
     ['get_involved', 'Get Involved', '[DEMO COPY] Interested in bringing your team or helping run events? Contact us.'],

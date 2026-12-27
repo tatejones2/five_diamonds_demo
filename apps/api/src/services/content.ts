@@ -12,7 +12,6 @@ import { uniqueViolation } from '../lib/pg';
 
 /** Pages the site expects. Legal pages require owner approval before they display as final. */
 export const PAGE_KEYS = {
-  home_intro: { title: 'Home — introduction', legal: false },
   about: { title: 'About 5 Diamonds', legal: false },
   rules: { title: 'Rules', legal: false },
   get_involved: { title: 'Get Involved', legal: false },

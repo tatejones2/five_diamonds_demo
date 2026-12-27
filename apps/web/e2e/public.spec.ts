@@ -6,7 +6,7 @@ test.describe('public visitor @phone', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expectNoA11yViolations(page);
-    await page.getByRole('link', { name: 'This Weekend' }).click();
+    await page.getByRole('link', { name: 'Game Day' }).filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/game-day/);
     await page.getByRole('navigation', { name: 'DEMO Fall Classic quick links' }).getByRole('link', { name: 'Schedule' }).click();
     await expect(page.getByRole('heading', { name: 'Schedule' })).toBeVisible();

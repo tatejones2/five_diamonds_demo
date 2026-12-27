@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: {
     command: `npm run db:seed:e2e -w @fd/api && npx concurrently "npm run dev -w @fd/api" "npm run dev -w @fd/web -- --port ${web}"`,
     cwd: '../..',
-    env: { DATABASE_URL, API_PORT: String(api), APP_ORIGIN: baseURL },
+    env: { DATABASE_URL, API_PORT: String(api), APP_ORIGIN: baseURL, STORAGE_LOCAL_DIR: '.uploads/e2e' },
     url: `${baseURL}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,

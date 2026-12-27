@@ -121,6 +121,21 @@ until "Owner and counsel have approved this text" is ticked. **Partners** appear
 *Owner approved*. **Staff directory** contact details appear only with that person's permission.
 Don't reference affiliate organizations (including Perfect Game) without owner confirmation.
 
+## 8. Homepage photos (admins)
+
+**Homepage photos** controls the slideshow at the top of the homepage. Changes appear right away.
+
+- **Add photos:** JPG, PNG or WebP, up to 15 MB each. iPhone HEIC photos must be saved as JPG first. You can describe a photo for
+  people using a screen reader; visitors don't see it. Only resized copies are kept, without location data, so keep your originals.
+- **Edit:** change the description, mark it as a demo photo, and choose the part to keep in view when it's cropped.
+- **Move up / Move down** set the order. **Hide** takes a photo off the homepage; **Delete** removes it for good.
+- With no visible photos, the homepage shows the logo on light blue.
+
+Demo photos: put files named `demo-01` to `demo-06` in the `demo-photos` folder and run `npm run photos:demo`. Each name is
+imported once, so running it again never adds a duplicate or brings back one you deleted.
+
+Only use photos you have permission to publish, especially of children.
+
 ## Privacy reminders
 
 Rosters are never public. Collect only player names and jersey numbers. Don't paste players' personal

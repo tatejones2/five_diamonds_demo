@@ -1,69 +1,26 @@
-import type { Paginated, PublicTournamentSummary } from '@fd/shared';
+import type { HomepagePhoto, Paginated, PublicTournamentSummary } from '@fd/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { Markdown } from '../../components/Markdown';
+import { PhotoSlideshow } from '../../components/PhotoSlideshow';
 import { TournamentCard } from '../../components/TournamentCard';
 import { EmptyState, ErrorState, LinkButton, SectionTitle, SkeletonList } from '../../components/ui';
 import { api } from '../../lib/api';
-import { formatCalendarDate, formatDateRange } from '../../lib/format';
+import { formatCalendarDate } from '../../lib/format';
 import { useSeo } from '../../lib/seo';
 import { siteImages } from '../../lib/site-images';
-
-interface PageContent {
-  published: boolean;
-  title: string | null;
-  body: string | null;
-}
 
 export default function Home() {
   useSeo({ description: 'Find and enter youth baseball tournaments in the North Carolina Triad. Schedules, scores, brackets and game-day updates.' });
   const upcoming = useQuery({ queryKey: ['tournaments', 'home'], queryFn: () => api<Paginated<PublicTournamentSummary>>('/tournaments?when=upcoming&pageSize=4') });
-  const intro = useQuery({ queryKey: ['content', 'home_intro'], queryFn: () => api<PageContent>('/content/pages?key=home_intro') });
+  const photos = useQuery({ queryKey: ['homepage-photos'], queryFn: () => api<HomepagePhoto[]>('/homepage-photos') });
   const news = useQuery({ queryKey: ['news'], queryFn: () => api<{ slug: string; title: string; excerpt: string | null; publishedAt: string | null; isDemo: boolean }[]>('/content/news') });
   const parks = useQuery({ queryKey: ['facilities'], queryFn: () => api<{ slug: string; name: string; city: string | null; state: string | null; isDemo: boolean }[]>('/facilities') });
   const sponsors = useQuery({ queryKey: ['sponsors'], queryFn: () => api<{ id: string; name: string; websiteUrl: string | null }[]>('/content/sponsors') });
 
-  // The list also holds events being played now and cancellations; the hero names the next one still ahead.
-  const next = upcoming.data?.items.find((t) => t.status === 'coming_soon' || t.status === 'published_open' || t.status === 'registration_closed');
-
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-brand-sky text-ink">
-        {siteImages.hero && (
-          <>
-            <img src={siteImages.hero} alt="" className="absolute inset-0 size-full object-cover" fetchPriority="high" />
-            <div className="absolute inset-0 bg-brand-sky/90" aria-hidden />
-          </>
-        )}
-        <div className="container-page relative grid items-center gap-12 py-10 sm:py-14 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div>
-            <h1 className="max-w-3xl text-4xl font-bold uppercase leading-none sm:text-6xl">
-              {intro.data?.published ? intro.data.title : 'Tournament baseball, run right.'}
-            </h1>
-            <div className="mt-4 max-w-xl text-base sm:text-lg">
-              {intro.data?.published ? <Markdown className="!text-ink [&_p]:my-0">{intro.data.body}</Markdown> : <p>Weekend tournaments across the Triad. Clear schedules, live scores and brackets, and updates the moment plans change.</p>}
-            </div>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <LinkButton to="/tournaments" size="lg" className="border-2 border-ink">
-                Find a Tournament
-              </LinkButton>
-              <LinkButton to="/game-day" variant="secondary" size="lg" className="!border-2 !border-ink">
-                This Weekend
-              </LinkButton>
-            </div>
-          </div>
-          {next && (
-            <section aria-labelledby="next-heading" className="hidden border-l border-ink/30 pl-8 lg:block">
-              <p className="text-sm">Next tournament</p>
-              <h2 id="next-heading" className="mt-1 text-2xl font-bold">{next.title}</h2>
-              <p className="mt-2">{formatDateRange(next.startsOn, next.endsOn)}</p>
-              <p>{next.venues.map((v) => v.name).join(', ') || next.region}</p>
-              <Link to={`/tournaments/${next.slug}`} className="mt-4 inline-block font-semibold underline underline-offset-4">View tournament</Link>
-            </section>
-          )}
-        </div>
-      </section>
+      <h1 className="sr-only">5 Diamonds Tournament Baseball - youth baseball tournaments in the North Carolina Triad</h1>
+      <PhotoSlideshow photos={photos.isError ? [] : photos.data} />
 
       {/* Upcoming */}
       <section className="container-page py-12" aria-labelledby="upcoming-heading">

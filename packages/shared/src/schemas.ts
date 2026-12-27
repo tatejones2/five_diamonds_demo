@@ -421,3 +421,23 @@ export const notificationPreferencesInput = z.object({
   emailRegistrationUpdates: z.boolean(),
   emailEventNotices: z.boolean(),
 });
+
+// ---- Homepage photos ----------------------------------------------------------------------
+
+export const PHOTO_MAX_BYTES = 15 * 1024 * 1024;
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+/** Optional: blank means the photo is decoration, and screen readers skip it. */
+export const photoAltText = z.string().trim().max(200);
+const percent = z.number().int().min(0).max(100);
+
+export const homepagePhotoUpdate = z.object({
+  version,
+  altText: photoAltText.optional(),
+  isVisible: z.boolean().optional(),
+  isDemo: z.boolean().optional(),
+  focusX: percent.optional(),
+  focusY: percent.optional(),
+});
+export type HomepagePhotoUpdate = z.output<typeof homepagePhotoUpdate>;
+/** Every photo's id, in the new order. */
+export const homepagePhotoOrder = z.object({ ids: z.array(uuid).max(500) });

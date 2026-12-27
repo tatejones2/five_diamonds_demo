@@ -104,12 +104,13 @@ builds · Docker images smoke-tested together (proxy, SPA fallback, 301s, securi
 | 2 Rosters | ✅ | Manual, bulk paste, CSV/XLSX preview with row errors, atomic save, lock + immutable snapshots, staff revisions, safe CSV export, template |
 | 3 Brackets/scores/standings | ✅ | Single (2–64) and double (3–64) elimination with byes, pool/bracket/schedule generator, graph integrity, advancement on final only, `DOWNSTREAM_CONFLICT` resolution, configurable tie-breakers (unofficial until signed off), desktop tree + mobile list |
 | 4 Game day & notices | ✅ | Scoped notices, severity, expiry, all-clear, affected games, history, author; `/game-day`; 30 s polling; email outbox w/ retry + DLQ, opt-in |
-| 5 Content & SEO | 🟡 | Pages (draft/preview/publish/revisions, legal approval gate), news, partners, staff directory, FAQs, contact (honeypot + rate limit), sitemap, robots, canonical, 301 map. **Media uploads not built** (table only; `/media` is a CMS text page) |
+| 5 Content & SEO | 🟡 | Pages (draft/preview/publish/revisions, legal approval gate), news, partners, staff directory, FAQs, contact (honeypot + rate limit), sitemap, robots, canonical, 301 map. Homepage photo slideshow. **Other media uploads not built** (table only; `/media` is a CMS text page) |
 | 6 Hardening | 🟡 | Automated a11y, IDOR, concurrency and permission tests done. **Not done:** load test run (script ready), manual keyboard + screen-reader review, backup/restore drill, monitoring, real SMTP deliverability, legal review |
 
 ### Known gaps / not implemented (do not treat as complete)
 
-- **Media library uploads** (object-storage adapter, validation, alt text/rights UI). `STORAGE_DRIVER` is config only.
+- **Cloud photo storage:** the `s3` storage driver isn't written, so homepage photo uploads are refused in production (see DEPLOYMENT.md).
+- **Media library uploads** beyond homepage photos (gallery, partner logos, staff photos, rights UI).
 - **Field availability windows / blackouts:** the validator supports them, but there's no data model or UI to enter them yet.
 - **Schedule editor:** click-to-add board + keyboard dialog and duplicate. **No drag-and-drop and no undo** (revisions are recorded in `game_versions`, with no restore UI).
 - **Suggested pool-play generator** (stretch) and schedule CSV import/export: not built.

@@ -42,6 +42,7 @@ const StaffAdmin = lazy(() => org().then((m) => ({ default: m.StaffAdmin })));
 const ContentAdmin = lazy(() => org().then((m) => ({ default: m.ContentAdmin })));
 const NewsAdmin = lazy(() => org().then((m) => ({ default: m.NewsAdmin })));
 const PartnersAdmin = lazy(() => org().then((m) => ({ default: m.PartnersAdmin })));
+const HomepagePhotos = lazy(() => import('./pages/admin/HomepagePhotos').then((m) => ({ default: m.HomepagePhotos })));
 const FaqAdmin = lazy(() => org().then((m) => ({ default: m.FaqAdmin })));
 const InquiriesAdmin = lazy(() => org().then((m) => ({ default: m.InquiriesAdmin })));
 const AuditLog = lazy(() => org().then((m) => ({ default: () => <m.AuditLog /> })));
@@ -137,6 +138,7 @@ export const router = createBrowserRouter([
           { path: 'my-games', element: <S><MyGames /></S> },
           { path: 'venues', element: <S><VenuesAdmin /></S> },
           { path: 'staff', element: <S><StaffAdmin /></S> },
+          { path: 'homepage-photos', element: <S><HomepagePhotos /></S> },
           { path: 'content', element: <S><ContentAdmin /></S> },
           { path: 'news', element: <S><NewsAdmin /></S> },
           { path: 'partners', element: <S><PartnersAdmin /></S> },

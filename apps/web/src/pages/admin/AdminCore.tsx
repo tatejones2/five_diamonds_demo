@@ -1,7 +1,7 @@
 import type { AdminDivision, AdminTournament, TournamentStatus } from '@fd/shared';
 import { auditActionLabel, auditSummaryText, easternDateKey, easternTimeKey, easternWallTimeToUtc, formatFee, STATUS_LABELS, TIEBREAKER_LABELS, TIEBREAKERS, TOURNAMENT_TRANSITIONS, type Tiebreaker } from '@fd/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, Building2, ClipboardCheck, FileText, Gauge, Handshake, HelpCircle, Inbox, Newspaper, Plus, ScrollText, Shield, Trophy } from 'lucide-react';
+import { Activity, Building2, ClipboardCheck, FileText, Gauge, Handshake, HelpCircle, Images, Inbox, Newspaper, Plus, ScrollText, Shield, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router';
 import { Alert, Badge, Button, Card, Checkbox, cx, DemoTag, Dialog, EmptyState, ErrorState, FormError, LinkButton, PageHeader, SelectField, SkeletonList, TextArea, TextField } from '../../components/ui';
@@ -30,6 +30,7 @@ export function AdminLayout() {
     { to: '/admin/tournaments', label: 'Tournaments', icon: Trophy, show: isDirector },
     { to: '/admin/my-games', label: 'Score entry', icon: ClipboardCheck, show: true },
     { to: '/admin/venues', label: 'Venues & fields', icon: Building2, show: isDirector },
+    { to: '/admin/homepage-photos', label: 'Homepage photos', icon: Images, show: isAdmin },
     { to: '/admin/content', label: 'Pages', icon: FileText, show: isEditor },
     { to: '/admin/news', label: 'News', icon: Newspaper, show: isEditor },
     { to: '/admin/partners', label: 'Partners & staff', icon: Handshake, show: isEditor },

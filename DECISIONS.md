@@ -174,6 +174,15 @@ The rebuilt-daily sample event now exists only as test data (`apps/api/test/demo
 - The default format is pool play, then single elimination with no consolation; the ADR-022 format is still offered.
 - New Market's fields are named Field 1 to Field 5 (they were Field A to Field E).
 
+### ADR-027 Homepage photo slideshow — Owner request (2026-12-26)
+- Replaces the text hero. Admins only. Details are in `homepage_photos`; files go through `adapters/storage.ts`.
+- Uploads are identified by content, then re-encoded with `sharp` to WebP at up to 2560 px. That drops all metadata, and the
+  uploaded file itself is never stored or served. HEIC is refused: `sharp`'s standard build can't decode it.
+- Deleted photos keep their row, so the demo import never restores one.
+- The frame is 21:9 (4:3 on phones) but shorter on low screens, so Upcoming Tournaments stays in view.
+- With no photos it shows the logo on light blue, not navy: navy was removed from the site.
+- `STORAGE_DRIVER=s3` is not written yet and refuses uploads. Production refuses `local`. See DEPLOYMENT.md.
+
 ## Content/brand assumptions
 
 | ID | Assumption | Replace when |

@@ -131,6 +131,10 @@ a password reset revokes other sessions.
 | GET | `/audit-events?tournamentId&before&limit` | director(T), or admin for the global log |
 | GET | `/overview` | staff |
 
+**Homepage photos** (`super_admin`): `/homepage-photos` (GET, POST multipart optional `altText`, `isDemo`, then `file` ≤15 MB),
+`/homepage-photos/order` (PUT all ids), `/homepage-photos/:id` (PATCH with `version`, DELETE). Public: `GET /homepage-photos`,
+`GET /photos/:key/:width.webp`.
+
 **Content** (`editor`): `/content/pages`, `/content/pages/:key` (PUT draft, POST `/publish`),
 `/content/revisions/:type/:id`, `/news`, `/news/:id`, `/news/:id/publish`, `/sponsors[/:id]`,
 `/staff-profiles[/:id]`, `/faqs[/:id]`, `/inquiries`, `/inquiries/:id/status`.

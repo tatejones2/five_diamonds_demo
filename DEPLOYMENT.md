@@ -12,7 +12,7 @@ candidate, but nothing here depends on it.
 | Web + proxy | `Dockerfile` target `web` (Caddy) | Serves the SPA, proxies `/api` and `/sitemap.xml`, sets CSP/HSTS, 301 legacy redirects, automatic TLS. |
 | Database | **Managed PostgreSQL 16** | Daily automated backups + point-in-time recovery. Not a container in production. |
 | Mail | SMTP provider (TBD) | `MAIL_DRIVER=smtp`, `SMTP_URL`. Set up SPF/DKIM/DMARC on the sending domain. |
-| Object storage | S3-compatible (e.g. DO Spaces) | Needed once media uploads ship. Roster imports are never stored. |
+| Object storage | S3-compatible (e.g. DO Spaces) | **Needed for homepage photos**, see below. Roster imports are never stored. |
 
 ### Hosting candidates
 
@@ -27,6 +27,16 @@ Copy `.env.example` into the host's secret manager. The API **refuses to start**
 or `EMAIL_VERIFICATION_REQUIRED` isn't `true` (it's off in development, see ADR-020).
 Also set `STAFF_MFA_REQUIRED=true` and a 32+ character random `AUTH_SECRET` (`openssl rand -base64 32`).
 Dev-only routes (`/api/dev/*`) are not registered in production.
+
+### Homepage photo storage: to do before launch
+
+Hosts such as Render erase local files on every deploy, so photos need cloud storage.
+
+1. Choose an S3-compatible provider (Amazon S3, Cloudflare R2, DO Spaces) and create one private bucket. The API serves the photos.
+2. Write the `s3` driver in `apps/api/src/adapters/storage.ts` (put, get, delete by prefix). Until then, uploads are refused in production.
+3. Set `STORAGE_DRIVER=s3` and the `S3_*` values in the host's secret manager.
+4. Upload the real photos in Admin. Local ones don't move by themselves.
+5. Turn on versioning or backups for the bucket: database backups don't include photos.
 
 ## Release procedure
 

@@ -19,6 +19,7 @@ const schema = z
     SMTP_URL: z.string().default(''),
     PAYMENT_PROVIDER: z.enum(['disabled', 'simulated']).default('disabled'),
     STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+    /** Relative paths start at apps/api. */
     STORAGE_LOCAL_DIR: z.string().default('.uploads'),
     STAFF_MFA_REQUIRED: bool,
     // Off for the pre-launch demo (ADR-020). The verification flow is intact; set true to restore it.
