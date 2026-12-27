@@ -45,7 +45,7 @@ Everything the 5 Diamonds site still needs a yes, a no or an answer on. **Bold**
 ## Page content
 
 - Q25. How did 5 Diamonds start, who runs it, and what makes it different? Rough notes are fine. (About page)
-- Q26. Who should be on the Staff page, and with what titles? We need each person's OK before showing a phone number or email.
+- Q40. Is anyone missing from the Staff page? It lists the tournament director and two site directors.
 - Q27. Who are the current sponsors or partners, and have they agreed to be listed? We need their logos too.
 - Q28. Are there sponsorship packages or prices to share?
 - Q29. For each park: where to park, where to enter, and any rules on coolers, pets or tents?
@@ -69,3 +69,5 @@ Everything the 5 Diamonds site still needs a yes, a no or an answer on. **Bold**
 
 | # | Question | Answer | Date |
 |---|---|---|---|
+| Q26 | Who should be on the Staff page, and can we show their phone numbers and emails? | The three people from the old site. All three are OK with their contact details being public | 2026-12-26 |
+| Q39 | Do you want photos of the staff on the Staff page? | Not for now | 2026-12-26 |
