@@ -25,6 +25,7 @@ export function AdminLayout() {
   const isAdmin = roles.some((r) => r.role === 'super_admin');
   const isDirector = isAdmin || roles.some((r) => r.role === 'tournament_director');
   const isEditor = isAdmin || roles.some((r) => r.role === 'content_editor');
+  const unseen = useQuery({ queryKey: ['admin-inquiries', 'unseen'], queryFn: () => api<{ count: number }>('/admin/inquiries/unseen-count'), enabled: isEditor, refetchInterval: 30_000 });
   const items = [
     { to: '/admin', label: 'Overview', icon: Gauge, end: true, show: true },
     { to: '/admin/tournaments', label: 'Tournaments', icon: Trophy, show: isDirector },
@@ -35,7 +36,7 @@ export function AdminLayout() {
     { to: '/admin/news', label: 'News', icon: Newspaper, show: isEditor },
     { to: '/admin/partners', label: 'Partners & staff', icon: Handshake, show: isEditor },
     { to: '/admin/faqs', label: 'FAQs', icon: HelpCircle, show: isEditor },
-    { to: '/admin/inquiries', label: 'Inquiries', icon: Inbox, show: isEditor },
+    { to: '/admin/inquiries', label: 'Inquiries', icon: Inbox, show: isEditor, badge: unseen.data?.count },
     { to: '/admin/staff', label: 'Staff & roles', icon: Shield, show: isAdmin },
     { to: '/admin/audit-log', label: 'Audit log', icon: ScrollText, show: isAdmin },
   ];
@@ -44,10 +45,15 @@ export function AdminLayout() {
       <nav aria-label="Admin" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
         <p className="mb-2 hidden px-3 text-xs font-semibold text-ink-subtle lg:block">Staff tools</p>
         <ul className="flex gap-1 overflow-x-auto lg:flex-col">
-          {items.filter((i) => i.show).map(({ to, label, icon: Icon, end }) => (
+          {items.filter((i) => i.show).map(({ to, label, icon: Icon, end, badge }) => (
             <li key={to}>
               <NavLink to={to} end={end} className={({ isActive }) => cx('flex items-center gap-2.5 whitespace-nowrap border-l-4 px-3 py-2 text-sm font-semibold', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
-                <Icon className="size-4" aria-hidden /> {label}
+                <span className="relative">
+                  <Icon className="size-4" aria-hidden />
+                  {!!badge && <span aria-hidden className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-brand-flame px-1 text-[10px] font-bold leading-none text-ink">{badge > 99 ? '99+' : badge}</span>}
+                </span>
+                {label}
+                {!!badge && <span className="sr-only">, {badge} new</span>}
               </NavLink>
             </li>
           ))}

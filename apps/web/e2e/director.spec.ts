@@ -111,3 +111,23 @@ test('director posts a thunderstorm delay that appears publicly with history', a
   await expect(page.getByRole('alert').filter({ hasText: 'Thunderstorm delay' })).toBeVisible();
   await expect(page.getByRole('alert').filter({ hasText: 'Issued by DEMO' })).toBeVisible();
 });
+
+test('a new contact message puts a number on the Inquiries tab until staff open it', async ({ page }) => {
+  await page.goto('/contact');
+  await page.getByLabel('Your name').fill('Parent Example');
+  await page.getByLabel('Email').fill('parent@example.invalid');
+  await page.getByLabel('Message').fill('Is there parking?');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByRole('heading', { name: 'Message sent' })).toBeVisible();
+  await login(page, 'admin');
+  await page.goto('/admin');
+  const tab = page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: /^Inquiries/ });
+  await expect(tab).toHaveAccessibleName(/1 new/);
+  await expectNoA11yViolations(page);
+  await tab.click();
+  await expect(page.getByText('Is there parking?')).toBeVisible();
+  await expect(tab).toHaveAccessibleName('Inquiries');
+  // Setting it back to "new" keeps the reminder.
+  await page.getByLabel('Status').selectOption('new');
+  await expect(tab).toHaveAccessibleName(/1 new/);
+});

@@ -2,7 +2,7 @@ import type { AuditEventDto, StaffRole } from '@fd/shared';
 import { STAFF_ROLES } from '@fd/shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Markdown } from '../../components/Markdown';
 import { Alert, Badge, Button, Card, Checkbox, cx, Dialog, EmptyState, ErrorState, FormError, PageHeader, SelectField, SkeletonList, TextArea, TextField } from '../../components/ui';
 import { api, ApiRequestError } from '../../lib/api';
@@ -345,8 +345,17 @@ export function FaqAdmin() {
 
 export function InquiriesAdmin() {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['admin-inquiries'], queryFn: () => api<any[]>('/admin/inquiries') });
+  const q = useQuery({ queryKey: ['admin-inquiries'], queryFn: () => api<any[]>('/admin/inquiries'), refetchInterval: 30_000 });
   const set = useMutation({ mutationFn: (v: { id: string; status: string }) => api(`/admin/inquiries/${v.id}/status`, { body: { status: v.status } }), onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-inquiries'] }) });
+  // Showing a message marks it seen, once per visit, so staff can set one back to "new" as a reminder.
+  const shown = useRef(new Set<string>());
+  const { mutate: markSeen } = useMutation({ mutationFn: (ids: string[]) => api('/admin/inquiries/seen', { body: { ids } }), onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-inquiries', 'unseen'] }) });
+  useEffect(() => {
+    const ids = (q.data ?? []).filter((m) => m.status === 'new' && !shown.current.has(m.id)).map((m) => m.id);
+    if (!ids.length) return;
+    ids.forEach((id) => shown.current.add(id));
+    markSeen(ids);
+  }, [q.data, markSeen]);
   return (
     <>
       <PageHeader title="Inquiries" description="Contact form submissions. Visible to content staff only." />
@@ -357,7 +366,7 @@ export function InquiriesAdmin() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div><p className="font-semibold">{m.name} <span className="font-normal text-ink-muted">· {m.email}{m.phone ? ` · ${m.phone}` : ''}</span></p><p className="text-xs text-ink-subtle">{m.topic.replace('_', ' ')} · {formatEasternStamp(m.createdAt)}</p></div>
                 <select aria-label="Status" value={m.status} onChange={(e) => set.mutate({ id: m.id, status: e.target.value })} className="h-9 rounded-lg border border-line-strong bg-surface px-2 text-sm">
-                  {['new', 'in_progress', 'closed', 'spam'].map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
+                  {['new', 'seen', 'in_progress', 'closed', 'spam'].map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
                 </select>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm">{m.message}</p>

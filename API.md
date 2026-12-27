@@ -137,7 +137,8 @@ a password reset revokes other sessions.
 
 **Content** (`editor`): `/content/pages`, `/content/pages/:key` (PUT draft, POST `/publish`),
 `/content/revisions/:type/:id`, `/news`, `/news/:id`, `/news/:id/publish`, `/sponsors[/:id]`,
-`/staff-profiles[/:id]`, `/faqs[/:id]`, `/inquiries`, `/inquiries/:id/status`.
+`/staff-profiles[/:id]`, `/faqs[/:id]`, `/inquiries`, `/inquiries/unseen-count`,
+`/inquiries/seen` (POST ids), `/inquiries/:id/status`.
 
 ## Webhooks & dev
 

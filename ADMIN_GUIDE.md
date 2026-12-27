@@ -119,6 +119,8 @@ notice moves to the Updates history.
 **Pages:** edit in Markdown, preview, save a draft, then publish. Privacy, Terms and Accessibility stay hidden
 until "Owner and counsel have approved this text" is ticked. **Partners** appear only when *Published* and
 *Owner approved*. **Staff directory** contact details appear only with that person's permission.
+**Inquiries:** the number on the tab counts messages no one on staff has opened. Opening the page clears it for everyone;
+set a message back to *new* to keep it as a reminder.
 Don't reference affiliate organizations (including Perfect Game) without owner confirmation.
 
 ## 8. Homepage photos (admins)

@@ -1,6 +1,6 @@
 // Organization content (spec §12): draft → preview → publish with revision history.
 // Bodies are Markdown rendered without raw HTML (ADR-010), so stored XSS is not possible.
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { faqInput, newsPostInput, sponsorInput, staffProfileInput } from '@fd/shared';
 import { db } from '../db/client';
@@ -219,7 +219,14 @@ export async function listInquiries() {
   return db.select().from(contactSubmissions).orderBy(desc(contactSubmissions.createdAt)).limit(200);
 }
 
-export async function setInquiryStatus(ctx: AuthedContext, id: string, status: 'new' | 'in_progress' | 'closed' | 'spam') {
+export const countUnseenInquiries = () => db.$count(contactSubmissions, eq(contactSubmissions.status, 'new'));
+
+/** Marks only the messages that were on screen, so one arriving meanwhile still counts as unseen. */
+export async function markInquiriesSeen(ids: string[]) {
+  await db.update(contactSubmissions).set({ status: 'seen', updatedAt: new Date() }).where(and(inArray(contactSubmissions.id, ids), eq(contactSubmissions.status, 'new')));
+}
+
+export async function setInquiryStatus(ctx: AuthedContext, id: string, status: 'new' | 'seen' | 'in_progress' | 'closed' | 'spam') {
   const [row] = await db.update(contactSubmissions).set({ status, handledBy: ctx.user.id, updatedAt: new Date() }).where(eq(contactSubmissions.id, id)).returning();
   if (!row) throw notFound('Inquiry');
   await audit(db, ctx, { action: 'inquiry.status', entityType: 'contact_submission', entityId: id, summary: status });

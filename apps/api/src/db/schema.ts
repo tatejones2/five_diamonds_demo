@@ -833,7 +833,7 @@ export const contactSubmissions = pgTable('contact_submissions', {
   phone: text('phone'),
   topic: text('topic').notNull(),
   message: text('message').notNull(),
-  status: text('status', { enum: ['new', 'in_progress', 'closed', 'spam'] }).notNull().default('new'),
+  status: text('status', { enum: ['new', 'seen', 'in_progress', 'closed', 'spam'] }).notNull().default('new'),
   handledBy: userRef('handled_by'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
