@@ -29,6 +29,14 @@ describe('2027 schedule', () => {
     for (const [age] of FEES) expect((await get(`/tournaments?ageLabel=${age}`)).total).toBe(11);
   });
 
+  it('lists the soonest event first in Admin, with finished events last', async () => {
+    const [org] = await db.select({ id: tournaments.organizationId }).from(tournaments).limit(1);
+    const past = await db.insert(tournaments).values(['2020-05-02', '2021-05-01'].map((d) => ({ organizationId: org!.id, slug: d, title: d, startsOn: d, endsOn: d }))).returning();
+    const list = json<any[]>(expectStatus(await admin.get('/api/admin/tournaments'), 200));
+    expect(list.map((t) => t.slug)).toEqual([...WEEKENDS.map(([s]) => s), '2021-05-01', '2020-05-02']);
+    for (const t of past) await db.delete(tournaments).where(eq(tournaments.id, t.id));
+  });
+
   it('can run again without duplicates or undoing Admin changes', async () => {
     const rows = await db.select().from(tournaments).orderBy(asc(tournaments.startsOn));
     await db.update(tournaments).set({ title: 'Real Name', slug: 'real-name', status: 'registration_closed' }).where(eq(tournaments.id, rows[0]!.id));

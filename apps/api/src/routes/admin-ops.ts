@@ -324,7 +324,7 @@ export const adminOpsRoutes: FastifyPluginAsync = async (app) => {
   app.get('/overview', async (req) => {
     const ctx = await requireStaff(req);
     const scope = managedTournamentScope(ctx);
-    // shortcut: loads every managed event to pick the latest 20; page the query once there are hundreds.
+    // shortcut: loads every managed event to pick the first 20; page the query once there are hundreds.
     const ts = (await listAdminTournaments(scope)).slice(0, 20);
     const ids = ts.map((t) => t.id);
     const live = ids.length ? await db.select().from(announcements).where(and(inArray(announcements.tournamentId, ids), eq(announcements.status, 'published'))) : [];

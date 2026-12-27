@@ -1,6 +1,7 @@
 import {
   CAPACITY_HOLDING_STATUSES,
   currentTournamentStatus,
+  easternDateKey,
   registrationState,
   TOURNAMENT_TRANSITIONS,
   type AdminDivision,
@@ -9,7 +10,7 @@ import {
   type TournamentInput,
   type TournamentStatus,
 } from '@fd/shared';
-import { and, asc, count, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../db/client';
 import { db } from '../db/client';
 import { divisions, games, organizations, registrations, tournaments, tournamentVenues } from '../db/schema';
@@ -365,11 +366,13 @@ export function serializeTournament(t: TournamentRow, allDivisionsFull: boolean)
 
 export async function listAdminTournaments(scope: 'all' | string[]) {
   if (scope !== 'all' && scope.length === 0) return [];
+  const today = easternDateKey(new Date());
   const rows = await db
     .select()
     .from(tournaments)
     .where(scope === 'all' ? undefined : inArray(tournaments.id, scope))
-    .orderBy(sql`${tournaments.startsOn} desc`);
+    // Soonest first; finished events go below, most recent first.
+    .orderBy(sql`${tournaments.endsOn} < ${today}`, sql`case when ${tournaments.endsOn} >= ${today} then ${tournaments.startsOn} end`, desc(tournaments.startsOn), asc(tournaments.title));
   const divs = rows.length ? await db.select().from(divisions).where(inArray(divisions.tournamentId, rows.map((t) => t.id))) : [];
   const counts = await divisionCounts(db, divs.map((d) => d.id));
   return rows.map((t) => serializeTournament(t, isFull(divs.filter((d) => d.tournamentId === t.id), counts)));
