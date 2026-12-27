@@ -14,7 +14,8 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   reporter: [['list']],
-  use: { baseURL, trace: 'retain-on-failure' },
+  // The homepage's Facebook box stays offline: tests must not depend on it.
+  use: { baseURL, trace: 'retain-on-failure', launchOptions: { args: ['--host-resolver-rules=MAP *.facebook.com ~NOTFOUND'] } },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } } },
     { name: 'phone', use: { ...devices['Pixel 7'] }, grep: /@phone/ },

@@ -183,6 +183,12 @@ The rebuilt-daily sample event now exists only as test data (`apps/api/test/demo
 - With no photos it shows the logo on light blue, not navy: navy was removed from the site.
 - `STORAGE_DRIVER=s3` is not written yet and refuses uploads. Production refuses `local`. See DEPLOYMENT.md.
 
+### ADR-028 Facebook posts on the homepage — Owner request (2026-12-26)
+Facebook's Page box sits beside Upcoming Tournaments (`FacebookFeed.tsx`). It is a frame, so no Facebook code runs on our
+pages, but Facebook can still set cookies and see the visit: the privacy policy must say so. `frame-src` allows only
+facebook.com. Styling the posts ourselves would need a Facebook app and a page admin's access.
+The box may mention Perfect Game (owner, 2026-12-26); the site's own pages and content must not (B4).
+
 ## Content/brand assumptions
 
 | ID | Assumption | Replace when |

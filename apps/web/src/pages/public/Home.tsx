@@ -1,6 +1,7 @@
 import type { HomepagePhoto, Paginated, PublicTournamentSummary } from '@fd/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+import { FacebookFeed, FacebookLink } from '../../components/FacebookFeed';
 import { PhotoSlideshow } from '../../components/PhotoSlideshow';
 import { TournamentCard } from '../../components/TournamentCard';
 import { EmptyState, ErrorState, LinkButton, SectionTitle, SkeletonList } from '../../components/ui';
@@ -11,7 +12,7 @@ import { siteImages } from '../../lib/site-images';
 
 export default function Home() {
   useSeo({ description: 'Find and enter youth baseball tournaments in the North Carolina Triad. Schedules, scores, brackets and game-day updates.' });
-  const upcoming = useQuery({ queryKey: ['tournaments', 'home'], queryFn: () => api<Paginated<PublicTournamentSummary>>('/tournaments?when=upcoming&pageSize=4') });
+  const upcoming = useQuery({ queryKey: ['tournaments', 'home'], queryFn: () => api<Paginated<PublicTournamentSummary>>('/tournaments?when=upcoming&pageSize=3') });
   const photos = useQuery({ queryKey: ['homepage-photos'], queryFn: () => api<HomepagePhoto[]>('/homepage-photos') });
   const news = useQuery({ queryKey: ['news'], queryFn: () => api<{ slug: string; title: string; excerpt: string | null; publishedAt: string | null; isDemo: boolean }[]>('/content/news') });
   const parks = useQuery({ queryKey: ['facilities'], queryFn: () => api<{ slug: string; name: string; city: string | null; state: string | null; isDemo: boolean }[]>('/facilities') });
@@ -22,34 +23,40 @@ export default function Home() {
       <h1 className="sr-only">5 Diamonds Tournament Baseball - youth baseball tournaments in the North Carolina Triad</h1>
       <PhotoSlideshow photos={photos.isError ? [] : photos.data} />
 
-      {/* Upcoming */}
-      <section className="container-page py-12" aria-labelledby="upcoming-heading">
-        <SectionTitle
-          id="upcoming-heading"
-          action={
-            <Link to="/tournaments" className="shrink-0 text-sm font-semibold text-brand-sky-ink hover:underline">
-              All tournaments
-            </Link>
-          }
-        >
-          Upcoming Tournaments
-        </SectionTitle>
-        {upcoming.isPending ? (
-          <SkeletonList rows={3} />
-        ) : upcoming.isError ? (
-          <ErrorState error={upcoming.error} retry={() => upcoming.refetch()} />
-        ) : upcoming.data.items.length === 0 ? (
-          <EmptyState title="New events coming soon" action={<LinkButton to="/contact" variant="secondary">Contact us</LinkButton>}>
-            The next season's schedule hasn't been announced yet. Check back soon or contact us to get on the list.
-          </EmptyState>
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
-            {upcoming.data.items.map((t) => (
-              <TournamentCard key={t.id} t={t} />
-            ))}
-          </div>
-        )}
-      </section>
+      {/* Upcoming + Facebook */}
+      <div className="container-page grid gap-10 py-12 lg:grid-cols-3">
+        <section className="min-w-0 lg:col-span-2" aria-labelledby="upcoming-heading">
+          <SectionTitle
+            id="upcoming-heading"
+            action={
+              <Link to="/tournaments" className="shrink-0 text-sm font-semibold text-brand-sky-ink hover:underline">
+                All tournaments
+              </Link>
+            }
+          >
+            Upcoming Tournaments
+          </SectionTitle>
+          {upcoming.isPending ? (
+            <SkeletonList rows={3} />
+          ) : upcoming.isError ? (
+            <ErrorState error={upcoming.error} retry={() => upcoming.refetch()} />
+          ) : upcoming.data.items.length === 0 ? (
+            <EmptyState title="New events coming soon" action={<LinkButton to="/contact" variant="secondary">Contact us</LinkButton>}>
+              The next season's schedule hasn't been announced yet. Check back soon or contact us to get on the list.
+            </EmptyState>
+          ) : (
+            <div className="grid gap-4">
+              {upcoming.data.items.map((t) => (
+                <TournamentCard key={t.id} t={t} />
+              ))}
+            </div>
+          )}
+        </section>
+        <section className="min-w-0" aria-labelledby="facebook-heading">
+          <SectionTitle id="facebook-heading" action={<FacebookLink />}>Latest Posts</SectionTitle>
+          <FacebookFeed />
+        </section>
+      </div>
 
       {/* Facilities + News */}
       <section className="container-page">

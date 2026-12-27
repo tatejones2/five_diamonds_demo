@@ -66,6 +66,7 @@ only. Run the E2E suite and the k6 load test (`infra/load/game-day.k6.js`) here 
 - [ ] TLS live; security headers verified (`curl -I`); `npm audit --omit=dev` clean
 - [ ] Email deliverability test from the production sender (verification, reset, notice)
 - [ ] All staff accounts have 2FA; `STAFF_MFA_REQUIRED=true`
+- [ ] Privacy policy mentions the Facebook box on the homepage
 - [ ] Legal pages approved and published (Privacy, Terms, Accessibility); COPPA/state-law review by counsel
 - [ ] Redirect regression: every legacy URL returns 200 or a 301 (see CONTENT_INVENTORY.md)
 - [ ] Rollback rehearsed
