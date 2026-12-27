@@ -15,7 +15,7 @@ import { fields, roleAssignments, user, venues } from './schema';
 export const DEMO_PASSWORD = process.env.SEED_PASSWORD ?? 'demo-password-2026';
 
 const PARKS = [
-  { slug: 'new-market', name: 'New Market Civitan Park', addressLine1: '5255 Walker Mill Rd', city: 'Sophia', state: 'NC', postalCode: '27350', fieldNames: ['Field A', 'Field B', 'Field C', 'Field D', 'Field E'] },
+  { slug: 'new-market', name: 'New Market Civitan Park', addressLine1: '5255 Walker Mill Rd', city: 'Sophia', state: 'NC', postalCode: '27350', fieldNames: ['Field 1', 'Field 2', 'Field 3', 'Field 4', 'Field 5'] },
   { slug: 'carolyn-allen-park', name: 'Carolyn S. Allen Regional Park and Athletic Complex', addressLine1: '3610 Drawbridge Pkwy', city: 'Greensboro', state: 'NC', postalCode: '27410', fieldNames: ['Field 1', 'Field 2', 'Field 3', 'Field 4'] },
 ];
 

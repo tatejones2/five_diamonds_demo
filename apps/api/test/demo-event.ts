@@ -7,7 +7,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import { config, isProd } from '../src/config';
 import { bracketView, listBrackets, publishBracket, scheduleMatchup, setSeeds } from '../src/services/brackets';
 import { updateGame } from '../src/services/games';
-import { generateBrackets } from '../src/services/generate';
+import { generateBracket } from '../src/services/generate';
 import { createRegistration } from '../src/services/registrations';
 import { previewSchedule, publishSchedule, saveDraftGame, serializeAdminGame } from '../src/services/schedule';
 import { createTeam } from '../src/services/teams';
@@ -94,7 +94,14 @@ export async function refreshDemoEvent(now = new Date()) {
 
   // ---- Schedule: the generator places pool play yesterday and the bracket tomorrow; then the 10U first
   // round and the second half of 12U pool play move to today, around the live game.
-  await generateBrackets(adminCtx, t.id, { format: 'pool_to_single', divisionIds: divs.map((d) => d.id), poolGames: 2, advance: null, firstStart: '08:00', lastStart: '20:00', replace: false, dryRun: false });
+  for (const [i, d] of divs.entries()) {
+    // The second division starts after lunch, so its first round is over before its second.
+    const start = i ? '13:30' : '08:00';
+    // 105 minutes between starts = a 90-minute game plus the event's 15-minute turnaround.
+    const settings = { format: 'pool_to_single' as const, divisionId: d.id, poolGames: 2, advance: null, fieldIds: f.map((x) => x.id), startTimes: { [yesterday]: start, [today]: start, [tomorrow]: '08:00' }, minutesBetweenStarts: 105, lastStart: '20:00', replace: false };
+    const { previewToken } = await generateBracket(adminCtx, t.id, { ...settings, dryRun: true });
+    await generateBracket(adminCtx, t.id, { ...settings, dryRun: false, previewToken });
+  }
   const [d10, d12] = divs as [(typeof divs)[0], (typeof divs)[0]];
   const loadGames = () => db.select().from(games).where(eq(games.tournamentId, t.id)).orderBy(asc(games.startsAt), asc(games.id));
   const poolOf = async (divisionId: string) => (await loadGames()).filter((g) => g.divisionId === divisionId && g.stage === 'pool');

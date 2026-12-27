@@ -54,9 +54,18 @@ approved change after the lock, open the registration's roster and save with a r
 
 ## 4. Brackets
 
-**Brackets → Generate bracket** (also on the public tournament page's Brackets tab when you're signed in as an
-admin) builds pools, brackets and game times for whole divisions at once from the
-confirmed teams. Choose a format:
+**Brackets → Generate by age division** (also on the public tournament page's Brackets tab when you're signed in as
+an admin) lists every division with its status: Not generated, Draft or Published. **Generate bracket** builds that one
+division's pools, bracket and game times from its confirmed teams. No other division changes. Admins only.
+
+You choose:
+
+- **Fields:** only the ones you check are used. Add or turn off fields in Venues & fields.
+- **Earliest start time** for each day, and the latest time a game may start (8:00 PM unless you change it).
+- **Minutes between starts:** one number for the whole division. At 90, a field starts games at 8:00, 9:30, 11:00. It
+  includes any field turnaround set on the tournament. Divisions can share a field; games already there count as taken,
+  including those of another tournament at the same park.
+- **Format**, below. Your settings are remembered for next time.
 
 - **Pool play, then single elimination with consolation** (default): pool games on every day but the last, bracket on the last
   day (Saturday and Sunday for a weekend event). You choose 2 or 3 pool games per team and whether everyone or
@@ -65,9 +74,14 @@ confirmed teams. Choose a format:
   their first game, so in those brackets a few teams can play one extra.
 - **Single elimination**, **double elimination**, or **round robin** (no bracket).
 
-The preview shows pools, game counts and first/last start times before anything is saved, and warns if games
-don't fit your fields and hours. **Create draft** saves it. Check it in the Schedule tab, then publish the
-schedule. Running it again asks before replacing drafts, and skips divisions with published or started games.
+**Preview** shows every matchup, field and start time; nothing is saved yet. If the games don't fit, it says which ones,
+and nothing can be saved until you add fields, start earlier or shorten the time between starts. **Save as draft** checks
+again, and stops if something changed since the preview. Then check the Schedule tab and publish the schedule.
+
+**Generating again** replaces that division's games and bracket, after you confirm. If they are already public, families
+keep seeing the old version until you publish the schedule, which switches the games and bracket together. Publish before
+play starts: the old games can't be scored once a replacement is saved. You can't generate again once a game is live or
+has a score.
 
 After pool play, open the bracket and use **Fill seeds from standings** (record across the
 whole division, then fewest runs allowed, then most runs scored, unless you set other tie-breakers), check the order, **Save seeds**, then

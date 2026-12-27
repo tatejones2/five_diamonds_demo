@@ -1,4 +1,4 @@
-import type { AdminGame, AdminRegistrationDto, AnnouncementCategory, AnnouncementScope, AnnouncementSeverity, BracketFormat, GameStatus, GenerateResult, PublicAnnouncement } from '@fd/shared';
+import type { AdminGame, AdminRegistrationDto, AnnouncementCategory, AnnouncementScope, AnnouncementSeverity, BracketFormat, GameStatus, PublicAnnouncement } from '@fd/shared';
 import { ANNOUNCEMENT_CATEGORIES, ANNOUNCEMENT_SEVERITIES, computeStandings, DEFAULT_TIEBREAKERS, easternDateKey, easternTimeKey, easternWallTimeToUtc, FORMAT_LABELS, GAME_STATUSES, nextPowerOfTwo, STATUS_LABELS, SUPPORTED_BRACKET_FORMATS } from '@fd/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Minus, Plus, Trophy } from 'lucide-react';
@@ -8,9 +8,10 @@ import { AlertBanner } from '../../components/alerts';
 import { GameStatusBadge } from '../../components/status';
 import { Alert, Badge, Button, Card, Checkbox, cx, Dialog, EmptyState, ErrorState, FormError, PageHeader, SelectField, SkeletonList, TextArea, TextField } from '../../components/ui';
 import { api, ApiRequestError } from '../../lib/api';
+import { useMe } from '../../lib/auth';
 import { formatEasternStamp, formatEasternTime, formatEasternDay } from '../../lib/format';
 import { useAdminT, useVenues } from './AdminCore';
-import { GenerateDialog, GeneratedNotice } from './GenerateBrackets';
+import GenerateBrackets from './GenerateBrackets';
 
 // ---- Score entry -----------------------------------------------------------------------------------
 
@@ -223,8 +224,7 @@ export function BracketAdmin() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['admin-brackets', t.id], queryFn: () => api<AdminBracket[]>(`/admin/tournaments/${t.id}/brackets`) });
   const [creating, setCreating] = useState(false);
-  const [generating, setGenerating] = useState(false);
-  const [created, setCreated] = useState<GenerateResult | null>(null);
+  const me = useMe();
   if (q.isPending) return <SkeletonList />;
   if (q.isError) return <ErrorState error={q.error} retry={() => q.refetch()} />;
   return (
@@ -232,17 +232,15 @@ export function BracketAdmin() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Brackets</h2>
-          <p className="text-sm text-ink-muted">Generate pools, brackets and game times together, or build one empty bracket by hand.</p>
+          <p className="text-sm text-ink-muted">Generate a division's games and bracket together, or build one empty bracket by hand.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden /> New bracket</Button>
-          <Button onClick={() => setGenerating(true)}>Generate bracket</Button>
         </div>
       </div>
-      {created && <GeneratedNotice tournamentId={t.id} result={created} />}
-      {q.data.length === 0 ? <EmptyState title="No brackets yet" /> : q.data.map((b) => <BracketEditorCard key={b.id} b={b} onChange={() => qc.invalidateQueries({ queryKey: ['admin-brackets', t.id] })} />)}
+      {me.data?.roles.some((r) => r.role === 'super_admin') && <GenerateBrackets tournamentId={t.id} />}
+      {q.data.length === 0 ? <EmptyState title="No brackets yet" /> : q.data.map((b) => <BracketEditorCard key={b.id} b={b} onChange={() => ['admin-brackets', 'bracket-generator'].forEach((k) => qc.invalidateQueries({ queryKey: [k, t.id] }))} />)}
       {creating && <CreateBracketDialog onClose={() => setCreating(false)} />}
-      {generating && <GenerateDialog t={t} onClose={() => setGenerating(false)} onDone={(r) => (setCreated(r), setGenerating(false))} />}
     </>
   );
 }
@@ -252,7 +250,7 @@ function CreateBracketDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState({ divisionId: t.divisions[0]?.id ?? '', name: 'Championship Bracket', format: 'single_elimination' as BracketFormat, entrants: 4 });
   const size = nextPowerOfTwo(Math.max(2, f.entrants));
-  const m = useMutation({ mutationFn: () => api(`/admin/tournaments/${t.id}/brackets`, { body: { ...f, entrants: Number(f.entrants), size } }), onSuccess: () => (qc.invalidateQueries({ queryKey: ['admin-brackets', t.id] }), onClose()) });
+  const m = useMutation({ mutationFn: () => api(`/admin/tournaments/${t.id}/brackets`, { body: { ...f, entrants: Number(f.entrants), size } }), onSuccess: () => (['admin-brackets', 'bracket-generator'].forEach((k) => qc.invalidateQueries({ queryKey: [k, t.id] })), onClose()) });
   return (
     <Dialog open onClose={onClose} title="New bracket" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => m.mutate()} loading={m.isPending}>Create</Button></>}>
       <div className="space-y-4">

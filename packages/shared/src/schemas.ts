@@ -281,22 +281,32 @@ export const bracketCreate = z.object({
   entrants: z.number().int(),
 });
 
-/** Generate pools, brackets and a draft schedule for whole divisions at once. */
-export const bracketGenerate = z
-  .object({
-    format: z.enum(TOURNAMENT_FORMATS).default('pool_to_single'),
-    divisionIds: z.array(uuid).min(1).max(100),
-    poolGames: z.number().int().min(2).max(3).default(2),
-    /** Teams per division that go on from pool play; null = all of them. */
-    advance: z.number().int().min(2).max(64).nullable().default(null),
-    firstStart: wallTime.default('08:00'),
-    lastStart: wallTime.default('20:00'),
-    /** Delete the selected divisions' existing draft games and brackets first. */
+const generatorSettings = z.object({
+  format: z.enum(TOURNAMENT_FORMATS).default('pool_to_single'),
+  poolGames: z.number().int().min(2).max(3).default(2),
+  /** Teams that go on from pool play; null = all of them. */
+  advance: z.number().int().min(2).max(64).nullable().default(null),
+  fieldIds: z.array(uuid).min(1, 'Choose at least one field.').max(50),
+  /** Earliest start (Eastern) for each tournament day. */
+  startTimes: z.record(isoDate, wallTime),
+  /** Start-to-start minutes on a field, for every field the division uses. */
+  minutesBetweenStarts: z.number().int().min(15).max(360),
+  lastStart: wallTime.default('20:00'),
+});
+export type GeneratorSettings = z.output<typeof generatorSettings>;
+
+/** Generate pools, a bracket and a draft schedule for one division. */
+export const bracketGenerate = generatorSettings
+  .extend({
+    divisionId: uuid,
+    /** Replace the division's current games and brackets. */
     replace: z.boolean().default(false),
     /** Only report what would be created. */
     dryRun: z.boolean().default(false),
+    /** From the dry run; required to save, so nothing is saved that the admin has not seen. */
+    previewToken: z.string().max(64).optional(),
   })
-  .refine((v) => v.firstStart <= v.lastStart, { path: ['lastStart'], message: 'Must be after the first game time.' });
+  .refine((v) => Object.values(v.startTimes).every((s) => s <= v.lastStart), { path: ['lastStart'], message: 'Must be after the earliest start times.' });
 export type BracketGenerateInput = z.output<typeof bracketGenerate>;
 
 export const bracketSeeding = z.object({

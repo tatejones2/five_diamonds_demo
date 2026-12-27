@@ -29,6 +29,13 @@
       "when": 1798327735909,
       "tag": "0003_division_fees_coming_soon",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798328949500,
+      "tag": "0004_division_bracket_generator",
+      "breakpoints": true
     }
   ]
 }

@@ -64,8 +64,6 @@ export interface Slot {
   startsAt: Date;
 }
 
-const STEP = 15 * 60_000;
-
 /**
  * Give each game, in order, the earliest free field and start time. A game with no room is left out
  * of the result, and so is any game that has to wait for it.
@@ -73,7 +71,7 @@ const STEP = 15 * 60_000;
  */
 export function assignSlots(
   requests: SlotRequest[],
-  o: { fieldIds: string[]; fieldBufferMinutes: number; minTeamRestMinutes: number; busy: { fieldId: string; startsAt: Date; durationMinutes: number }[] },
+  o: { fieldIds: string[]; fieldBufferMinutes: number; minTeamRestMinutes: number; busy: { fieldId: string | null; teamIds?: string[]; startsAt: Date; durationMinutes: number }[] },
 ): Map<string, Slot> {
   const buffer = o.fieldBufferMinutes * 60_000;
   const rest = o.minTeamRestMinutes * 60_000;
@@ -82,20 +80,28 @@ export function assignSlots(
   type Span = { start: number; end: number };
   const byField = new Map<string, Span[]>(o.fieldIds.map((f) => [f, []]));
   const byTeam = new Map<string, Span[]>();
-  for (const b of o.busy) byField.get(b.fieldId)?.push({ start: b.startsAt.getTime(), end: b.startsAt.getTime() + b.durationMinutes * 60_000 });
+  const addTeams = (ids: string[], s: Span) => ids.forEach((t) => byTeam.set(t, [...(byTeam.get(t) ?? []), s]));
+  for (const b of o.busy) {
+    const span = { start: b.startsAt.getTime(), end: b.startsAt.getTime() + b.durationMinutes * 60_000 };
+    if (b.fieldId) byField.get(b.fieldId)?.push(span);
+    addTeams(b.teamIds ?? [], span);
+  }
   const free = (list: Span[] | undefined, s: Span, gap: number) => !list?.some((x) => s.start < x.end + gap && x.start < s.end + gap);
 
   for (const g of requests) {
     if (g.after.some((k) => !ends.has(k))) continue;
     const ready = Math.max(0, ...g.after.map((k) => ends.get(k)! + rest));
+    // The earliest free start is always when the day opens, the feeders are done, or a field or team frees up.
+    const openings = [ready, ...[...byField.values()].flat().map((x) => x.end + buffer), ...g.teamIds.flatMap((t) => byTeam.get(t) ?? []).map((x) => x.end + rest)].sort((a, b) => a - b);
     search: for (const w of g.windows) {
-      for (let start = w.firstStart.getTime(); start <= w.lastStart.getTime(); start += STEP) {
+      for (const start of [w.firstStart.getTime(), ...openings]) {
+        if (start < ready || start < w.firstStart.getTime() || start > w.lastStart.getTime()) continue;
         const span = { start, end: start + g.durationMinutes * 60_000 };
-        if (start < ready || !g.teamIds.every((t) => free(byTeam.get(t), span, rest))) continue;
+        if (!g.teamIds.every((t) => free(byTeam.get(t), span, rest))) continue;
         const fieldId = o.fieldIds.find((f) => free(byField.get(f), span, buffer));
         if (!fieldId) continue;
         byField.get(fieldId)!.push(span);
-        for (const t of g.teamIds) byTeam.set(t, [...(byTeam.get(t) ?? []), span]);
+        addTeams(g.teamIds, span);
         placed.set(g.key, { fieldId, startsAt: new Date(start) });
         ends.set(g.key, span.end);
         break search;

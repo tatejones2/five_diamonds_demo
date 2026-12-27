@@ -34,6 +34,7 @@ import {
   STAFF_ROLES,
   SUPPORTED_BRACKET_FORMATS,
   TOURNAMENT_STATUSES,
+  type GeneratorSettings,
   type Tiebreaker,
 } from '@fd/shared';
 import { user } from './auth-schema';
@@ -231,6 +232,8 @@ export const divisions = pgTable(
     runDifferentialCap: integer('run_differential_cap'),
     standingsSignedOff: boolean('standings_signed_off').notNull().default(false),
     sortOrder: integer('sort_order').notNull().default(0),
+    /** Last settings used to generate this division's bracket; null = never generated. */
+    generatorSettings: jsonb('generator_settings').$type<GeneratorSettings>(),
     version: versionCol(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -530,6 +533,8 @@ export const brackets = pgTable('brackets', {
   entrants: integer('entrants').notNull(),
   status: bracketStatus('status').notNull().default('draft'),
   publishedAt: ts('published_at'),
+  /** Set when a newer draft replaces it. Hidden from staff, but stays public until the next schedule publish. */
+  replacedAt: ts('replaced_at'),
   createdBy: userRef('created_by'),
   version: versionCol(),
   createdAt: createdAt(),

@@ -16,6 +16,7 @@ import type {
   TournamentStatus,
 } from './enums';
 import type { Tiebreaker } from './results';
+import type { GeneratorSettings } from './schemas';
 import type { RegistrationState } from './status';
 
 export interface Paginated<T> {
@@ -378,24 +379,40 @@ export interface AuditEventDto {
 
 /** What the generator created, or would create on a dry run. */
 export interface GenerateResult {
+  divisionId: string;
+  divisionName: string;
+  teams: number;
+  pools: number[];
+  poolGames: number;
+  /** Fewest and most pool games any team plays. */
+  poolGamesPerTeam: [number, number] | null;
+  bracketTeams: number;
+  /** Every bracket game, consolation included. */
+  bracketGames: number;
+  consolationGames: number;
+  /** What it replaces. */
+  existing: { games: number; brackets: number; isPublic: boolean };
+  days: { date: string; games: number; lastStart: string }[];
+  games: { stage: GameStage; label: string; home: string; away: string; fieldId: string; fieldName: string; startsAt: string }[];
+  /** Why the games don't fit; nothing can be saved until this is null. */
+  problem: string | null;
+  previewToken: string;
+}
+
+/** Everything the generate buttons and settings form need. */
+export interface BracketGeneratorDto {
+  days: string[];
+  fields: { id: string; name: string; venueName: string }[];
   divisions: {
-    divisionId: string;
-    divisionName: string;
+    id: string;
+    name: string;
     teams: number;
-    /** Why nothing is generated for this division; null when it is included. */
-    skipped: string | null;
-    pools: number[];
-    poolGames: number;
-    /** Fewest and most pool games any team plays. */
-    poolGamesPerTeam: [number, number] | null;
-    bracketTeams: number;
-    /** Every bracket game, consolation included. */
-    bracketGames: number;
-    consolationGames: number;
-    /** Draft games and brackets that would be deleted. */
-    existing: { games: number; brackets: number };
-    unplaced: number;
+    status: 'none' | 'draft' | 'published';
+    /** Families can see games or a bracket now, even if a newer draft is waiting. */
+    isPublic: boolean;
+    /** Why it can't be generated again; null when it can. */
+    blocked: string | null;
+    defaultGameMinutes: number;
+    settings: GeneratorSettings | null;
   }[];
-  days: { date: string; games: number; firstStart: string; lastStart: string }[];
-  unplaced: number;
 }

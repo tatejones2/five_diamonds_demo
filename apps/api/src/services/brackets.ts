@@ -11,7 +11,7 @@ import {
   type PublicBracket,
   type SlotPosition,
 } from '@fd/shared';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../db/client';
 import { db } from '../db/client';
 import {
@@ -82,20 +82,20 @@ export async function insertBracket(tx: DbOrTx, ctx: AuthedContext, input: { tou
 
 async function lockBracket(tx: DbOrTx, bracketId: string) {
   const [b] = await tx.select().from(brackets).where(eq(brackets.id, bracketId)).for('update');
-  if (!b) throw notFound('Bracket');
+  if (!b || b.replacedAt) throw notFound('Bracket');
   return b;
 }
 
-async function loadGraph(tx: DbOrTx, bracketId: string) {
+async function loadGraph(tx: DbOrTx, bracketId: string, withRemovedGames = false) {
   const matchups = await tx.select().from(bracketMatchups).where(eq(bracketMatchups.bracketId, bracketId)).orderBy(asc(bracketMatchups.roundNumber), asc(bracketMatchups.position));
   const ids = matchups.map((m) => m.id);
   const slots = ids.length ? await tx.select().from(bracketSlots).where(inArray(bracketSlots.matchupId, ids)) : [];
   const edges = await tx.select().from(bracketAdvancementEdges).where(eq(bracketAdvancementEdges.bracketId, bracketId));
   const linked = ids.length ? await tx.select().from(games).where(inArray(games.bracketMatchupId, ids)) : [];
-  return { matchups, slots, edges, games: linked.filter((g) => !g.deletedAt) };
+  return { matchups, slots, edges, games: linked.filter((g) => withRemovedGames || !g.deletedAt) };
 }
 
-const started = (g: typeof games.$inferSelect | undefined) =>
+export const started = (g: typeof games.$inferSelect | undefined) =>
   !!g && (g.status === 'final' || g.status === 'in_progress' || g.status === 'suspended' || g.homeScore !== null || g.awayScore !== null);
 
 /** Assign seeds → teams in round 1, then resolve byes. Allowed until any bracket game starts. */
@@ -314,21 +314,41 @@ export async function publishBracket(ctx: AuthedContext, bracketId: string, vers
   return db.transaction(async (tx) => {
     const b = await lockBracket(tx, bracketId);
     if (b.version !== version) throw versionConflict();
-    const g = await loadGraph(tx, bracketId);
-    const unseeded = g.slots.filter((s) => {
-      const m = g.matchups.find((x) => x.id === s.matchupId)!;
-      return m.roundNumber === 1 && !s.isBye && !s.teamId;
-    });
-    if (unseeded.length) throw new ApiError('CONFLICT', `Assign all ${b.entrants} seeds before publishing (${unseeded.length} open).`);
-    const problems = validateBracketGraph(
-      g.matchups.map((m) => ({ id: m.id, round: m.roundNumber })),
-      g.edges.map((e) => ({ fromMatchupId: e.fromMatchupId, toMatchupId: e.toMatchupId, toSlot: e.toSlot, outcome: e.outcome })),
-    );
-    if (problems.length) throw new ApiError('CONFLICT', 'Bracket structure is invalid.', { problems });
-    const now = new Date();
-    await tx.update(brackets).set({ status: 'published', publishedAt: b.publishedAt ?? now, version: b.version + 1, updatedAt: now }).where(eq(brackets.id, bracketId));
-    await audit(tx, ctx, { action: 'bracket.publish', entityType: 'bracket', entityId: bracketId, tournamentId: b.tournamentId });
+    if (await tx.$count(brackets, and(eq(brackets.divisionId, b.divisionId), isNotNull(brackets.replacedAt)))) {
+      throw new ApiError('CONFLICT', 'This bracket replaces a public version. Publish the schedule first, so the games and bracket switch together.');
+    }
+    await publishLocked(tx, ctx, b);
   });
+}
+
+const openSeeds = (g: Awaited<ReturnType<typeof loadGraph>>) =>
+  g.slots.filter((s) => g.matchups.find((x) => x.id === s.matchupId)!.roundNumber === 1 && !s.isBye && !s.teamId);
+
+async function publishLocked(tx: DbOrTx, ctx: AuthedContext, b: BracketRow) {
+  const g = await loadGraph(tx, b.id);
+  const unseeded = openSeeds(g);
+  if (unseeded.length) throw new ApiError('CONFLICT', `Assign all ${b.entrants} seeds before publishing (${unseeded.length} open).`);
+  const problems = validateBracketGraph(
+    g.matchups.map((m) => ({ id: m.id, round: m.roundNumber })),
+    g.edges.map((e) => ({ fromMatchupId: e.fromMatchupId, toMatchupId: e.toMatchupId, toSlot: e.toSlot, outcome: e.outcome })),
+  );
+  if (problems.length) throw new ApiError('CONFLICT', 'Bracket structure is invalid.', { problems });
+  const now = new Date();
+  await tx.update(brackets).set({ status: 'published', publishedAt: b.publishedAt ?? now, version: b.version + 1, updatedAt: now }).where(eq(brackets.id, b.id));
+  await audit(tx, ctx, { action: 'bracket.publish', entityType: 'bracket', entityId: b.id, tournamentId: b.tournamentId });
+}
+
+/**
+ * Part of a schedule publish: drop replaced brackets, and put the new one in the place of a bracket that was
+ * public. If its teams aren't seeded yet, it is published later like any other bracket.
+ */
+export async function swapReplacedBrackets(tx: DbOrTx, ctx: AuthedContext, tournamentId: string) {
+  const old = await tx.delete(brackets).where(and(eq(brackets.tournamentId, tournamentId), isNotNull(brackets.replacedAt))).returning();
+  for (const b of old) await audit(tx, ctx, { action: 'bracket.delete', entityType: 'bracket', entityId: b.id, tournamentId, summary: b.name });
+  const wasPublic = old.filter((b) => b.status === 'published').map((b) => b.divisionId);
+  if (!wasPublic.length) return;
+  const next = await tx.select().from(brackets).where(and(inArray(brackets.divisionId, wasPublic), eq(brackets.status, 'draft'))).for('update');
+  for (const b of next) if (!openSeeds(await loadGraph(tx, b.id)).length) await publishLocked(tx, ctx, b);
 }
 
 /** Director override of a slot occupant, with reason (spec §10). Blocked if the matchup's game is final. */
@@ -374,6 +394,21 @@ export async function removeBracket(tx: DbOrTx, ctx: AuthedContext, bracketId: s
   await audit(tx, ctx, { action: 'bracket.delete', entityType: 'bracket', entityId: bracketId, tournamentId: b.tournamentId, summary: b.name });
 }
 
+/** Clear a division for a new draft. Whatever families can see now stays public until the next schedule publish. */
+export async function retireDivision(tx: DbOrTx, ctx: AuthedContext, current: { games: (typeof games.$inferSelect)[]; brackets: BracketRow[] }) {
+  const now = new Date();
+  const shown = current.games.filter((g) => g.published);
+  for (const g of shown) await tx.update(games).set({ deletedAt: now, version: g.version + 1, updatedAt: now }).where(eq(games.id, g.id));
+  for (const b of current.brackets) {
+    const { matchups } = await loadGraph(tx, b.id);
+    const isPublic = b.status === 'published' || shown.some((g) => matchups.some((m) => m.id === g.bracketMatchupId));
+    if (isPublic) await tx.update(brackets).set({ replacedAt: now }).where(eq(brackets.id, b.id));
+    else await removeBracket(tx, ctx, b.id);
+  }
+  const drafts = current.games.filter((g) => !g.published).map((g) => g.id);
+  if (drafts.length) await tx.delete(games).where(inArray(games.id, drafts));
+}
+
 // ---- Read models ------------------------------------------------------------------------------
 
 export async function listBrackets(tournamentId: string, opts: { publishedOnly: boolean }) {
@@ -382,7 +417,7 @@ export async function listBrackets(tournamentId: string, opts: { publishedOnly: 
     .select({ b: brackets })
     .from(brackets)
     .innerJoin(divisions, eq(divisions.id, brackets.divisionId))
-    .where(and(eq(brackets.tournamentId, tournamentId), opts.publishedOnly ? eq(brackets.status, 'published') : undefined))
+    .where(and(eq(brackets.tournamentId, tournamentId), opts.publishedOnly ? eq(brackets.status, 'published') : isNull(brackets.replacedAt)))
     .orderBy(asc(divisions.sortOrder), asc(brackets.createdAt), asc(brackets.id));
   return rows.map((r) => r.b);
 }
@@ -396,7 +431,8 @@ export async function bracketView<G>(
   gameView: (g: typeof games.$inferSelect) => G | null,
   opts: { publicTeamNames: boolean },
 ): Promise<Omit<PublicBracket, 'matchups'> & { status: string; version: number; entrants: number; matchups: (Omit<PublicBracket['matchups'][number], 'game'> & { game: G | null; gameId: string | null })[] }> {
-  const g = await loadGraph(db, b.id);
+  // A replaced bracket's games are already removed from the draft, but are still public.
+  const g = await loadGraph(db, b.id, !!b.replacedAt);
   const rounds = await db.select().from(bracketRounds).where(eq(bracketRounds.bracketId, b.id)).orderBy(asc(bracketRounds.roundNumber));
   const [division] = await db.select({ name: divisions.name }).from(divisions).where(eq(divisions.id, b.divisionId));
   const teamIds = [...new Set(g.slots.map((s) => s.teamId).filter((x): x is string => !!x))];

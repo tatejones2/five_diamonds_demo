@@ -54,7 +54,7 @@ export function ScheduleEditor() {
     for (const i of preview.data?.issues ?? []) for (const g of i.gameIds) m.set(g, [...(m.get(g) ?? []), i]);
     return m;
   }, [preview.data]);
-  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['admin-games', t.id] }), qc.invalidateQueries({ queryKey: ['schedule-preview', t.id] }), qc.invalidateQueries({ queryKey: ['admin-tournament', t.id] })]);
+  const refresh = () => Promise.all([...['admin-brackets', 'bracket-generator'].map((k) => qc.invalidateQueries({ queryKey: [k, t.id] })), qc.invalidateQueries({ queryKey: ['admin-games', t.id] }), qc.invalidateQueries({ queryKey: ['schedule-preview', t.id] }), qc.invalidateQueries({ queryKey: ['admin-tournament', t.id] })]);
   const del = useMutation({ mutationFn: (g: AdminGame) => api(`/admin/tournaments/${t.id}/schedule/draft/${g.id}?version=${g.version}`, { method: 'DELETE' }), onSuccess: refresh });
 
   if (games.isPending || venues.isPending) return <SkeletonList />;

@@ -132,7 +132,7 @@ Standings show W/L/T, runs scored/allowed and differential, labeled **Unofficial
 director configures and signs off tie-breakers. Seeds are always manually settable.
 Single and double elimination are implemented; other formats are listed as unsupported.
 
-### ADR-021 Bracket generator writes drafts — Owner request (2026-12-23)
+### ADR-021 Bracket generator writes drafts — Owner request (2026-12-23), partly replaced by ADR-026
 Directors can generate pools, brackets and a schedule per division (`services/generate.ts`). The default is
 pool play on every day but the last and single elimination on the last. Times come from a simple first-fit
 planner; games that don't fit are created without a time and reported, never stacked. Output is always a draft,
@@ -162,6 +162,16 @@ The rebuilt-daily sample event now exists only as test data (`apps/api/test/demo
 - A division's team limit may be blank until decided. Blank never reads as full, and registration can't open without it.
 - New status `coming_soon` ("Registration opening soon"): public, registration closed until staff open it.
 - Browser tests run on their own ports and a `*_e2e` database; their seed refuses any other name.
+
+### ADR-026 One division at a time, on chosen fields — Owner request (2026-12-26)
+- Admins (not directors) generate one division at a time and choose its fields, daily start times and minutes between
+  starts, saved in `divisions.generator_settings`. Games that don't fit are refused, not created without a time.
+- Minutes between starts is stored as game length plus the tournament's field turnaround, so the existing conflict checks
+  enforce it between divisions too.
+- A preview is a real save that is rolled back. Saving needs the preview's token, so nothing unseen is ever saved.
+- Replacing a public bracket sets `brackets.replaced_at` and soft-deletes its games. Both stay public until the next
+  schedule publish, which removes them and publishes the new bracket if it is seeded.
+- New Market's fields are named Field 1 to Field 5 (they were Field A to Field E).
 
 ## Content/brand assumptions
 

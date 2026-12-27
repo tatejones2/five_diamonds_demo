@@ -16,7 +16,7 @@ import { easternDateKey, formatDateRange, formatEasternLongDay, formatEasternSta
 import { useMe } from '../../lib/auth';
 import { useSeo } from '../../lib/seo';
 
-const GenerateOnPublicPage = lazy(() => import('../admin/GenerateBrackets'));
+const GenerateBrackets = lazy(() => import('../admin/GenerateBrackets'));
 
 const POLL = 30_000;
 
@@ -411,7 +411,7 @@ export function TournamentBrackets() {
     <>
       {me.data?.roles.some((r) => r.role === 'super_admin') && (
         <Suspense fallback={null}>
-          <GenerateOnPublicPage key={t.id} tournamentId={t.id} />
+          <GenerateBrackets key={t.id} tournamentId={t.id} />
         </Suspense>
       )}
       <BracketList />
