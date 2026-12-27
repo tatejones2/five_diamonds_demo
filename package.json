@@ -19,6 +19,8 @@
     "db:seed": "npm run db:seed -w @fd/api",
     "db:reset": "npm run db:reset -w @fd/api",
     "schedule:2027": "npm run schedule:2027 -w @fd/api --silent",
+    "test-tournament:create": "npm run test-tournament -w @fd/api --silent -- create",
+    "test-tournament:delete": "npm run test-tournament -w @fd/api --silent -- delete",
     "photos:demo": "npm run photos:demo -w @fd/api --silent",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",

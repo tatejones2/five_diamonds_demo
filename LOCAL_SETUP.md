@@ -68,6 +68,15 @@ its temporary names. **Changes made in Admin are lost.**
 
 To add back only missing 2027 tournaments without touching anything else: `npm run schedule:2027`.
 
+## 6. Test tournament for trying the bracket generator
+
+```bash
+npm run test-tournament:create   # adds "TEST - Bracket Test Weekend"; running it twice changes nothing
+npm run test-tournament:delete   # lists everything in it, asks you to type DELETE, then removes it all
+```
+
+Both only run on the local development database. The audit log keeps its entries.
+
 ## Troubleshooting
 
 | Message | Fix |

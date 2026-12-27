@@ -14,6 +14,7 @@
     "db:seed": "tsx --env-file-if-exists=../../.env src/db/seed.ts",
     "db:seed:e2e": "tsx --env-file-if-exists=../../.env test/e2e-seed.ts",
     "schedule:2027": "tsx --env-file-if-exists=../../.env src/db/schedule-2027.ts",
+    "test-tournament": "tsx --env-file-if-exists=../../.env src/db/test-tournament.ts",
     "photos:demo": "tsx --env-file-if-exists=../../.env src/db/demo-photos.ts",
     "db:reset": "tsx --env-file-if-exists=../../.env src/db/reset.ts"
   },
