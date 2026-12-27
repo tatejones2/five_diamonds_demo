@@ -17,7 +17,7 @@ import {
   type PublicTournamentSummary,
   type PublicVenueRef,
 } from '@fd/shared';
-import { and, asc, count, desc, eq, exists, gte, ilike, inArray, isNotNull, lt, notInArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, gte, ilike, inArray, isNotNull, isNull, lt, notInArray, sql } from 'drizzle-orm';
 import { db } from '../db/client';
 import {
   bracketMatchups,
@@ -248,6 +248,8 @@ export async function publicSchedule(slug: string, f: { division?: string; date?
   if (f.date) list = list.filter((g) => g.startsAt && easternDateKey(g.startsAt) === f.date);
   list.sort((a, b) => (a.startsAt ?? '9').localeCompare(b.startsAt ?? '9') || (a.field?.name ?? '').localeCompare(b.field?.name ?? ''));
   const [v] = await db.execute<{ n: number | null }>(sql`select max(version_number) as n from schedule_versions where tournament_id = ${t.id}`).then((r) => r.rows);
+  const shown = new Set(rows.map((r) => r.published.divisionId));
+  const drafted = await db.selectDistinct({ id: games.divisionId }).from(games).where(and(eq(games.tournamentId, t.id), isNull(games.published), isNull(games.deletedAt)));
   const lastUpdated = rows.reduce<Date | null>((m, r) => (!m || r.publishedAt > m ? r.publishedAt : m), null);
   return {
     tournamentId: t.id,
@@ -255,6 +257,7 @@ export async function publicSchedule(slug: string, f: { division?: string; date?
     versionNumber: v?.n ?? null,
     lastUpdatedAt: lastUpdated?.toISOString() ?? null,
     games: list,
+    unpostedDivisionIds: drafted.map((d) => d.id).filter((id) => !shown.has(id)),
   };
 }
 

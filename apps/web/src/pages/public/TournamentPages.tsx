@@ -1,12 +1,13 @@
 import type { PublicAnnouncement, PublicBracket, PublicGame, PublicSchedule, PublicStandingsDivision, PublicTeamRef, PublicTournamentDetail } from '@fd/shared';
 import { ageRangeLabel, formatFee } from '@fd/shared';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, usePrefetchQuery, useQuery } from '@tanstack/react-query';
 import { ExternalLink, MapPin, RefreshCw } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from 'react-router';
 import { AlertBanner } from '../../components/alerts';
 import { BracketView } from '../../components/Bracket';
 import { GameCard } from '../../components/GameCard';
+import { NextGame } from '../../components/NextGame';
 import { Markdown } from '../../components/Markdown';
 import { StandingsPool } from '../../components/Standings';
 import { TournamentBadges } from '../../components/status';
@@ -21,7 +22,7 @@ const GenerateBrackets = lazy(() => import('../admin/GenerateBrackets'));
 const POLL = 30_000;
 
 export function useTournament(slug: string) {
-  return useQuery({ queryKey: ['tournament', slug], queryFn: () => api<PublicTournamentDetail>(`/tournaments/${slug}`), refetchInterval: 60_000 });
+  return useQuery({ queryKey: ['tournament', slug], queryFn: () => api<PublicTournamentDetail>(`/tournaments/${slug}`), refetchInterval: POLL });
 }
 
 const tabs = [
@@ -71,6 +72,7 @@ function TabBar() {
 export function TournamentLayout() {
   const { slug = '' } = useParams();
   const t = useTournament(slug);
+  usePrefetchQuery(scheduleQuery(slug)); // alongside the tournament, so the Overview doesn't wait for one then the other
   useSeo({ title: t.data?.title, description: t.data?.summary ?? undefined });
 
   if (t.isPending)
@@ -153,11 +155,17 @@ function NothingHere({ what, title, children }: { what: string; title: string; c
 
 export function TournamentOverview() {
   const t = useT();
+  const s = useSchedule(t.slug);
   const formats = t.divisions.filter((d) => d.gameFormat);
   const sameFormat = formats.length === t.divisions.length && new Set(formats.map((d) => d.gameFormat)).size === 1;
+  // Its height isn't known until the games arrive, so hold the page for the first try rather than let it jump.
+  if (t.schedulePublishedAt && s.isPending && !s.failureCount && !s.errorUpdateCount) return <SkeletonList rows={4} />;
   return (
-    <div className="grid gap-8 lg:grid-cols-3">
-      <div className="space-y-8 lg:col-span-2">
+    <div className="grid gap-x-8 gap-y-8 lg:grid-cols-3 lg:grid-rows-[auto_1fr] lg:gap-y-0">
+      <div className="lg:col-start-3 lg:row-start-2 lg:border-l lg:border-line lg:pl-8 lg:pt-8">
+        <NextGame t={t} schedule={s} />
+      </div>
+      <div className="space-y-8 lg:col-span-2 lg:row-span-2 lg:row-start-1">
         {t.description && (
           <section>
             <SectionTitle>About this event</SectionTitle>
@@ -213,7 +221,7 @@ export function TournamentOverview() {
           </section>
         )}
       </div>
-      <aside className="space-y-8 border-t border-line pt-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+      <aside className="space-y-8 border-t border-line pt-8 lg:col-start-3 lg:row-start-1 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
         <section>
           <h2 className="text-lg font-bold">Key details</h2>
           <dl className="mt-3 space-y-3 text-sm">
@@ -283,9 +291,8 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 
 // ---- Schedule / scores -------------------------------------------------------------------------
 
-function useSchedule(slug: string) {
-  return useQuery({ queryKey: ['schedule', slug], queryFn: () => api<PublicSchedule>(`/tournaments/${slug}/games`), refetchInterval: POLL, refetchOnWindowFocus: true });
-}
+const scheduleQuery = (slug: string) => queryOptions({ queryKey: ['schedule', slug], queryFn: () => api<PublicSchedule>(`/tournaments/${slug}/games`) });
+const useSchedule = (slug: string) => useQuery({ ...scheduleQuery(slug), refetchInterval: POLL, refetchOnWindowFocus: true });
 
 function UpdatedLine({ at, fetching, refetch, publishedAt }: { at: number; fetching: boolean; refetch: () => void; publishedAt: string | null }) {
   return (
@@ -330,7 +337,12 @@ export function TournamentSchedule({ scoresOnly }: { scoresOnly?: boolean }) {
   const days = [...new Set(games.map((g) => (g.startsAt ? easternDateKey(g.startsAt) : 'tbd')))];
   const [day, setDay] = useState<string | null>(null);
   const today = easternDateKey(new Date());
-  const activeDay = day ?? (days.includes(today) ? today : days[0]) ?? null;
+  const { hash } = useLocation();
+  const linked = games.find((g) => `#game-${g.id}` === hash);
+  useEffect(() => {
+    if (linked) document.getElementById(`game-${linked.id}`)?.scrollIntoView();
+  }, [linked?.id]);
+  const activeDay = day ?? (linked && (linked.startsAt ? easternDateKey(linked.startsAt) : 'tbd')) ?? (days.includes(today) ? today : days[0]) ?? null;
   const visible = scoresOnly ? games : games.filter((g) => (g.startsAt ? easternDateKey(g.startsAt) : 'tbd') === activeDay);
 
   if (s.isPending) return <SkeletonList rows={4} />;
@@ -391,7 +403,7 @@ export function TournamentSchedule({ scoresOnly }: { scoresOnly?: boolean }) {
           {!scoresOnly && activeDay && activeDay !== 'tbd' && <h3 className="mb-3 text-lg font-bold">{formatEasternLongDay(`${activeDay}T16:00:00Z`)}</h3>}
           <ul className="divide-y divide-line border-y border-line">
             {visible.map((g: PublicGame) => (
-              <li key={g.id}>
+              <li key={g.id} id={`game-${g.id}`} className={cx('scroll-mt-12', g === linked && 'bg-brand-sky-soft')}>
                 <GameCard g={g} highlightTeamId={team || undefined} affected={affected.has(g.id)} />
               </li>
             ))}

@@ -48,7 +48,7 @@ behavior and permissions.
 | GET | `/me` | Session user + roles, or `user: null`. |
 | GET | `/tournaments?when=upcoming\|past\|all&q&ageLabel&venue&availability=open\|full\|any&from&to&page&pageSize` | Published only. Drafts never appear. |
 | GET | `/tournaments/:slug` | Detail + divisions (spots shown only while registration is open) + active alerts. |
-| GET | `/tournaments/:slug/games?division&date&team&field` | **Published projection only.** |
+| GET | `/tournaments/:slug/games?division&date&team&field` | **Published projection only.** `unpostedDivisionIds` lists divisions with only draft games (ids, never the games). |
 | GET | `/tournaments/:slug/teams` | Confirmed team names (if `publicTeamNames`). Never rosters. |
 | GET | `/tournaments/:slug/standings` | From final pool games. `official` false until tie-breakers are signed off. |
 | GET | `/tournaments/:slug/brackets` | Published brackets. Games use the published projection. |

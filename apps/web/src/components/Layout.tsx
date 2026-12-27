@@ -108,7 +108,8 @@ export function SiteLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => { setMobileOpen(false); }, [loc.pathname]);
-  useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
+  // A link to a spot on the page (#...) is scrolled to by that page.
+  useEffect(() => { if (!loc.hash) window.scrollTo(0, 0); }, [loc.pathname]);
 
   return (
     <div className="flex min-h-dvh flex-col">

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { anon, expectStatus, freshDb, json, makeTeam, makeUser, register, setupTournament, type Client } from './helpers';
+import { anon, divisionBody, expectStatus, freshDb, json, makeTeam, makeUser, register, setupTournament, type Client } from './helpers';
 
 let director: Client;
 beforeAll(async () => {
@@ -73,6 +73,28 @@ describe('native schedule builder (spec §16 director 3–4)', () => {
     expect(still.games.find((g: any) => g.id === g1.id).startsAt).toBe('2030-04-18T13:00:00.000Z');
     const p2 = json(await director.post(`/api/admin/tournaments/${s.t.id}/schedule/validate`));
     expect(p2.changes.changed).toEqual([g1.id]);
+  });
+
+  it('names divisions with only draft games, without sending the games', async () => {
+    const s = await tournamentWithTeams(2);
+    const t = json(expectStatus(await director.post(`/api/admin/tournaments/${s.t.id}/divisions`, divisionBody({ name: '12U', ageLabel: '12U' })), 201));
+    const twelve = t.divisions.find((d: any) => d.name === '12U').id;
+    const read = async (who: { get: typeof anon.get }) => json(await who.get(`/api/tournaments/${s.t.slug}/games`));
+    expect((await read(anon)).unpostedDivisionIds).toEqual([]);
+
+    const g = json(await director.post(`/api/admin/tournaments/${s.t.id}/schedule/draft`, game(s, { homeTeamId: s.teams[0], awayTeamId: s.teams[1] })));
+    expect(await read(anon)).toMatchObject({ publishedAt: null, games: [], unpostedDivisionIds: [s.divisionId] });
+    const p = json(await director.post(`/api/admin/tournaments/${s.t.id}/schedule/validate`));
+    expectStatus(await director.post(`/api/admin/tournaments/${s.t.id}/schedule/publish`, { previewToken: p.token }), 200);
+
+    const draft = json(expectStatus(await director.post(`/api/admin/tournaments/${s.t.id}/schedule/draft`, game(s, { divisionId: twelve, time: '15:00', homePlaceholder: 'Secret A', awayPlaceholder: 'Secret B' })), 201));
+    // Staff get the same answer as everyone else.
+    for (const who of [anon, director]) {
+      const r = await read(who);
+      expect(r.games.map((x: any) => x.id)).toEqual([g.id]);
+      expect(r.unpostedDivisionIds).toEqual([twelve]);
+      expect(JSON.stringify(r)).not.toMatch(new RegExp(`Secret|${draft.id}`));
+    }
   });
 
   it('blocks team double-booking across fields and rejects unregistered teams', async () => {

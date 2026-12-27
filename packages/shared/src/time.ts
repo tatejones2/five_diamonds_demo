@@ -92,6 +92,11 @@ const stampFmt = new Intl.DateTimeFormat('en-US', {
 
 export const formatEasternTime = (i: Date | string) => timeFmt.format(new Date(i));
 export const formatEasternDay = (i: Date | string) => dayFmt.format(new Date(i));
+/** "Today", "Tomorrow", or a day like "Sat, Mar 6", by the Eastern calendar. */
+export function formatEasternRelativeDay(i: Date | string, now: Date) {
+  const days = (Date.parse(easternDateKey(i)) - Date.parse(easternDateKey(now))) / 86_400_000;
+  return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : formatEasternDay(i);
+}
 export const formatEasternLongDay = (i: Date | string) => longDayFmt.format(new Date(i));
 export const formatEasternStamp = (i: Date | string) => stampFmt.format(new Date(i));
 

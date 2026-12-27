@@ -124,6 +124,8 @@ export interface PublicSchedule {
   versionNumber: number | null;
   lastUpdatedAt: string | null;
   games: PublicGame[];
+  /** Divisions staff have only draft games for. The ids alone, never the games. */
+  unpostedDivisionIds: string[];
 }
 
 export interface PublicAnnouncement {

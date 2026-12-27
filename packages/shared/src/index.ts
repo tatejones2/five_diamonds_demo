@@ -1,6 +1,7 @@
 export * from './enums';
 export * from './time';
 export * from './status';
+export * from './next-games';
 export * from './divisions';
 export * from './schedule';
 export * from './bracket';
