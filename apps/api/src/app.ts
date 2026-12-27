@@ -10,6 +10,7 @@ import { db } from './db/client';
 import { ApiError } from './lib/errors';
 import { loggerOptions } from './lib/logger';
 import { adminContentRoutes } from './routes/admin-content';
+import { adminPhotoRoutes } from './routes/admin-photos';
 import { adminOpsRoutes } from './routes/admin-ops';
 import { adminTournamentRoutes } from './routes/admin-tournaments';
 import { devRoutes } from './routes/dev';
@@ -109,6 +110,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(adminTournamentRoutes, { prefix: '/api/admin' });
   await app.register(adminOpsRoutes, { prefix: '/api/admin' });
   await app.register(adminContentRoutes, { prefix: '/api/admin' });
+  await app.register(adminPhotoRoutes, { prefix: '/api/admin' });
   if (config.NODE_ENV !== 'production') await app.register(devRoutes, { prefix: '/api/dev' });
 
   return app;

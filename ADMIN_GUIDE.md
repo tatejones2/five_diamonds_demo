@@ -7,7 +7,7 @@ with your name.
 ## Before you start
 
 - **Turn on two-factor authentication:** Account → Two-factor authentication. Required for staff at launch.
-- **Roles:** a *super admin* grants roles under **Staff & roles**. People must create and verify an account first.
+- **Roles:** a *super admin* grants roles under **Staff & roles**. People must create an account first (and verify it, when email verification is on).
   - *Tournament director:* everything for their assigned tournaments (or all tournaments if org-wide).
   - *Scorekeeper:* can enter scores only for games they're assigned to. Can't move games or change final results.
   - *Content editor:* pages, news, partners, staff directory, FAQs, inquiries.
@@ -19,10 +19,14 @@ with your name.
 2. **Tournaments → New tournament:** title, dates, venues, registration window, roster deadline.
    - **Review mode** (pick before opening): *Manual review* holds each team's spot until you confirm it.
      *Auto-confirm* confirms instantly when there's room. This can't change after teams register.
-   - Only enter **fees** and **rules** the owner has confirmed.
-3. **Divisions:** add each age group with its capacity and roster limits. Leave tie-breakers empty until the
+   - Only enter **fee details**, **game guarantee**, **age cutoff** and **rules** the owner has confirmed. Blank ones aren't shown.
+3. **Divisions:** add each age group with its entry fee, team limit and roster limits. Leave the team limit
+   blank until it's decided; registration can't open without it. Leave tie-breakers empty until the
    owner signs off. Standings show "Unofficial" until then.
 4. **Setup → Publish & open registration.** The event becomes public and teams can register.
+   Not ready for teams? Choose **Publish, registration opening soon** to show the event first, then **Open registration** later.
+5. **Status follows the dates.** Registration closes and the event shows as *In Progress* on its start date, and as
+   *Completed* the day after it ends. If you cancel a published event, its page stays up with a cancellation message.
 
 ## 2. Manage registrations
 
@@ -50,10 +54,47 @@ approved change after the lock, open the registration's roster and save with a r
 
 ## 4. Brackets
 
-**Brackets → New bracket:** choose the division and number of teams. Byes go to the top seeds automatically.
+**Brackets → Generate by age division** (also on the public tournament page's Brackets tab when you're signed in as
+an admin) lists every division with its status: Not generated, Draft or Published. **Generate bracket** builds that one
+division's pools, bracket and game times from its confirmed teams. No other division changes. Admins only.
+
+You choose:
+
+- **Fields:** only the ones you check are used. Add or turn off fields in Venues & fields.
+- **Earliest start time** for each day, and the latest time a game may start (8:00 PM unless you change it).
+- **Minutes between starts:** one number for the whole division. At 90, a field starts games at 8:00, 9:30, 11:00. It
+  includes any field turnaround set on the tournament. Divisions can share a field; games already there count as taken,
+  including those of another tournament at the same park.
+- **Format**, below. Your settings are remembered for next time.
+
+- **Pool play, then single elimination, no consolation** (default): pool games on every day but the last, bracket on the
+  last day (Saturday and Sunday for a weekend event). You choose 2 or 3 pool games per team and whether everyone or
+  only the top 8, 4 or 2 make the bracket. One bracket loss and a team is done.
+- **Pool play, then single elimination with consolation**: the same, but a team that loses its first bracket game plays
+  one consolation game; a team that wins and then loses is done. With byes, round 2 losers join the consolation games
+  when it may be their first game, so in those brackets a few teams can play one extra.
+- **Single elimination**, **double elimination**, or **round robin** (no bracket).
+
+**Preview** shows every matchup, field and start time; nothing is saved yet. If the games don't fit, it says which ones,
+and nothing can be saved until you add fields, start earlier or shorten the time between starts. **Save as draft** checks
+again, and stops if something changed since the preview. Then check the Schedule tab and publish the schedule.
+
+**Generating again** replaces that division's games and bracket, after you confirm. If they are already public, families
+keep seeing the old version until you publish the schedule, which switches the games and bracket together. Publish before
+play starts: the old games can't be scored once a replacement is saved. You can't generate again once a game is live or
+has a score.
+
+After pool play, open the bracket and use **Fill seeds from standings** (record across the
+whole division, then fewest runs allowed, then most runs scored, unless you set other tie-breakers), check the order, **Save seeds**, then
+**Publish bracket**. Formats without pool play are seeded in registration order; change the seeds if you like.
+
+In double elimination, losers move to the losers bracket automatically. If the undefeated team wins the
+championship, "Championship Game 2" is canceled for you; if they lose, it stays on.
+
+**New bracket** builds one empty bracket by hand: choose the division, format and number of teams. Byes go to the top seeds automatically.
 Assign seeds (your call while standings are unofficial), then **Schedule game** for each matchup and
 **Publish bracket**. Bracket games appear in the Schedule tab and go public with the next schedule publish.
-Only **single elimination** is supported. Double elimination and consolation aren't available yet.
+Consolation games come with the generator only.
 
 ## 5. Game day
 
@@ -78,9 +119,27 @@ notice moves to the Updates history.
 **Pages:** edit in Markdown, preview, save a draft, then publish. Privacy, Terms and Accessibility stay hidden
 until "Owner and counsel have approved this text" is ticked. **Partners** appear only when *Published* and
 *Owner approved*. **Staff directory** contact details appear only with that person's permission.
+**Inquiries:** the number on the tab counts messages no one on staff has opened. Opening the page clears it for everyone;
+set a message back to *new* to keep it as a reminder.
 Don't reference affiliate organizations (including Perfect Game) without owner confirmation.
+
+## 8. Homepage photos (admins)
+
+**Homepage photos** controls the slideshow at the top of the homepage. Changes appear right away.
+
+- **Add photos:** JPG, PNG or WebP, up to 15 MB each. iPhone HEIC photos must be saved as JPG first. You can describe a photo for
+  people using a screen reader; visitors don't see it. Only resized copies are kept, without location data, so keep your originals.
+- **Edit:** change the description, mark it as a demo photo, and choose the part to keep in view when it's cropped.
+- **Move up / Move down** set the order. **Hide** takes a photo off the homepage; **Delete** removes it for good.
+- With no visible photos, the homepage shows the logo on light blue.
+
+Demo photos: put files named `demo-01` to `demo-06` in the `demo-photos` folder and run `npm run photos:demo`. Each name is
+imported once, so running it again never adds a duplicate or brings back one you deleted.
+
+Only use photos you have permission to publish, especially of children.
 
 ## Privacy reminders
 
-Rosters are never public. Collect only player names and jersey numbers. Don't paste players' personal
+Anyone can open a confirmed team from a tournament's Teams tab and see its roster: player names and jersey
+numbers only. To hide them for a tournament, turn off **Show registered team names publicly**. Collect only player names and jersey numbers. Don't paste players' personal
 details into notices, news or inquiries. Viewing a roster as staff is logged.

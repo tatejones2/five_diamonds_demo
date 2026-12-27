@@ -6,10 +6,11 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { api } from '../lib/api';
 import { useMe } from '../lib/auth';
 import { AlertBanner } from './alerts';
-import { BrandLogo } from './brand';
+import { BrandLogo, FullLogo } from './brand';
 import { cx } from './ui';
 
 const primary = [
+  { to: '/', label: 'Home' },
   { to: '/tournaments', label: 'Tournaments' },
   { to: '/game-day', label: 'Game Day' },
   { to: '/facilities', label: 'Facilities' },
@@ -20,7 +21,6 @@ const more = [
   { to: '/staff', label: 'Staff' },
   { to: '/rules', label: 'Rules' },
   { to: '/faq', label: 'FAQ' },
-  { to: '/media', label: 'Photos & Video' },
   { to: '/partners', label: 'Partners' },
   { to: '/sponsorship', label: 'Sponsorship' },
   { to: '/get-involved', label: 'Get Involved' },
@@ -44,20 +44,24 @@ function MoreMenu() {
   }, []);
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 rounded-lg px-3 py-2 text-[15px] font-medium text-ink-muted hover:bg-surface-sunk hover:text-ink">
-        More <ChevronDown className={cx('size-4 transition', open && 'rotate-180')} aria-hidden />
+      <button type="button" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)} className="flex items-center gap-1 border-b-2 border-transparent px-1.5 py-2 xl:px-3 text-[15px] font-medium text-ink-muted hover:border-brand-sky hover:text-ink">
+        More <ChevronDown className={cx('size-4 transition duration-200', open && 'rotate-180')} aria-hidden />
       </button>
-      {open && (
-        <ul className="absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-[var(--shadow-lift)]">
-          {more.map((m) => (
-            <li key={m.to}>
-              <Link to={m.to} className="block px-4 py-2 text-sm text-ink hover:bg-surface-sunk">
-                {m.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Always rendered so closing can animate too; `invisible` keeps the closed links out of tab order. The negative insets leave room for the shadow. */}
+      <ul
+        className={cx(
+          'absolute right-0 top-full z-40 mt-2 w-56 overflow-hidden rounded-xl border border-line bg-surface py-1.5 shadow-[var(--shadow-lift)] transition-[clip-path,translate,visibility] ease-[cubic-bezier(0.33,1,0.68,1)]',
+          open ? 'visible translate-y-0 [clip-path:inset(0_-40px_-50px_-40px)] duration-300' : 'invisible -translate-y-2 [clip-path:inset(0_-40px_100%_-40px)] duration-200',
+        )}
+      >
+        {more.map((m) => (
+          <li key={m.to}>
+            <Link to={m.to} className="block px-4 py-2 text-sm text-ink hover:bg-surface-alt">
+              {m.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -67,7 +71,7 @@ function AccountLink({ mobile }: { mobile?: boolean }) {
   const user = me.data?.user;
   if (!user) {
     return (
-      <Link to="/auth/login" className={cx('inline-flex items-center gap-2 rounded-lg font-semibold', mobile ? 'px-3 py-2' : 'h-10 border border-line-strong px-3.5 text-sm text-ink hover:bg-surface-sunk')}>
+      <Link to="/auth/login" className={cx('inline-flex items-center gap-2 rounded-lg font-semibold', mobile ? 'px-3 py-2' : 'h-10 border border-line-strong px-3.5 text-sm text-ink hover:bg-surface-alt')}>
         <User className="size-4" aria-hidden /> Coach sign in
       </Link>
     );
@@ -75,11 +79,11 @@ function AccountLink({ mobile }: { mobile?: boolean }) {
   return (
     <div className="flex items-center gap-2">
       {me.data?.isStaff && (
-        <Link to="/admin" className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-brand-navy hover:bg-brand-sky-soft">
+        <Link to="/admin" className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-brand-sky-ink hover:bg-brand-sky-soft">
           <Shield className="size-4" aria-hidden /> Admin
         </Link>
       )}
-      <Link to="/dashboard" className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-navy px-3.5 text-sm font-semibold text-white hover:bg-brand-navy-deep">
+      <Link to="/dashboard" className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-brand-sky px-3.5 text-sm font-semibold text-ink hover:bg-brand-sky-hover">
         <LayoutDashboard className="size-4" aria-hidden /> My Teams
       </Link>
     </div>
@@ -103,35 +107,29 @@ export function SiteLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => { setMobileOpen(false); }, [loc.pathname]);
-  useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
+  // A link to a spot on the page (#...) is scrolled to by that page.
+  useEffect(() => { if (!loc.hash) window.scrollTo(0, 0); }, [loc.pathname]);
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <a href="#main" className="sr-only z-50 rounded bg-brand-navy px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+      <a href="#main" className="sr-only z-50 rounded bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface">
         <div className="container-page flex h-16 items-center justify-between gap-4">
           <Link to="/" className="shrink-0">
             <BrandLogo />
           </Link>
-          <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Main" className="hidden items-center lg:flex xl:gap-1">
             {primary.map((p) => (
-              <NavLink key={p.to} to={p.to} className={({ isActive }) => cx('rounded-lg px-3 py-2 text-[15px] font-medium', isActive ? 'bg-brand-sky-soft text-brand-navy' : 'text-ink-muted hover:bg-surface-sunk hover:text-ink')}>
-                {p.label === 'Game Day' ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <Radio className="size-4 text-brand-flame" aria-hidden />
-                    {p.label}
-                  </span>
-                ) : (
-                  p.label
-                )}
+              <NavLink key={p.to} to={p.to} className={({ isActive }) => cx('whitespace-nowrap border-b-2 px-1.5 py-2 xl:px-3 text-[15px] font-medium', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
+                {p.label}
               </NavLink>
             ))}
             <MoreMenu />
           </nav>
           <div className="hidden items-center gap-2 lg:flex">
-            <Link to="/tournaments" className="inline-flex size-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-sunk" aria-label="Find a tournament">
+            <Link to="/tournaments" className="inline-flex size-10 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-alt" aria-label="Find a tournament">
               <Search className="size-5" />
             </Link>
             <AccountLink />
@@ -145,7 +143,7 @@ export function SiteLayout() {
             <ul className="container-page grid grid-cols-2 gap-1 py-3">
               {[...primary, ...more].map((p) => (
                 <li key={p.to}>
-                  <NavLink to={p.to} className={({ isActive }) => cx('block rounded-lg px-3 py-3 text-[15px] font-medium', isActive ? 'bg-brand-sky-soft text-brand-navy' : 'text-ink')}>
+                  <NavLink to={p.to} className={({ isActive }) => cx('block border-l-4 px-3 py-3 text-[15px] font-medium', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink')}>
                     {p.label}
                   </NavLink>
                 </li>
@@ -158,7 +156,7 @@ export function SiteLayout() {
         )}
       </header>
       <GlobalAlerts />
-      <main id="main" className="flex-1 pb-20 lg:pb-0">
+      <main id="main" className="flex-1">
         <Outlet />
       </main>
       <Footer />
@@ -175,11 +173,11 @@ function MobileGameDayBar() {
     { to: '/dashboard', label: 'My Teams', icon: <User className="size-5" aria-hidden /> },
   ];
   return (
-    <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+    <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="grid grid-cols-3">
         {items.map((i) => (
           <li key={i.to}>
-            <NavLink to={i.to} className={({ isActive }) => cx('flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold uppercase tracking-wide', isActive ? 'text-brand-flame' : 'text-ink-muted')}>
+            <NavLink to={i.to} className={({ isActive }) => cx('flex flex-col items-center gap-0.5 border-t-2 py-2.5 text-[11px] font-semibold uppercase tracking-wide', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted')}>
               {i.icon}
               {i.label}
             </NavLink>
@@ -192,24 +190,24 @@ function MobileGameDayBar() {
 
 function Footer() {
   return (
-    <footer className="mt-16 bg-brand-navy-deep text-white/80">
+    <footer className="mt-16 border-t-4 border-brand-sky bg-brand-sky-soft pb-[calc(4rem+env(safe-area-inset-bottom))] text-ink lg:pb-0">
       <div className="container-page grid gap-10 py-12 md:grid-cols-4">
         <div className="md:col-span-1">
-          <BrandLogo inverted />
+          <FullLogo className="h-36" />
           <p className="mt-4 text-sm">Youth tournament baseball in the North Carolina Triad.</p>
-          <p className="mt-2 text-xs text-white/55">All game times are Eastern Time.</p>
+          <p className="mt-2 text-xs text-ink-muted">All game times are Eastern Time.</p>
         </div>
         {[
           { h: 'Play', links: [['/tournaments', 'Find a Tournament'], ['/game-day', 'Game Day'], ['/facilities', 'Facilities'], ['/rules', 'Rules'], ['/faq', 'FAQ']] },
-          { h: 'Organization', links: [['/about', 'About'], ['/staff', 'Staff'], ['/news', 'News'], ['/media', 'Photos & Video'], ['/partners', 'Partners'], ['/sponsorship', 'Sponsorship']] },
+          { h: 'Organization', links: [['/about', 'About'], ['/staff', 'Staff'], ['/news', 'News'], ['/partners', 'Partners'], ['/sponsorship', 'Sponsorship']] },
           { h: 'Help', links: [['/contact', 'Contact'], ['/get-involved', 'Get Involved'], ['/dashboard', 'Coach Portal'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/accessibility', 'Accessibility']] },
         ].map((col) => (
           <div key={col.h}>
-            <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-white">{col.h}</h2>
+            <h2 className="text-base font-bold">{col.h}</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {col.links.map(([to, label]) => (
                 <li key={to}>
-                  <Link to={to!} className="hover:text-white hover:underline">
+                  <Link to={to!} className="hover:underline">
                     {label}
                   </Link>
                 </li>
@@ -218,10 +216,10 @@ function Footer() {
           </div>
         ))}
       </div>
-      <div className="border-t border-white/10">
-        <div className="container-page flex flex-col gap-2 py-5 text-xs text-white/50 sm:flex-row sm:justify-between">
+      <div className="border-t border-ink/15">
+        <div className="container-page flex flex-col gap-2 py-5 text-xs text-ink-muted sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} 5 Diamonds Tournament Baseball</p>
-          {import.meta.env.VITE_PRELAUNCH !== 'false' && <p>Pre-launch build: brand assets are temporary pending owner approval.</p>}
+          {import.meta.env.VITE_PRELAUNCH !== 'false' && <p>Pre-launch build</p>}
         </div>
       </div>
     </footer>

@@ -1,11 +1,11 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router';
 import { SiteLayout } from './components/Layout';
-import { Spinner } from './components/ui';
+import { LinkButton, Spinner } from './components/ui';
 import { Login, RequireAuth, ResetPassword, SignUp, VerifyEmail } from './pages/auth/AuthPages';
 import Home from './pages/public/Home';
 import { Contact, ContentPage, Facilities, FacilityDetail, Faq, GameDay, NewsList, NewsPost, NotFound, Partners, Staff } from './pages/public/InfoPages';
-import { TournamentBrackets, TournamentLayout, TournamentOverview, TournamentSchedule, TournamentScores, TournamentStandings, TournamentTeams, TournamentUpdates } from './pages/public/TournamentPages';
+import { TournamentBrackets, TournamentLayout, TournamentOverview, TournamentSchedule, TournamentScores, TournamentStandings, TournamentTeam, TournamentTeams, TournamentUpdates } from './pages/public/TournamentPages';
 import Tournaments from './pages/public/Tournaments';
 
 // Code-split private areas so public visitors download less on game day.
@@ -42,6 +42,7 @@ const StaffAdmin = lazy(() => org().then((m) => ({ default: m.StaffAdmin })));
 const ContentAdmin = lazy(() => org().then((m) => ({ default: m.ContentAdmin })));
 const NewsAdmin = lazy(() => org().then((m) => ({ default: m.NewsAdmin })));
 const PartnersAdmin = lazy(() => org().then((m) => ({ default: m.PartnersAdmin })));
+const HomepagePhotos = lazy(() => import('./pages/admin/HomepagePhotos').then((m) => ({ default: m.HomepagePhotos })));
 const FaqAdmin = lazy(() => org().then((m) => ({ default: m.FaqAdmin })));
 const InquiriesAdmin = lazy(() => org().then((m) => ({ default: m.InquiriesAdmin })));
 const AuditLog = lazy(() => org().then((m) => ({ default: () => <m.AuditLog /> })));
@@ -72,6 +73,7 @@ export const router = createBrowserRouter([
           { path: 'brackets', element: <TournamentBrackets /> },
           { path: 'standings', element: <TournamentStandings /> },
           { path: 'teams', element: <TournamentTeams /> },
+          { path: 'teams/:teamId', element: <TournamentTeam /> },
           { path: 'updates', element: <TournamentUpdates /> },
         ],
       },
@@ -86,9 +88,8 @@ export const router = createBrowserRouter([
       { path: '/contact', element: <Contact /> },
       { path: '/about', element: <ContentPage pageKey="about" fallbackTitle="About" /> },
       { path: '/rules', element: <ContentPage pageKey="rules" fallbackTitle="Rules" /> },
-      { path: '/get-involved', element: <ContentPage pageKey="get_involved" fallbackTitle="Get Involved" /> },
-      { path: '/sponsorship', element: <ContentPage pageKey="sponsorship" fallbackTitle="Sponsorship" /> },
-      { path: '/media', element: <ContentPage pageKey="media" fallbackTitle="Photos & Video" /> },
+      { path: '/get-involved', element: <ContentPage pageKey="get_involved" fallbackTitle="Get Involved" action={<LinkButton to="/contact?topic=get_involved">Send us a message</LinkButton>} /> },
+      { path: '/sponsorship', element: <ContentPage pageKey="sponsorship" fallbackTitle="Sponsorship" action={<LinkButton to="/contact?topic=sponsorship">Ask about sponsorship</LinkButton>} /> },
       { path: '/privacy', element: <ContentPage pageKey="privacy" fallbackTitle="Privacy Policy" legal /> },
       { path: '/terms', element: <ContentPage pageKey="terms" fallbackTitle="Terms of Use" legal /> },
       { path: '/accessibility', element: <ContentPage pageKey="accessibility" fallbackTitle="Accessibility" legal /> },
@@ -137,6 +138,7 @@ export const router = createBrowserRouter([
           { path: 'my-games', element: <S><MyGames /></S> },
           { path: 'venues', element: <S><VenuesAdmin /></S> },
           { path: 'staff', element: <S><StaffAdmin /></S> },
+          { path: 'homepage-photos', element: <S><HomepagePhotos /></S> },
           { path: 'content', element: <S><ContentAdmin /></S> },
           { path: 'news', element: <S><NewsAdmin /></S> },
           { path: 'partners', element: <S><PartnersAdmin /></S> },
@@ -152,8 +154,8 @@ export const router = createBrowserRouter([
       { path: '/calendar', element: <Navigate to="/tournaments?view=calendar" replace /> },
       { path: '/history', element: <Navigate to="/about" replace /> },
       { path: '/expansion', element: <Navigate to="/get-involved" replace /> },
-      { path: '/photos', element: <Navigate to="/media" replace /> },
-      { path: '/videos', element: <Navigate to="/media" replace /> },
+      { path: '/photos', element: <Navigate to="/" replace /> },
+      { path: '/videos', element: <Navigate to="/" replace /> },
       { path: '/register', element: <Navigate to="/tournaments" replace /> },
       { path: '/stats', element: <Navigate to="/game-day" replace /> },
       { path: '*', element: <NotFound /> },

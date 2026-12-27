@@ -1,5 +1,6 @@
 // Response DTOs. Public types are deliberately narrow "safe projections" (spec §14):
-// they never contain player names, contact details or payment data.
+// they never contain contact details or payment data, and player names only in PublicTeamPage (ADR-029).
+import type { BracketFormat, BracketSide } from './bracket';
 import type {
   AnnouncementCategory,
   AnnouncementScope,
@@ -15,6 +16,8 @@ import type {
   TournamentStatus,
 } from './enums';
 import type { Tiebreaker } from './results';
+import type { GeneratorSettings } from './schemas';
+import type { RegistrationState } from './status';
 
 export interface Paginated<T> {
   items: T[];
@@ -36,9 +39,13 @@ export interface PublicDivision {
   name: string;
   ageLabel: string;
   classification: string | null;
-  capacity: number;
+  entryFeeCents: number | null;
+  /** Null until the team limit is decided. */
+  capacity: number | null;
   /** Null when the count shouldn't be shown (e.g. registration not open). */
   spotsRemaining: number | null;
+  /** Teams holding a spot (confirmed or under review). */
+  teamsEntered: number;
   isFull: boolean;
   waitlistAvailable: boolean;
   gameFormat: string | null;
@@ -49,16 +56,19 @@ export interface PublicTournamentSummary {
   id: string;
   slug: string;
   title: string;
+  /** Status right now: staff's choice adjusted for the event dates (see status.ts). */
   status: TournamentStatus;
   startsOn: string;
   endsOn: string;
   region: string | null;
   summary: string | null;
   category: string | null;
+  /** Lowest to highest division fee, e.g. "$100-$400". Null when no division has one. */
+  feeRange: string | null;
   feeInfo: string | null;
   registrationOpensAt: string | null;
   registrationClosesAt: string | null;
-  registrationState: 'not_yet_open' | 'open' | 'closed';
+  registrationState: RegistrationState;
   venues: PublicVenueRef[];
   ageLabels: string[];
   allDivisionsFull: boolean;
@@ -67,6 +77,8 @@ export interface PublicTournamentSummary {
 }
 
 export interface PublicTournamentDetail extends PublicTournamentSummary {
+  gameGuarantee: string | null;
+  ageCutoff: string | null;
   description: string | null;
   rulesText: string | null;
   refundPolicyUrl: string | null;
@@ -81,6 +93,12 @@ export interface PublicTeamRef {
   name: string;
   city: string | null;
   state: string | null;
+}
+
+/** A confirmed team's page inside one tournament. */
+export interface PublicTeamPage extends PublicTeamRef {
+  divisions: string[];
+  roster: { playerName: string; jerseyNumber: string }[];
 }
 
 export interface PublicGame {
@@ -112,6 +130,8 @@ export interface PublicSchedule {
   versionNumber: number | null;
   lastUpdatedAt: string | null;
   games: PublicGame[];
+  /** Divisions staff have only draft games for. The ids alone, never the games. */
+  unpostedDivisionIds: string[];
 }
 
 export interface PublicAnnouncement {
@@ -161,7 +181,8 @@ export interface PublicBracket {
   divisionName: string;
   name: string;
   size: number;
-  rounds: { round: number; name: string }[];
+  format: BracketFormat;
+  rounds: { round: number; name: string; side: BracketSide }[];
   matchups: PublicBracketMatchup[];
   publishedAt: string | null;
   updatedAt: string;
@@ -265,7 +286,12 @@ export interface AdminTournament {
   id: string;
   slug: string;
   title: string;
+  /** What staff last set. Lifecycle buttons work from this. */
   status: TournamentStatus;
+  /** Status right now, the same value the public pages show. */
+  currentStatus: TournamentStatus;
+  registrationState: RegistrationState;
+  allDivisionsFull: boolean;
   startsOn: string;
   endsOn: string;
   region: string | null;
@@ -276,6 +302,8 @@ export interface AdminTournament {
   registrationClosesAt: string | null;
   rosterLocksAt: string | null;
   feeInfo: string | null;
+  gameGuarantee: string | null;
+  ageCutoff: string | null;
   refundPolicyUrl: string | null;
   rulesText: string | null;
   operationalContacts: string | null;
@@ -300,7 +328,8 @@ export interface AdminDivision {
   name: string;
   ageLabel: string;
   classification: string | null;
-  capacity: number;
+  entryFeeCents: number | null;
+  capacity: number | null;
   rosterMin: number | null;
   rosterMax: number | null;
   allowDuplicateJersey: boolean;
@@ -354,4 +383,59 @@ export interface AuditEventDto {
   tournamentId: string | null;
   reason: string | null;
   summary: string | null;
+}
+
+/** What the generator created, or would create on a dry run. */
+export interface GenerateResult {
+  divisionId: string;
+  divisionName: string;
+  teams: number;
+  pools: number[];
+  poolGames: number;
+  /** Fewest and most pool games any team plays. */
+  poolGamesPerTeam: [number, number] | null;
+  bracketTeams: number;
+  /** Every bracket game, consolation included. */
+  bracketGames: number;
+  consolationGames: number;
+  /** What it replaces. */
+  existing: { games: number; brackets: number; isPublic: boolean };
+  days: { date: string; games: number; lastStart: string }[];
+  games: { stage: GameStage; label: string; home: string; away: string; fieldId: string; fieldName: string; startsAt: string }[];
+  /** Why the games don't fit; nothing can be saved until this is null. */
+  problem: string | null;
+  previewToken: string;
+}
+
+/** Everything the generate buttons and settings form need. */
+export interface BracketGeneratorDto {
+  days: string[];
+  fields: { id: string; name: string; venueName: string }[];
+  divisions: {
+    id: string;
+    name: string;
+    teams: number;
+    status: 'none' | 'draft' | 'published';
+    /** Families can see games or a bracket now, even if a newer draft is waiting. */
+    isPublic: boolean;
+    /** Why it can't be generated again; null when it can. */
+    blocked: string | null;
+    defaultGameMinutes: number;
+    settings: GeneratorSettings | null;
+  }[];
+}
+
+export interface HomepagePhoto {
+  id: string;
+  /** May be blank. */
+  altText: string;
+  focusX: number;
+  focusY: number;
+  /** Same photo at each stored width, smallest first. */
+  sizes: { width: number; url: string }[];
+}
+export interface AdminHomepagePhoto extends HomepagePhoto {
+  version: number;
+  isVisible: boolean;
+  isDemo: boolean;
 }

@@ -32,7 +32,9 @@ import {
   REGISTRATION_STATUSES,
   REVIEW_MODES,
   STAFF_ROLES,
+  SUPPORTED_BRACKET_FORMATS,
   TOURNAMENT_STATUSES,
+  type GeneratorSettings,
   type Tiebreaker,
 } from '@fd/shared';
 import { user } from './auth-schema';
@@ -166,13 +168,15 @@ export const tournaments = pgTable(
     registrationClosesAt: ts('registration_closes_at'),
     rosterLocksAt: ts('roster_locks_at'),
     feeInfo: text('fee_info'),
+    gameGuarantee: text('game_guarantee'),
+    ageCutoff: text('age_cutoff'),
     refundPolicyUrl: text('refund_policy_url'),
     rulesText: text('rules_text'),
     operationalContacts: text('operational_contacts'),
     reviewMode: reviewMode('review_mode').notNull().default('manual_review'),
     waitlistEnabled: boolean('waitlist_enabled').notNull().default(true),
     paymentRequired: boolean('payment_required').notNull().default(false),
-    /** Owner decision pending (DECISIONS.md): show registered team names publicly. Rosters are never public. */
+    /** Owner decision pending (DECISIONS.md): show registered team names, and their rosters, publicly. */
     publicTeamNames: boolean('public_team_names').notNull().default(true),
     /** Schedule validation preferences (warnings). */
     fieldBufferMinutes: integer('field_buffer_minutes').notNull().default(0),
@@ -214,7 +218,9 @@ export const divisions = pgTable(
     name: text('name').notNull(),
     ageLabel: text('age_label').notNull(),
     classification: text('classification'),
-    capacity: integer('capacity').notNull(),
+    entryFeeCents: integer('entry_fee_cents'),
+    /** Null until decided; registration can't open without it. */
+    capacity: integer('capacity'),
     rosterMin: integer('roster_min'),
     rosterMax: integer('roster_max'),
     allowDuplicateJersey: boolean('allow_duplicate_jersey').notNull().default(false),
@@ -226,6 +232,8 @@ export const divisions = pgTable(
     runDifferentialCap: integer('run_differential_cap'),
     standingsSignedOff: boolean('standings_signed_off').notNull().default(false),
     sortOrder: integer('sort_order').notNull().default(0),
+    /** Last settings used to generate this division's bracket; null = never generated. */
+    generatorSettings: jsonb('generator_settings').$type<GeneratorSettings>(),
     version: versionCol(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -233,6 +241,7 @@ export const divisions = pgTable(
   (t) => [
     uniqueIndex('divisions_tournament_name_unique').on(t.tournamentId, t.name),
     check('divisions_capacity_ck', sql`${t.capacity} > 0`),
+    check('divisions_entry_fee_ck', sql`${t.entryFeeCents} >= 0`),
   ],
 );
 
@@ -519,11 +528,13 @@ export const brackets = pgTable('brackets', {
     .notNull()
     .references(() => divisions.id, { onDelete: 'restrict' }),
   name: text('name').notNull(),
-  format: text('format', { enum: ['single_elimination'] }).notNull().default('single_elimination'),
+  format: text('format', { enum: SUPPORTED_BRACKET_FORMATS }).notNull().default('single_elimination'),
   size: integer('size').notNull(),
   entrants: integer('entrants').notNull(),
   status: bracketStatus('status').notNull().default('draft'),
   publishedAt: ts('published_at'),
+  /** Set when a newer draft replaces it. Hidden from staff, but stays public until the next schedule publish. */
+  replacedAt: ts('replaced_at'),
   createdBy: userRef('created_by'),
   version: versionCol(),
   createdAt: createdAt(),
@@ -598,10 +609,12 @@ export const bracketAdvancementEdges = pgTable(
       .notNull()
       .references(() => bracketMatchups.id, { onDelete: 'cascade' }),
     toSlot: slotPosition('to_slot').notNull(),
+    /** Which team moves along this edge. Losers only move in double elimination. */
+    outcome: text('outcome', { enum: ['winner', 'loser'] }).notNull().default('winner'),
   },
   (t) => [
-    // Each winner advances to exactly one place, and each slot is fed by at most one matchup.
-    uniqueIndex('bracket_edges_from_unique').on(t.fromMatchupId),
+    // Winner and loser each go to at most one place, and each slot is fed by at most one matchup.
+    uniqueIndex('bracket_edges_from_unique').on(t.fromMatchupId, t.outcome),
     uniqueIndex('bracket_edges_dest_unique').on(t.toMatchupId, t.toSlot),
     check('bracket_edges_no_self_ck', sql`${t.fromMatchupId} <> ${t.toMatchupId}`),
   ],
@@ -748,6 +761,33 @@ export const mediaAssets = pgTable('media_assets', {
   createdAt: createdAt(),
 });
 
+/** Homepage slideshow. Photo files live in storage (adapters/storage.ts), never here. */
+export const homepagePhotos = pgTable(
+  'homepage_photos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Random name shared by all of the photo's sizes in storage. */
+    storageKey: text('storage_key').notNull().unique(),
+    widths: jsonb('widths').$type<number[]>().notNull(),
+    altText: text('alt_text').notNull(),
+    isVisible: boolean('is_visible').notNull().default(true),
+    isDemo: boolean('is_demo').notNull().default(false),
+    /** The point to keep in view when the photo is cropped, in percent from the left and top. */
+    focusX: integer('focus_x').notNull().default(50),
+    focusY: integer('focus_y').notNull().default(50),
+    sortOrder: integer('sort_order').notNull().default(0),
+    /** Demo file name (e.g. "demo-01"), so importing again never duplicates or restores a photo. */
+    importKey: text('import_key').unique(),
+    uploadedBy: userRef('uploaded_by'),
+    version: versionCol(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    /** The files are gone; the row remains as a record. */
+    deletedAt: ts('deleted_at'),
+  },
+  (t) => [check('homepage_photos_focus_ck', sql`${t.focusX} between 0 and 100 and ${t.focusY} between 0 and 100`)],
+);
+
 export const sponsors = pgTable('sponsors', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
@@ -793,7 +833,7 @@ export const contactSubmissions = pgTable('contact_submissions', {
   phone: text('phone'),
   topic: text('topic').notNull(),
   message: text('message').notNull(),
-  status: text('status', { enum: ['new', 'in_progress', 'closed', 'spam'] }).notNull().default('new'),
+  status: text('status', { enum: ['new', 'seen', 'in_progress', 'closed', 'spam'] }).notNull().default('new'),
   handledBy: userRef('handled_by'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

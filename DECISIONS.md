@@ -71,6 +71,19 @@ Auth endpoints use better-auth's DB-backed limiter (works across instances). The
 the contact-form limiter are in-memory per instance. Add a shared store (Redis) if exact global limits are
 needed with several API instances.
 
+### ADR-020 Email verification off for the pre-launch demo — Owner decision (2026-10-17), temporary
+The owner turned off email verification so people trying the demo can sign up without a mail step.
+It's a setting, not a removal: `EMAIL_VERIFICATION_REQUIRED` (default `false`). When `true`, everything
+works as originally built: verification email on sign-up, no sign-in until verified (`EMAIL_NOT_VERIFIED`),
+manager endpoints require a verified email, and staff roles can only go to verified accounts.
+When `false`, sign-up signs the user straight in and those three checks are skipped. The emails,
+`/auth/verify-email` page, resend button and `user.email_verified` column are all left in place.
+- **To turn it back on:** set `EMAIL_VERIFICATION_REQUIRED=true` in `.env` and restart. Nothing else to change.
+- **Production refuses to start with it off**, because without it anyone could sign up with someone
+  else's address (and be granted a staff role under it).
+- API integration tests run with it **on** (`apps/api/vitest.config.ts`) so the full flow stays tested;
+  the E2E coach sign-up runs with it **off**.
+
 ### ADR-006 Same-origin API + cookie sessions + CSRF guard — Assumption
 Web is served with `/api` on the same origin (Vite proxy in dev; reverse proxy in prod).
 Cookies are `HttpOnly`, `SameSite=Lax`, `Secure` in production. All state-changing requests
@@ -116,35 +129,88 @@ rejected at startup when `NODE_ENV=production`. Browser return URLs never mark a
 
 ### ADR-014 Tie-breakers and formats are not assumed — Confirmed by spec §10
 Standings show W/L/T, runs scored/allowed and differential, labeled **Unofficial** until a
-director configures and signs off tie-breakers. Seeds are always manually settable. Only
-single-elimination brackets are implemented; other formats are listed as unsupported.
+director configures and signs off tie-breakers. Seeds are always manually settable.
+Single and double elimination are implemented; other formats are listed as unsupported.
+
+### ADR-021 Bracket generator writes drafts — Owner request (2026-12-23), partly replaced by ADR-026
+Directors can generate pools, brackets and a schedule per division (`services/generate.ts`). The default is
+pool play on every day but the last and single elimination on the last. Times come from a simple first-fit
+planner; games that don't fit are created without a time and reported, never stacked. Output is always a draft,
+drafts are replaced only on request, and divisions with published or started games are skipped. Seeding from
+standings is a suggestion the director saves, because tie-breakers are not confirmed (ADR-014).
+
+### ADR-022 Default format, consolation and seeding — Owner decision (2026-12-23), default changed by ADR-026
+Two pool games per team, then single elimination on the last day. First-game losers play one consolation game;
+teams that lose after a win are done. Seeds: record, then runs allowed, then runs scored (`DEFAULT_TIEBREAKERS`),
+ranked across the division. The generator sets these tie-breakers on divisions that have none; it does not sign
+off standings. The director still reviews and saves the seeds.
+
+### ADR-023 Status follows the event dates — Accepted (2026-12-24)
+`packages/shared/src/status.ts` works out the current status from the stored one plus today's Eastern date, for the
+public pages, Game Day, Admin and the registration check. From the start date an event is In Progress and registration
+is closed; after the end date it is Completed. Drafts and cancellations never change with the date. The stored status
+stays what staff chose, so nothing has to run at midnight and correcting a date corrects the status.
+An event is public only if it is not a draft and has been published; canceling a draft keeps it hidden.
+
+### ADR-024 Sample Game Day event — Superseded by ADR-025 (2026-12-26)
+The rebuilt-daily sample event now exists only as test data (`apps/api/test/demo-event.ts`).
+
+### ADR-025 Real 2027 schedule replaces the demo tournaments — Owner request (2026-12-26)
+- `npm run schedule:2027` adds 11 weekends at New Market with 9 divisions each. It skips any weekend that already
+  exists, by web address or by date and park, so rerunning never duplicates or overwrites Admin changes.
+- Fees live on each division (`entry_fee_cents`); cards show the range. The tournament's fee text is an optional note.
+- A division's team limit may be blank until decided. Blank never reads as full, and registration can't open without it.
+- New status `coming_soon` ("Registration opening soon"): public, registration closed until staff open it.
+- Browser tests run on their own ports and a `*_e2e` database; their seed refuses any other name.
+
+### ADR-026 One division at a time, on chosen fields — Owner request (2026-12-26)
+- Admins (not directors) generate one division at a time and choose its fields, daily start times and minutes between
+  starts, saved in `divisions.generator_settings`. Games that don't fit are refused, not created without a time.
+- Minutes between starts is stored as game length plus the tournament's field turnaround, so the existing conflict checks
+  enforce it between divisions too.
+- A preview is a real save that is rolled back. Saving needs the preview's token, so nothing unseen is ever saved.
+- Replacing a public bracket sets `brackets.replaced_at` and soft-deletes its games. Both stay public until the next
+  schedule publish, which removes them and publishes the new bracket if it is seeded.
+- The default format is pool play, then single elimination with no consolation; the ADR-022 format is still offered.
+- New Market's fields are named Field 1 to Field 5 (they were Field A to Field E).
+
+### ADR-027 Homepage photo slideshow — Owner request (2026-12-26)
+- Replaces the text hero. Admins only. Details are in `homepage_photos`; files go through `adapters/storage.ts`.
+- Uploads are identified by content, then re-encoded with `sharp` to WebP at up to 2560 px. That drops all metadata, and the
+  uploaded file itself is never stored or served. HEIC is refused: `sharp`'s standard build can't decode it.
+- Deleted photos keep their row, so the demo import never restores one.
+- The frame is 21:9 (4:3 on phones) but shorter on low screens, so Upcoming Tournaments stays in view.
+- With no photos it shows the logo on light blue, not navy: navy was removed from the site.
+- `STORAGE_DRIVER=s3` is not written yet and refuses uploads. Production refuses `local`. See DEPLOYMENT.md.
+
+### ADR-028 Facebook posts on the homepage — Owner request (2026-12-26)
+Facebook's Page box sits beside Upcoming Tournaments (`FacebookFeed.tsx`). It is a frame, so no Facebook code runs on our
+pages, but Facebook can still set cookies and see the visit: the privacy policy must say so. `frame-src` allows only
+facebook.com. Styling the posts ourselves would need a Facebook app and a page admin's access.
+The box may mention Perfect Game (owner, 2026-12-26); the site's own pages and content must not (B4).
+
+### ADR-029 Public rosters — Requested (2026-12-26), owner confirmation pending (Q42)
+Anyone can see player names and jersey numbers for a **confirmed** team on its page inside a tournament, without
+signing in. The page is linked only from that tournament's Teams tab, is not in the sitemap and is marked noindex; there
+is no site-wide team list or search. This replaces the earlier rule that rosters are never public. The list is the roster submitted to that event, so
+it stops changing at the roster lock. It is hidden when `publicTeamNames` is off. Contact details stay private.
 
 ## Content/brand assumptions
 
 | ID | Assumption | Replace when |
 |---|---|---|
-| B1 | Temporary wordmark "5 Diamonds" + diamond glyph, marked `TEMP` in code | Owner supplies SVG logo |
-| B2 | Temporary palette tokens (navy/red/cream) in `apps/web/src/styles/tokens.css` | Owner supplies brand values |
+| B1 | Owner's logo in use since 2026-12-26 from a 558×566 PNG. The browser-tab icon stays a plain diamond because the full logo is unreadable that small | Owner supplies SVG logo |
+| B2 | Palette tokens in `apps/web/src/styles/tokens.css`: white, light blue `#429DD4` (large areas, links, selections) and orange `#E86618` (actions, live, Sat–Sun on tournament cards). Green marks Friday events on those cards only. No navy | Owner changes brand values |
 | B3 | Fonts: Oswald (display) + Inter (UI), both SIL OFL — license-safe | Owner prefers others |
 | B4 | No Perfect Game branding/partnership claims on new site | Owner confirms relationship |
 | B5 | Legacy staff names/phones/emails are **not** seeded; staff page is CMS-driven | Owner confirms staff list |
-| B6 | All tournaments, venues, teams and players in seed data are fictional and labeled `DEMO` | — |
-| B7 | Text uses darker variants of brand colors (`brand-sky-ink`, `brand-flame-ink`) to meet WCAG AA | Owner supplies palette (re-check contrast) |
-| B8 | Registered **team names are public by default** (per-tournament `publicTeamNames` switch). Rosters are never public | Owner decides display policy |
+| B6 | The 2027 dates, park, divisions and fees are the client's; tournament names are temporary. Sample teams and players are fictional. The two real parks (New Market, Carolyn Allen) are listed by name, address and field count only | — |
+| B7 | Orange and blue are never used for small text on white, and always carry near-black text (white fails WCAG AA on both) | Owner changes the palette (re-check contrast) |
+| B8 | Registered **team names are public by default** (per-tournament `publicTeamNames` switch). Rosters follow the same switch (ADR-029) | Owner decides display policy |
 | B9 | A registration under review **holds a capacity slot** (no oversubscription in review mode) | Owner confirms waitlist/review policy |
 
-## Pending owner decisions (copied from spec §19 — launch blockers marked ⛔)
+## Pending owner decisions
 
-- ⛔ Official logo files, brand colors, photography + usage rights
-- ⛔ Rules per age group, classifications, eligibility, roster cutoffs, time limits
-- ⛔ Scheduling pattern: fields, game lengths, pool games, rest; a real anonymized example event
-- ⛔ Bracket formats in use (double-elim, consolation, guarantees), tie-breaker order, byes
-- ⛔ Staff roles and final-results approval policy
-- ⛔ Auto-confirm vs review; waitlist; payment-confirmation policy
-- ⛔ Official copy: venues, staff, partners, history, sponsors, privacy/terms (legal review)
-- ⛔ Public display policy for registered team names (default: names public only when approved)
-- ⛔ Contact channels; email at launch; mail provider
-- ⛔ Peak volume + uptime expectations; final hosting
-- ⛔ Historical data migration; domain ownership/access
-- Deferred: payment provider, hosting vendor, Perfect Game/3rd-party integration, SMS/push,
-  automatic schedule optimization
+Every open owner question, launch blockers in bold, is in [OWNER_QUESTIONS.md](OWNER_QUESTIONS.md).
+
+Deferred: online payment provider, Perfect Game/3rd-party integration, SMS/push, automatic schedule optimization.

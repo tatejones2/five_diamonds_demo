@@ -76,7 +76,7 @@ test('correcting a semifinal after the final has a result requires explicit reso
   const [semi1, semi2, fin] = b.matchups;
   const finalize = async (gameId: string, h: number, a: number, extra = {}) => {
     const g = (await (await page.request.get(`/api/admin/games/${gameId}`)).json()).game;
-    return page.request.patch(`/api/admin/games/${gameId}`, { data: { version: g.version, status: 'final', resultType: 'played', homeScore: h, awayScore: a, forfeitWinner: null, ...extra }, headers: { origin: 'http://localhost:5173' } });
+    return page.request.patch(`/api/admin/games/${gameId}`, { data: { version: g.version, status: 'final', resultType: 'played', homeScore: h, awayScore: a, forfeitWinner: null, ...extra }, headers: { origin: new URL(page.url()).origin } });
   };
   expect((await finalize(semi1.gameId, 6, 2)).status()).toBe(200);
   expect((await finalize(semi2.gameId, 4, 3)).status()).toBe(200);
@@ -110,4 +110,41 @@ test('director posts a thunderstorm delay that appears publicly with history', a
   await page.goto('/tournaments/demo-fall-classic');
   await expect(page.getByRole('alert').filter({ hasText: 'Thunderstorm delay' })).toBeVisible();
   await expect(page.getByRole('alert').filter({ hasText: 'Issued by DEMO' })).toBeVisible();
+});
+
+test('a new contact message puts a number on the Inquiries tab until staff open it', async ({ page }) => {
+  await page.goto('/contact');
+  await page.getByLabel('Your name').fill('Parent Example');
+  await page.getByLabel('Email').fill('parent@example.invalid');
+  await page.getByLabel('Message').fill('Is there parking?');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByRole('heading', { name: 'Message sent' })).toBeVisible();
+  await login(page, 'admin');
+  await page.goto('/admin');
+  const tab = page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: /^Inquiries/ });
+  await expect(tab).toHaveAccessibleName(/1 new/);
+  await expectNoA11yViolations(page);
+  await tab.click();
+  await expect(page.getByText('Is there parking?')).toBeVisible();
+  await expect(tab).toHaveAccessibleName('Inquiries');
+  // Setting it back to "new" keeps the reminder.
+  await page.getByLabel('Status').selectOption('new');
+  await expect(tab).toHaveAccessibleName(/1 new/);
+});
+
+test('admin tournament list opens to the full list and closes again', async ({ page }) => {
+  await login(page, 'admin');
+  await page.route('**/api/admin/tournaments', async (route) => {
+    const r = await route.fetch();
+    const [first] = await r.json();
+    await route.fulfill({ response: r, json: Array.from({ length: 11 }, (_, i) => ({ ...first, id: `${i}`, title: `Listed event ${i + 1}` })) });
+  });
+  await page.goto('/admin/tournaments');
+  const listed = page.getByRole('link', { name: /^Listed event/ });
+  await expect(listed).toHaveCount(8);
+  await page.getByRole('button', { name: 'See more' }).click();
+  await expect(listed).toHaveCount(11);
+  await page.getByRole('button', { name: 'See less' }).click();
+  await expect(listed).toHaveCount(8);
+  await expect(page.getByRole('button', { name: 'See more' })).toBeFocused();
 });

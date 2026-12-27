@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One-command local setup + run:  npm start   (add `-- --reset` to reload fresh DEMO data)
+// One-command local setup + run:  npm start   (add `-- --reset` to reload fresh local data)
 // Uses only Node built-ins so it works before `npm install`. Never touches production.
 import { execSync, spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -73,14 +73,14 @@ ok('Database ready on localhost:5442');
 step('Applying migrations');
 run('npm run db:migrate --silent');
 
-// 5. DEMO data: seed on first run only, unless --reset
+// 5. Local data: seed on first run only, unless --reset
 const count = quiet(`docker compose exec -T db psql -U fivediamonds -d fivediamonds -tAc "select count(*) from tournaments"`);
 const empty = count.status !== 0 || Number(count.stdout.trim()) === 0;
 if (empty || reset) {
-  step(reset ? 'Resetting DEMO data (--reset)' : 'Loading DEMO data (first run)');
+  step(reset ? 'Resetting local data (--reset)' : 'Loading local data (first run)');
   run('npm run db:seed --silent');
 } else {
-  step('DEMO data');
+  step('Local data');
   ok('Keeping your existing local data (use `npm start -- --reset` for a fresh copy)');
 }
 

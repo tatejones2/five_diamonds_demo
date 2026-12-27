@@ -1,6 +1,6 @@
 import type { Paginated, PublicTournamentSummary } from '@fd/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { CalendarDays, ChevronLeft, ChevronRight, List, Search } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, List, Search, SlidersHorizontal } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { TournamentCard } from '../../components/TournamentCard';
@@ -17,6 +17,8 @@ export default function Tournaments() {
   const view = params.get('view') === 'calendar' ? 'calendar' : 'list';
   const page = Number(params.get('page') ?? 1);
   const [q, setQ] = useState(params.get('q') ?? '');
+  const [showFilters, setShowFilters] = useState(false);
+  const activeFilters = ['ageLabel', 'venue', 'availability'].filter((k) => params.get(k)).length;
 
   const set = (k: string, v: string | null) => {
     const next = new URLSearchParams(params);
@@ -37,55 +39,64 @@ export default function Tournaments() {
 
   return (
     <div className="container-page py-10">
-      <PageHeader eyebrow="Find a Tournament" title="Tournaments" description="Search by date, age group and ballpark. Times shown in Eastern." />
+      <PageHeader title="Tournaments" description="Search by date, age group and ballpark. Times shown in Eastern." />
 
       <form
         role="search"
-        className="card mb-6 grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end"
+        className="mb-5 grid grid-cols-[minmax(0,1fr)_auto_auto] items-end gap-x-2 gap-y-4 sm:mb-8 sm:grid-cols-2 sm:items-stretch sm:gap-4 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end"
         onSubmit={(e) => {
           e.preventDefault();
           set('q', q.trim() || null);
         }}
       >
         <TextField label="Search" placeholder="Tournament name" value={q} onChange={(e) => setQ(e.target.value)} type="search" />
-        <SelectField label="Age group" value={params.get('ageLabel') ?? ''} onChange={(e) => set('ageLabel', e.target.value || null)}>
-          <option value="">All ages</option>
-          {AGE_OPTIONS.map((a) => (
-            <option key={a}>{a}</option>
-          ))}
-        </SelectField>
-        <SelectField label="Facility" value={params.get('venue') ?? ''} onChange={(e) => set('venue', e.target.value || null)}>
-          <option value="">All facilities</option>
-          {venues.data?.map((v) => (
-            <option key={v.slug} value={v.slug}>
-              {v.name}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField label="Availability" value={params.get('availability') ?? 'any'} onChange={(e) => set('availability', e.target.value === 'any' ? null : e.target.value)}>
-          <option value="any">Any</option>
-          <option value="open">Open spots</option>
-          <option value="full">Full / waitlist</option>
-        </SelectField>
-        <Button type="submit">
+        {/* Phones: search stays in view and the three filters open from a button. */}
+        <Button type="submit" variant="secondary" className="sm:hidden" aria-label="Search">
+          <Search className="size-4" aria-hidden />
+        </Button>
+        <Button variant="secondary" className="sm:hidden" aria-expanded={showFilters} aria-controls="tournament-filters" onClick={() => setShowFilters((s) => !s)}>
+          <SlidersHorizontal className="size-4" aria-hidden /> Filters{activeFilters > 0 && ` (${activeFilters})`}
+        </Button>
+        <div id="tournament-filters" className={cx('col-span-3 gap-4 sm:contents', showFilters ? 'grid' : 'hidden')}>
+          <SelectField label="Age group" value={params.get('ageLabel') ?? ''} onChange={(e) => set('ageLabel', e.target.value || null)}>
+            <option value="">All ages</option>
+            {AGE_OPTIONS.map((a) => (
+              <option key={a}>{a}</option>
+            ))}
+          </SelectField>
+          <SelectField label="Facility" value={params.get('venue') ?? ''} onChange={(e) => set('venue', e.target.value || null)}>
+            <option value="">All facilities</option>
+            {venues.data?.map((v) => (
+              <option key={v.slug} value={v.slug}>
+                {v.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField label="Availability" value={params.get('availability') ?? 'any'} onChange={(e) => set('availability', e.target.value === 'any' ? null : e.target.value)}>
+            <option value="any">Any</option>
+            <option value="open">Open spots</option>
+            <option value="full">Full / waitlist</option>
+          </SelectField>
+        </div>
+        <Button type="submit" className="max-sm:hidden">
           <Search className="size-4" aria-hidden /> Search
         </Button>
       </form>
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div role="tablist" aria-label="Time range" className="inline-flex rounded-lg border border-line bg-surface p-1">
           {(['upcoming', 'past', 'all'] as const).map((w) => (
-            <button key={w} role="tab" aria-selected={when === w} type="button" onClick={() => set('when', w === 'upcoming' ? null : w)} className={cx('rounded-md px-3.5 py-1.5 text-sm font-semibold capitalize', when === w ? 'bg-brand-navy text-white' : 'text-ink-muted hover:text-ink')}>
+            <button key={w} role="tab" aria-selected={when === w} type="button" onClick={() => set('when', w === 'upcoming' ? null : w)} className={cx('rounded-md px-2.5 py-1.5 text-sm font-semibold capitalize sm:px-3.5', when === w ? 'bg-brand-sky text-ink' : 'text-ink-muted hover:text-ink')}>
               {w}
             </button>
           ))}
         </div>
         <div className="inline-flex rounded-lg border border-line bg-surface p-1" role="group" aria-label="View">
-          <button type="button" aria-pressed={view === 'list'} onClick={() => set('view', null)} className={cx('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold', view === 'list' ? 'bg-surface-sunk text-ink' : 'text-ink-muted')}>
-            <List className="size-4" aria-hidden /> List
+          <button type="button" aria-pressed={view === 'list'} onClick={() => set('view', null)} className={cx('inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-semibold sm:px-3', view === 'list' ? 'bg-brand-sky text-ink' : 'text-ink-muted hover:text-ink')}>
+            <List className="size-4 max-sm:hidden" aria-hidden /> List
           </button>
-          <button type="button" aria-pressed={view === 'calendar'} onClick={() => set('view', 'calendar')} className={cx('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold', view === 'calendar' ? 'bg-surface-sunk text-ink' : 'text-ink-muted')}>
-            <CalendarDays className="size-4" aria-hidden /> Calendar
+          <button type="button" aria-pressed={view === 'calendar'} onClick={() => set('view', 'calendar')} className={cx('inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-semibold sm:px-3', view === 'calendar' ? 'bg-brand-sky text-ink' : 'text-ink-muted hover:text-ink')}>
+            <CalendarDays className="size-4 max-sm:hidden" aria-hidden /> Calendar
           </button>
         </div>
       </div>
@@ -99,7 +110,20 @@ export default function Tournaments() {
       ) : list.isError ? (
         <ErrorState error={list.error} retry={() => list.refetch()} />
       ) : list.data.items.length === 0 ? (
-        <EmptyState icon={<CalendarDays className="size-6" />} title="No tournaments match">
+        <EmptyState
+          title="No tournaments match"
+          action={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setQ('');
+                setParams({}, { replace: true });
+              }}
+            >
+              Clear filters
+            </Button>
+          }
+        >
           Try a different age group or facility, or look at past events.
         </EmptyState>
       ) : view === 'calendar' ? (
@@ -146,12 +170,12 @@ function CalendarView({ items }: { items: PublicTournamentSummary[] }) {
   const monthEvents = items.filter((t) => t.startsOn.slice(0, 7) <= key(1).slice(0, 7) && t.endsOn.slice(0, 7) >= key(1).slice(0, 7));
 
   return (
-    <div className="card p-4">
+    <div>
       <div className="mb-4 flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={() => move(-1)} aria-label="Previous month">
           <ChevronLeft className="size-5" />
         </Button>
-        <h2 className="text-xl font-semibold uppercase" aria-live="polite">
+        <h2 className="text-xl font-bold" aria-live="polite">
           {label}
         </h2>
         <Button variant="ghost" size="sm" onClick={() => move(1)} aria-label="Next month">
@@ -161,7 +185,7 @@ function CalendarView({ items }: { items: PublicTournamentSummary[] }) {
       {/* Grid for wide screens; the list below is the accessible equivalent and the mobile view. */}
       <div className="hidden grid-cols-7 gap-px overflow-hidden rounded-lg border border-line bg-line md:grid" aria-hidden>
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-          <div key={d} className="bg-surface-alt py-2 text-center text-xs font-semibold uppercase text-ink-muted">
+          <div key={d} className="bg-surface-alt py-2 text-center text-sm font-semibold text-ink-muted">
             {d}
           </div>
         ))}
@@ -172,7 +196,7 @@ function CalendarView({ items }: { items: PublicTournamentSummary[] }) {
           <div key={i} className="min-h-24 bg-surface p-1.5">
             <div className="tabular text-xs font-semibold text-ink-subtle">{i + 1}</div>
             {on(i + 1).map((t) => (
-              <Link key={t.id} to={`/tournaments/${t.slug}`} tabIndex={-1} className="mt-1 block truncate rounded bg-brand-navy px-1.5 py-0.5 text-[11px] font-semibold text-white">
+              <Link key={t.id} to={`/tournaments/${t.slug}`} tabIndex={-1} className="mt-1 block truncate rounded bg-brand-sky px-1.5 py-0.5 text-xs font-semibold text-ink">
                 {t.title}
               </Link>
             ))}
@@ -183,7 +207,7 @@ function CalendarView({ items }: { items: PublicTournamentSummary[] }) {
         {monthEvents.length === 0 && <li className="text-sm text-ink-muted">No tournaments this month.</li>}
         {monthEvents.map((t) => (
           <li key={t.id}>
-            <Link to={`/tournaments/${t.slug}`} className="font-semibold text-brand-navy underline">
+            <Link to={`/tournaments/${t.slug}`} className="font-semibold text-brand-sky-ink underline">
               {t.title}
             </Link>{' '}
             <span className="text-sm text-ink-muted">

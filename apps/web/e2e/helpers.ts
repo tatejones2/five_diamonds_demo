@@ -1,14 +1,26 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Cookie, type Page } from '@playwright/test';
 
 export const DEMO_PASSWORD = 'demo-password-2026';
 
+// The API allows 8 sign-ins a minute, so each account signs in once and later tests reuse its session.
+const sessions = new Map<string, Cookie[]>();
+
 export async function login(page: Page, who: string) {
+  const saved = sessions.get(who);
+  if (saved) {
+    await page.context().clearCookies();
+    await page.context().addCookies(saved);
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/dashboard/);
+    return;
+  }
   await page.goto('/auth/login');
   await page.getByLabel('Email').fill(`${who}@demo.5diamonds.invalid`);
   await page.getByLabel('Password').fill(DEMO_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL(/\/dashboard/);
+  sessions.set(who, await page.context().cookies());
 }
 
 export async function expectNoA11yViolations(page: Page) {

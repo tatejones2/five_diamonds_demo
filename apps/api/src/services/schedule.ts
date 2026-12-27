@@ -29,6 +29,7 @@ import {
 import { audit } from '../lib/audit';
 import type { AuthedContext } from '../lib/context';
 import { ApiError, notFound, versionConflict } from '../lib/errors';
+import { swapReplacedBrackets } from './brackets';
 import { lockTournament } from './tournaments';
 
 export type GameRow = typeof games.$inferSelect;
@@ -111,7 +112,7 @@ async function eligibleTeams(tx: DbOrTx, tournamentId: string, statuses: Registr
   return map;
 }
 
-async function tournamentFieldIds(tx: DbOrTx, tournamentId: string) {
+export async function tournamentFieldIds(tx: DbOrTx, tournamentId: string) {
   const rows = await tx
     .select({ id: fields.id })
     .from(fields)
@@ -343,6 +344,7 @@ export async function publishSchedule(ctx: AuthedContext, tournamentId: string, 
       await tx.update(games).set({ published: proj, publishedAt: now, updatedAt: now }).where(eq(games.id, g.id));
       await tx.insert(gameVersions).values({ gameId: g.id, kind: 'schedule_publish', scheduleVersionId: sv!.id, snapshot: proj, actorUserId: ctx.user.id, reason: input.note });
     }
+    await swapReplacedBrackets(tx, ctx, tournamentId);
     await tx.update(tournaments).set({ schedulePublishedAt: now }).where(eq(tournaments.id, tournamentId));
     await audit(tx, ctx, {
       action: 'schedule.publish',

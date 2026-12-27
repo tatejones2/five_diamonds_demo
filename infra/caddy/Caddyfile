@@ -9,8 +9,8 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		X-Frame-Options "DENY"
-		# No third-party scripts or trackers (spec §17). Fonts are self-hosted.
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		# No third-party scripts (spec §17); the only outside frame is the homepage's Facebook box. Fonts are self-hosted.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src https://www.facebook.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 		-Server
 	}
 
@@ -25,10 +25,11 @@
 	redir /calendar /tournaments?view=calendar permanent
 	redir /history /about permanent
 	redir /expansion /get-involved permanent
-	redir /photos /media permanent
-	redir /photos/* /media permanent
-	redir /videos /media permanent
-	redir /videos/* /media permanent
+	# Not permanent: a gallery page may come later (OWNER_QUESTIONS Q11).
+	redir /photos /
+	redir /photos/* /
+	redir /videos /
+	redir /videos/* /
 	redir /register /tournaments permanent
 	redir /stats /game-day permanent
 	redir /news.rss /news permanent

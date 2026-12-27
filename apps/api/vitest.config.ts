@@ -13,6 +13,10 @@ export default defineConfig({
       APP_ORIGIN: 'http://localhost:5173',
       MAIL_DRIVER: 'dev-mailbox',
       PAYMENT_PROVIDER: 'simulated',
+      STORAGE_LOCAL_DIR: '.uploads/test',
+      // Keep the verification flow covered so it can be switched back on (ADR-020).
+      // The verification-off path is covered by the E2E coach sign-up flow.
+      EMAIL_VERIFICATION_REQUIRED: 'true',
     },
   },
 });

@@ -1,6 +1,7 @@
 import {
   ACTIVE_REGISTRATION_STATUSES,
   CAPACITY_HOLDING_STATUSES,
+  registrationState,
   REGISTRATION_TRANSITIONS,
   STATUS_LABELS,
   type AdminRegistrationDto,
@@ -31,7 +32,6 @@ import { uniqueViolation } from '../lib/pg';
 import { loadOwnTeam } from '../lib/policy';
 import { enqueueEmail } from './mailer';
 import { currentRosterEntries, writeSnapshot } from './teams';
-import { registrationState } from './tournaments';
 import { config } from '../config';
 
 const CODE_ALPHABET = 'ACDEFGHJKLMNPQRTUVWXY34679'; // no 0/O, 1/I/L, 2/Z, 5/S, 8/B
@@ -66,6 +66,7 @@ export async function createRegistration(
       throw new ApiError('DUPLICATE_REGISTRATION', `${team.name} is already registered in this division (${STATUS_LABELS.registration[dup.status]}).`, { registrationId: dup.id });
     }
 
+    if (division.capacity === null) throw new ApiError('REGISTRATION_CLOSED', `${division.name} isn't taking teams yet.`);
     const [held] = await tx
       .select({ n: sql<number>`count(*)`.mapWith(Number) })
       .from(registrations)
@@ -284,7 +285,7 @@ export async function changeRegistrationStatus(
         .select({ n: sql<number>`count(*)`.mapWith(Number) })
         .from(registrations)
         .where(and(eq(registrations.divisionId, division.id), inArray(registrations.status, [...CAPACITY_HOLDING_STATUSES])));
-      if ((held?.n ?? 0) >= division.capacity) {
+      if (division.capacity !== null && (held?.n ?? 0) >= division.capacity) {
         if (!(opts.byStaff && input.overrideCapacity)) {
           throw new ApiError('CAPACITY_FULL', `${division.name} is full (${division.capacity} teams). Raise the capacity or confirm with an explicit override.`);
         }

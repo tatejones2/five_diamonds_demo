@@ -13,8 +13,12 @@ export function useAuthActions() {
   const refresh = () => qc.invalidateQueries();
   const origin = window.location.origin;
   return {
-    signUp: (b: { name: string; email: string; password: string }) =>
-      api('/auth/sign-up/email', { body: { ...b, callbackURL: `${origin}/auth/verify-email?verified=1` } }),
+    /** Returns a session token when the server signs the user in right away (email verification off). */
+    signUp: async (b: { name: string; email: string; password: string }) => {
+      const r = await api<{ token: string | null }>('/auth/sign-up/email', { body: { ...b, callbackURL: `${origin}/auth/verify-email?verified=1` } });
+      if (r?.token) await refresh();
+      return r;
+    },
     signIn: async (b: { email: string; password: string }) => {
       const r = await api<{ twoFactorRedirect?: boolean }>('/auth/sign-in/email', { body: b });
       await refresh();

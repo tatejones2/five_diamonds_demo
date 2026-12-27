@@ -3,6 +3,7 @@ export {
   formatDateRange,
   formatEasternDay,
   formatEasternLongDay,
+  formatEasternRelativeDay,
   formatEasternStamp,
   formatEasternTime,
   easternDateKey,

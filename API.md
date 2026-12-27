@@ -35,7 +35,7 @@ behavior and permissions.
 
 ## Permission legend
 
-`public` = anyone · `user` = verified adult account (manager) · `owner` = user who owns the team/registration ·
+`public` = anyone · `user` = signed-in adult account (manager; must be email-verified when `EMAIL_VERIFICATION_REQUIRED=true`) · `owner` = user who owns the team/registration ·
 `director(T)` = super admin, org-wide director, or director assigned to tournament T ·
 `org-director` = super admin or org-wide director · `scorer(G)` = director(T) or scorekeeper for T **assigned to game G** ·
 `editor` = super admin or content editor · `admin` = super admin. All checks are in `apps/api/src/lib/policy.ts`.
@@ -48,8 +48,9 @@ behavior and permissions.
 | GET | `/me` | Session user + roles, or `user: null`. |
 | GET | `/tournaments?when=upcoming\|past\|all&q&ageLabel&venue&availability=open\|full\|any&from&to&page&pageSize` | Published only. Drafts never appear. |
 | GET | `/tournaments/:slug` | Detail + divisions (spots shown only while registration is open) + active alerts. |
-| GET | `/tournaments/:slug/games?division&date&team&field` | **Published projection only.** |
+| GET | `/tournaments/:slug/games?division&date&team&field` | **Published projection only.** `unpostedDivisionIds` lists divisions with only draft games (ids, never the games). |
 | GET | `/tournaments/:slug/teams` | Confirmed team names (if `publicTeamNames`). Never rosters. |
+| GET | `/tournaments/:slug/teams/:teamId` | One confirmed team with the `roster` it submitted to this event: `{playerName, jerseyNumber}` only. 404 if `publicTeamNames` is off. |
 | GET | `/tournaments/:slug/standings` | From final pool games. `official` false until tie-breakers are signed off. |
 | GET | `/tournaments/:slug/brackets` | Published brackets. Games use the published projection. |
 | GET | `/tournaments/:slug/announcements` | `{ active, history }` |
@@ -118,6 +119,7 @@ a password reset revokes other sessions.
 | GET | `/my-games` | staff (scorekeepers see assigned games only) |
 | POST | `/game-assignments` `{email\|userId, gameIds}` | director(T). Assignee must hold the scorekeeper role for T. |
 | GET/POST | `/tournaments/:id/brackets` | director(T) |
+| POST | `/tournaments/:id/brackets/generate` `{format, divisionIds, poolGames, advance, firstStart, lastStart, replace, dryRun}` | director(T). Creates drafts for whole divisions; `dryRun` only returns the plan. |
 | POST | `/brackets/:id/seeds` · `/schedule-matchup` · `/override` · `/publish` · DELETE `/brackets/:id` | director(T) |
 
 **Notices, staff, audit**
@@ -130,9 +132,14 @@ a password reset revokes other sessions.
 | GET | `/audit-events?tournamentId&before&limit` | director(T), or admin for the global log |
 | GET | `/overview` | staff |
 
+**Homepage photos** (`super_admin`): `/homepage-photos` (GET, POST multipart optional `altText`, `isDemo`, then `file` ≤15 MB),
+`/homepage-photos/order` (PUT all ids), `/homepage-photos/:id` (PATCH with `version`, DELETE). Public: `GET /homepage-photos`,
+`GET /photos/:key/:width.webp`.
+
 **Content** (`editor`): `/content/pages`, `/content/pages/:key` (PUT draft, POST `/publish`),
 `/content/revisions/:type/:id`, `/news`, `/news/:id`, `/news/:id/publish`, `/sponsors[/:id]`,
-`/staff-profiles[/:id]`, `/faqs[/:id]`, `/inquiries`, `/inquiries/:id/status`.
+`/staff-profiles[/:id]`, `/faqs[/:id]`, `/inquiries`, `/inquiries/unseen-count`,
+`/inquiries/seen` (POST ids), `/inquiries/:id/status`.
 
 ## Webhooks & dev
 

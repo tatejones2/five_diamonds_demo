@@ -57,6 +57,25 @@ describe('contact form (spec §12)', () => {
     expect((await anon.get('/api/admin/inquiries')).statusCode).toBe(401);
     expect(json(await editor.get('/api/admin/inquiries'))).toHaveLength(1);
   });
+
+  it('counts unseen messages until staff see them, and leaves handled ones alone', async () => {
+    const add = async (message: string) => (await db.insert(contactSubmissions).values({ name: 'Parent Example', email: 'parent@example.invalid', topic: 'general', message }).returning())[0]!.id;
+    const unseen = async () => json(await editor.get('/api/admin/inquiries/unseen-count')).count as number;
+    const before = await unseen();
+    const [a, b, later] = [await add('One'), await add('Two'), await add('Arrived later')];
+    expect(await unseen()).toBe(before + 3);
+    expectStatus(await editor.post(`/api/admin/inquiries/${b}/status`, { status: 'closed' }), 200);
+    expectStatus(await editor.post('/api/admin/inquiries/seen', { ids: [a, b] }), 200);
+    const status = Object.fromEntries((await db.select().from(contactSubmissions)).map((r) => [r.id, r.status]));
+    expect([status[a], status[b], status[later]]).toEqual(['seen', 'closed', 'new']);
+    expect(await unseen()).toBe(before + 1);
+
+    const manager = await makeUser();
+    for (const who of [anon, manager]) {
+      expect((await who.get('/api/admin/inquiries/unseen-count')).statusCode).toBe(who === anon ? 401 : 403);
+      expect((await who.post('/api/admin/inquiries/seen', { ids: [later] })).statusCode).toBe(who === anon ? 401 : 403);
+    }
+  });
 });
 
 describe('SEO', () => {

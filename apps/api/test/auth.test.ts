@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { anon, cookiesFrom, expectStatus, freshDb, json, makeUser, PASSWORD, request } from './helpers';
 import { getApp } from './helpers';
 import { setMailAdapter, getMailAdapter } from '../src/services/mailer';
+import { loadConfig } from '../src/config';
 
 beforeAll(freshDb);
 
@@ -43,6 +44,15 @@ describe('account lifecycle (spec §16 coach 1)', () => {
     const c = await makeUser();
     expectStatus(await c.post('/api/auth/sign-out', {}), 200);
     expect((await c.get('/api/me/teams')).statusCode).toBe(401);
+  });
+});
+
+describe('email verification setting (ADR-020)', () => {
+  const prodEnv = { NODE_ENV: 'production', DATABASE_URL: 'postgres://x@localhost/x', AUTH_SECRET: 'x'.repeat(32), APP_ORIGIN: 'https://example.com', MAIL_DRIVER: 'smtp', STORAGE_DRIVER: 's3' };
+  it('is off by default and refused in production', () => {
+    expect(loadConfig({ DATABASE_URL: prodEnv.DATABASE_URL, AUTH_SECRET: prodEnv.AUTH_SECRET }).EMAIL_VERIFICATION_REQUIRED).toBe(false);
+    expect(() => loadConfig(prodEnv)).toThrow(/EMAIL_VERIFICATION_REQUIRED/);
+    expect(loadConfig({ ...prodEnv, EMAIL_VERIFICATION_REQUIRED: 'true' }).EMAIL_VERIFICATION_REQUIRED).toBe(true);
   });
 });
 

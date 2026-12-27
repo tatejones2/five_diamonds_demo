@@ -10,7 +10,7 @@ export default function SimulatedCheckout() {
   const m = useMutation({ mutationFn: (outcome: 'payment.succeeded' | 'payment.failed') => api('/dev/simulated-payment', { body: { providerReference: ref, outcome } }) });
   return (
     <div className="container-page max-w-lg py-12">
-      <PageHeader eyebrow="Development only" title="Simulated checkout" />
+      <PageHeader title="Simulated checkout" />
       <Card className="space-y-4 p-6">
         <Alert tone="warn" title="This is not a real payment page.">It simulates a provider sending a signed server-to-server confirmation. Real checkout will redirect to the chosen provider.</Alert>
         <p className="text-sm">Registration <strong>{p.get('code')}</strong></p>

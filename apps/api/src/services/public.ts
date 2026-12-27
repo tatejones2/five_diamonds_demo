@@ -1,21 +1,25 @@
 // Public read models. Every function returns an explicit safe projection (spec §14):
-// no player names, contact details, payment data, or draft/unpublished records.
+// no contact details, payment data, or draft/unpublished records.
+// Player names appear only in publicTeam (ADR-029).
 import {
   computeStandings,
+  currentTournamentStatus,
   easternDateKey,
-  PUBLIC_TOURNAMENT_STATUSES,
+  feeRangeLabel,
+  registrationState,
   winnerSide,
   type Paginated,
   type PublicDivision,
   type PublicGame,
   type PublicSchedule,
   type PublicStandingsDivision,
+  type PublicTeamPage,
   type PublicTeamRef,
   type PublicTournamentDetail,
   type PublicTournamentSummary,
   type PublicVenueRef,
 } from '@fd/shared';
-import { and, asc, count, desc, eq, exists, gte, ilike, inArray, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, gte, ilike, inArray, isNotNull, isNull, lt, notInArray, sql } from 'drizzle-orm';
 import { db } from '../db/client';
 import {
   bracketMatchups,
@@ -25,6 +29,7 @@ import {
   games,
   registrations,
   teams,
+  tournamentRosterSnapshots,
   tournaments,
   tournamentVenues,
   venues,
@@ -32,7 +37,7 @@ import {
 } from '../db/schema';
 import { notFound } from '../lib/errors';
 import { activeAlerts } from './announcements';
-import { divisionCounts, registrationState } from './tournaments';
+import { divisionCounts, isPublicTournament } from './tournaments';
 
 type TournamentRow = typeof tournaments.$inferSelect;
 const todayEastern = () => easternDateKey(new Date());
@@ -58,15 +63,17 @@ async function publicDivisions(t: TournamentRow): Promise<PublicDivision[]> {
   const open = registrationState(t) === 'open';
   return divs.map((d) => {
     const held = counts.get(d.id)?.held ?? 0;
-    const isFull = held >= d.capacity;
+    const isFull = d.capacity !== null && held >= d.capacity;
     return {
       id: d.id,
       name: d.name,
       ageLabel: d.ageLabel,
       classification: d.classification,
+      entryFeeCents: d.entryFeeCents,
       capacity: d.capacity,
       // Spots are shown only while registration is open, when the count is authoritative (spec §4).
-      spotsRemaining: open ? Math.max(0, d.capacity - held) : null,
+      spotsRemaining: open && d.capacity !== null ? Math.max(0, d.capacity - held) : null,
+      teamsEntered: held,
       isFull,
       waitlistAvailable: open && isFull && t.waitlistEnabled,
       gameFormat: d.gameFormat,
@@ -80,12 +87,13 @@ function summarize(t: TournamentRow, divs: PublicDivision[], vs: PublicVenueRef[
     id: t.id,
     slug: t.slug,
     title: t.title,
-    status: t.status,
+    status: currentTournamentStatus(t),
     startsOn: t.startsOn,
     endsOn: t.endsOn,
     region: t.region,
     summary: t.summary,
     category: t.category,
+    feeRange: feeRangeLabel(divs.map((d) => d.entryFeeCents)),
     feeInfo: t.feeInfo,
     registrationOpensAt: t.registrationOpensAt?.toISOString() ?? null,
     registrationClosesAt: t.registrationClosesAt?.toISOString() ?? null,
@@ -110,7 +118,7 @@ export async function listPublicTournaments(q: {
   pageSize: number;
 }): Promise<Paginated<PublicTournamentSummary>> {
   const today = todayEastern();
-  const conds = [inArray(tournaments.status, [...PUBLIC_TOURNAMENT_STATUSES])];
+  const conds = [isPublicTournament];
   if (q.when === 'upcoming') conds.push(gte(tournaments.endsOn, today));
   if (q.when === 'past') conds.push(lt(tournaments.endsOn, today));
   if (q.from) conds.push(gte(tournaments.endsOn, q.from));
@@ -143,9 +151,9 @@ export async function listPublicTournaments(q: {
 }
 
 export async function getPublicTournamentRow(slug: string, opts: { allowDraft?: boolean } = {}) {
-  const [t] = await db.select().from(tournaments).where(eq(tournaments.slug, slug));
   // Drafts are invisible publicly, even by exact slug (spec §7).
-  if (!t || (!opts.allowDraft && !PUBLIC_TOURNAMENT_STATUSES.includes(t.status))) throw notFound('Tournament');
+  const [t] = await db.select().from(tournaments).where(and(eq(tournaments.slug, slug), opts.allowDraft ? undefined : isPublicTournament));
+  if (!t) throw notFound('Tournament');
   return t;
 }
 
@@ -156,6 +164,8 @@ export async function getPublicTournament(slug: string, opts: { allowDraft?: boo
   return {
     ...summarize(t, divs, vmap.get(t.id) ?? []),
     description: t.description,
+    gameGuarantee: t.gameGuarantee,
+    ageCutoff: t.ageCutoff,
     rulesText: t.rulesText,
     refundPolicyUrl: t.refundPolicyUrl,
     operationalContacts: t.operationalContacts,
@@ -241,6 +251,8 @@ export async function publicSchedule(slug: string, f: { division?: string; date?
   if (f.date) list = list.filter((g) => g.startsAt && easternDateKey(g.startsAt) === f.date);
   list.sort((a, b) => (a.startsAt ?? '9').localeCompare(b.startsAt ?? '9') || (a.field?.name ?? '').localeCompare(b.field?.name ?? ''));
   const [v] = await db.execute<{ n: number | null }>(sql`select max(version_number) as n from schedule_versions where tournament_id = ${t.id}`).then((r) => r.rows);
+  const shown = new Set(rows.map((r) => r.published.divisionId));
+  const drafted = await db.selectDistinct({ id: games.divisionId }).from(games).where(and(eq(games.tournamentId, t.id), isNull(games.published), isNull(games.deletedAt)));
   const lastUpdated = rows.reduce<Date | null>((m, r) => (!m || r.publishedAt > m ? r.publishedAt : m), null);
   return {
     tournamentId: t.id,
@@ -248,6 +260,7 @@ export async function publicSchedule(slug: string, f: { division?: string; date?
     versionNumber: v?.n ?? null,
     lastUpdatedAt: lastUpdated?.toISOString() ?? null,
     games: list,
+    unpostedDivisionIds: drafted.map((d) => d.id).filter((id) => !shown.has(id)),
   };
 }
 
@@ -320,13 +333,43 @@ export async function publicTeams(slug: string) {
   };
 }
 
+/** One confirmed team and the roster it submitted to this event, so a locked roster stays as it was locked. */
+export async function publicTeam(slug: string, teamId: string): Promise<PublicTeamPage> {
+  const t = await getPublicTournamentRow(slug);
+  if (!t.publicTeamNames) throw notFound('Team');
+  // Usually one row; a team may enter two divisions of the same event.
+  const rows = await db
+    .select({ registrationId: registrations.id, division: divisions.name, id: teams.id, name: teams.name, city: teams.city, state: teams.state })
+    .from(registrations)
+    .innerJoin(teams, eq(teams.id, registrations.teamId))
+    .innerJoin(divisions, eq(divisions.id, registrations.divisionId))
+    .where(and(eq(registrations.tournamentId, t.id), eq(registrations.teamId, teamId), eq(registrations.status, 'confirmed')))
+    .orderBy(asc(divisions.sortOrder));
+  const team = rows[0];
+  if (!team) throw notFound('Team');
+  const [snap] = await db
+    .select({ entries: tournamentRosterSnapshots.entries })
+    .from(tournamentRosterSnapshots)
+    .where(inArray(tournamentRosterSnapshots.registrationId, rows.map((r) => r.registrationId)))
+    .orderBy(desc(tournamentRosterSnapshots.createdAt), desc(tournamentRosterSnapshots.revision))
+    .limit(1);
+  return {
+    id: team.id,
+    name: team.name,
+    city: team.city,
+    state: team.state,
+    divisions: rows.map((r) => r.division),
+    roster: (snap?.entries ?? []).map(({ playerName, jerseyNumber }) => ({ playerName, jerseyNumber })),
+  };
+}
+
 export async function gameDay() {
   const today = todayEastern();
   const weekOut = easternDateKey(new Date(Date.now() + 7 * 86400_000));
   const rows = await db
     .select()
     .from(tournaments)
-    .where(and(inArray(tournaments.status, ['published_open', 'registration_closed', 'in_progress']), gte(tournaments.endsOn, today), sql`${tournaments.startsOn} <= ${weekOut}`))
+    .where(and(isPublicTournament, notInArray(tournaments.status, ['completed', 'canceled']), gte(tournaments.endsOn, today), sql`${tournaments.startsOn} <= ${weekOut}`))
     .orderBy(asc(tournaments.startsOn));
   const vmap = await venuesFor(rows.map((t) => t.id));
   return Promise.all(
@@ -335,9 +378,10 @@ export async function gameDay() {
         .select({ n: count() })
         .from(games)
         .where(and(eq(games.tournamentId, t.id), isNotNull(games.published), sql`(${games.published}->>'startsAt') is not null`));
+      const summary = summarize(t, await publicDivisions(t), vmap.get(t.id) ?? []);
       return {
-        ...summarize(t, await publicDivisions(t), vmap.get(t.id) ?? []),
-        isToday: t.startsOn <= today && t.endsOn >= today,
+        ...summary,
+        isToday: summary.status === 'in_progress',
         publishedGameCount: Number(c?.n ?? 0),
         activeAlerts: await activeAlerts(t.id),
       };

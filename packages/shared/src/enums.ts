@@ -3,6 +3,7 @@
 
 export const TOURNAMENT_STATUSES = [
   'draft',
+  'coming_soon',
   'published_open',
   'registration_closed',
   'in_progress',
@@ -13,21 +14,14 @@ export type TournamentStatus = (typeof TOURNAMENT_STATUSES)[number];
 
 /** Allowed lifecycle transitions. Reversals are permitted but always audited. */
 export const TOURNAMENT_TRANSITIONS: Record<TournamentStatus, readonly TournamentStatus[]> = {
-  draft: ['published_open', 'canceled'],
+  draft: ['published_open', 'coming_soon', 'canceled'],
+  coming_soon: ['published_open', 'canceled', 'draft'],
   published_open: ['registration_closed', 'in_progress', 'canceled', 'draft'],
   registration_closed: ['published_open', 'in_progress', 'canceled'],
   in_progress: ['completed', 'registration_closed', 'canceled'],
   completed: ['in_progress'],
   canceled: ['draft'],
 };
-
-export const PUBLIC_TOURNAMENT_STATUSES: readonly TournamentStatus[] = [
-  'published_open',
-  'registration_closed',
-  'in_progress',
-  'completed',
-  'canceled',
-];
 
 export const REGISTRATION_STATUSES = [
   'draft',
@@ -130,6 +124,7 @@ export type ContentStatus = (typeof CONTENT_STATUSES)[number];
 export const STATUS_LABELS = {
   tournament: {
     draft: 'Draft',
+    coming_soon: 'Registration opening soon',
     published_open: 'Registration Open',
     registration_closed: 'Registration Closed',
     in_progress: 'In Progress',

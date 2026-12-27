@@ -2,6 +2,8 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+const api = `http://localhost:${process.env.API_PORT ?? 4000}`;
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Pre-bundle deps used only by lazy routes so the dev server never force-reloads mid-session.
@@ -10,9 +12,9 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     // Same-origin API in development (ADR-006). Production uses a reverse proxy.
-    proxy: { '/api': { target: 'http://localhost:4000', changeOrigin: false }, '/sitemap.xml': { target: 'http://localhost:4000' } },
+    proxy: { '/api': { target: api, changeOrigin: false }, '/sitemap.xml': { target: api } },
   },
-  preview: { port: 4173, proxy: { '/api': { target: 'http://localhost:4000', changeOrigin: false } } },
+  preview: { port: 4173, proxy: { '/api': { target: api, changeOrigin: false } } },
   build: {
     sourcemap: true,
     target: 'es2022',

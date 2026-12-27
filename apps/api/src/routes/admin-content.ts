@@ -10,7 +10,9 @@ import { parse } from '../lib/validate';
 import {
   adminNews,
   adminPages,
+  countUnseenInquiries,
   listInquiries,
+  markInquiriesSeen,
   publishPage,
   revisions,
   saveNews,
@@ -111,9 +113,18 @@ export const adminContentRoutes: FastifyPluginAsync = async (app) => {
     await editor(req);
     return listInquiries();
   });
+  app.get('/inquiries/unseen-count', async (req) => {
+    await editor(req);
+    return { count: await countUnseenInquiries() };
+  });
+  app.post('/inquiries/seen', async (req) => {
+    await editor(req);
+    await markInquiriesSeen(parse(z.object({ ids: z.array(z.uuid()).min(1).max(200) }), req.body).ids);
+    return { ok: true };
+  });
   app.post('/inquiries/:id/status', async (req) => {
     const ctx = await editor(req);
-    const { status } = parse(z.object({ status: z.enum(['new', 'in_progress', 'closed', 'spam']) }), req.body);
+    const { status } = parse(z.object({ status: z.enum(['new', 'seen', 'in_progress', 'closed', 'spam']) }), req.body);
     return setInquiryStatus(ctx, parse(idParam, req.params).id, status);
   });
 };

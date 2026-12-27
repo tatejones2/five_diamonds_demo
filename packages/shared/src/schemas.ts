@@ -13,6 +13,8 @@ import {
   STAFF_ROLES,
   TOURNAMENT_STATUSES,
 } from './enums';
+import { SUPPORTED_BRACKET_FORMATS } from './bracket';
+import { TOURNAMENT_FORMATS } from './generate';
 import { TIEBREAKERS } from './results';
 
 export const ERROR_CODES = [
@@ -97,6 +99,8 @@ export const tournamentInput = z
     registrationClosesAt: z.iso.datetime({ offset: true }).nullish().transform((v) => v ?? null),
     rosterLocksAt: z.iso.datetime({ offset: true }).nullish().transform((v) => v ?? null),
     feeInfo: optionalText(500),
+    gameGuarantee: optionalText(100),
+    ageCutoff: optionalText(100),
     refundPolicyUrl: urlOrNull,
     rulesText: optionalText(20_000),
     operationalContacts: optionalText(1_000),
@@ -127,7 +131,10 @@ export const divisionInput = z.object({
   name: required(80),
   ageLabel: required(20),
   classification: optionalText(40),
-  capacity: z.number().int().min(1).max(256),
+  /** Per team. Null = not set. */
+  entryFeeCents: z.number().int().min(0).max(1_000_000).nullable().default(null),
+  /** Null = not decided yet; required before registration can open. */
+  capacity: z.number().int().min(1).max(256).nullable().default(null),
   rosterMin: z.number().int().min(0).max(60).nullable().default(null),
   rosterMax: z.number().int().min(1).max(60).nullable().default(null),
   allowDuplicateJersey: z.boolean().default(false),
@@ -269,9 +276,38 @@ export const gameOperationalUpdate = z.object({
 export const bracketCreate = z.object({
   divisionId: uuid,
   name: required(80),
+  format: z.enum(SUPPORTED_BRACKET_FORMATS).default('single_elimination'),
   size: z.number().int(),
   entrants: z.number().int(),
 });
+
+const generatorSettings = z.object({
+  format: z.enum(TOURNAMENT_FORMATS).default('pool_to_single_no_consolation'),
+  poolGames: z.number().int().min(2).max(3).default(2),
+  /** Teams that go on from pool play; null = all of them. */
+  advance: z.number().int().min(2).max(64).nullable().default(null),
+  fieldIds: z.array(uuid).min(1, 'Choose at least one field.').max(50),
+  /** Earliest start (Eastern) for each tournament day. */
+  startTimes: z.record(isoDate, wallTime),
+  /** Start-to-start minutes on a field, for every field the division uses. */
+  minutesBetweenStarts: z.number().int().min(15).max(360),
+  lastStart: wallTime.default('20:00'),
+});
+export type GeneratorSettings = z.output<typeof generatorSettings>;
+
+/** Generate pools, a bracket and a draft schedule for one division. */
+export const bracketGenerate = generatorSettings
+  .extend({
+    divisionId: uuid,
+    /** Replace the division's current games and brackets. */
+    replace: z.boolean().default(false),
+    /** Only report what would be created. */
+    dryRun: z.boolean().default(false),
+    /** From the dry run; required to save, so nothing is saved that the admin has not seen. */
+    previewToken: z.string().max(64).optional(),
+  })
+  .refine((v) => Object.values(v.startTimes).every((s) => s <= v.lastStart), { path: ['lastStart'], message: 'Must be after the earliest start times.' });
+export type BracketGenerateInput = z.output<typeof bracketGenerate>;
 
 export const bracketSeeding = z.object({
   version,
@@ -385,3 +421,23 @@ export const notificationPreferencesInput = z.object({
   emailRegistrationUpdates: z.boolean(),
   emailEventNotices: z.boolean(),
 });
+
+// ---- Homepage photos ----------------------------------------------------------------------
+
+export const PHOTO_MAX_BYTES = 15 * 1024 * 1024;
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+/** Optional: blank means the photo is decoration, and screen readers skip it. */
+export const photoAltText = z.string().trim().max(200);
+const percent = z.number().int().min(0).max(100);
+
+export const homepagePhotoUpdate = z.object({
+  version,
+  altText: photoAltText.optional(),
+  isVisible: z.boolean().optional(),
+  isDemo: z.boolean().optional(),
+  focusX: percent.optional(),
+  focusY: percent.optional(),
+});
+export type HomepagePhotoUpdate = z.output<typeof homepagePhotoUpdate>;
+/** Every photo's id, in the new order. */
+export const homepagePhotoOrder = z.object({ ids: z.array(uuid).max(500) });

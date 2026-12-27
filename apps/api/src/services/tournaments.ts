@@ -1,5 +1,8 @@
 import {
   CAPACITY_HOLDING_STATUSES,
+  currentTournamentStatus,
+  easternDateKey,
+  registrationState,
   TOURNAMENT_TRANSITIONS,
   type AdminDivision,
   type AdminTournament,
@@ -7,7 +10,7 @@ import {
   type TournamentInput,
   type TournamentStatus,
 } from '@fd/shared';
-import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../db/client';
 import { db } from '../db/client';
 import { divisions, games, organizations, registrations, tournaments, tournamentVenues } from '../db/schema';
@@ -19,12 +22,11 @@ import { uniqueViolation } from '../lib/pg';
 type TournamentRow = typeof tournaments.$inferSelect;
 type DivisionRow = typeof divisions.$inferSelect;
 
-export function registrationState(t: Pick<TournamentRow, 'status' | 'registrationOpensAt' | 'registrationClosesAt'>, now = new Date()) {
-  if (t.status !== 'published_open') return t.status === 'draft' ? ('not_yet_open' as const) : ('closed' as const);
-  if (t.registrationOpensAt && now < t.registrationOpensAt) return 'not_yet_open' as const;
-  if (t.registrationClosesAt && now >= t.registrationClosesAt) return 'closed' as const;
-  return 'open' as const;
-}
+/**
+ * Visible to the public: not a draft, and published at least once. An event canceled before it was
+ * ever published stays hidden; one canceled after publishing stays reachable.
+ */
+export const isPublicTournament = and(ne(tournaments.status, 'draft'), isNotNull(tournaments.publishedAt))!;
 
 async function defaultOrganizationId(tx: DbOrTx) {
   const [org] = await tx.select({ id: organizations.id }).from(organizations).limit(1);
@@ -52,6 +54,8 @@ const toRow = (d: TournamentInput) => ({
   registrationClosesAt: d.registrationClosesAt ? new Date(d.registrationClosesAt) : null,
   rosterLocksAt: d.rosterLocksAt ? new Date(d.rosterLocksAt) : null,
   feeInfo: d.feeInfo,
+  gameGuarantee: d.gameGuarantee,
+  ageCutoff: d.ageCutoff,
   refundPolicyUrl: d.refundPolicyUrl,
   rulesText: d.rulesText,
   operationalContacts: d.operationalContacts,
@@ -128,11 +132,14 @@ export async function transitionTournament(ctx: AuthedContext, id: string, versi
     if (!TOURNAMENT_TRANSITIONS[cur.status].includes(to)) {
       throw new ApiError('INVALID_TRANSITION', `A tournament can't move from ${cur.status} to ${to}.`);
     }
-    if (to === 'published_open') {
-      const [{ n }] = (await tx.select({ n: count() }).from(divisions).where(eq(divisions.tournamentId, id))) as [{ n: number }];
-      if (n === 0) throw new ApiError('INVALID_TRANSITION', 'Add at least one division before publishing.');
+    const publishes = to === 'published_open' || to === 'coming_soon';
+    if (publishes) {
+      const divs = await tx.select({ name: divisions.name, capacity: divisions.capacity }).from(divisions).where(eq(divisions.tournamentId, id)).orderBy(asc(divisions.sortOrder), asc(divisions.name));
+      if (divs.length === 0) throw new ApiError('INVALID_TRANSITION', 'Add at least one division before publishing.');
+      const unset = divs.filter((d) => d.capacity === null).map((d) => d.name);
+      if (to === 'published_open' && unset.length) throw new ApiError('INVALID_TRANSITION', `Set a team limit on the Divisions tab before opening registration. Missing: ${unset.join(', ')}.`);
     }
-    const isReversal = (cur.status === 'published_open' && to === 'draft') || (cur.status === 'completed' && to === 'in_progress') || (cur.status === 'canceled' && to === 'draft');
+    const isReversal = ((cur.status === 'published_open' || cur.status === 'coming_soon') && to === 'draft') || (cur.status === 'completed' && to === 'in_progress') || (cur.status === 'canceled' && to === 'draft');
     if (isReversal && !reason) throw new ApiError('VALIDATION_FAILED', 'A reason is required to reverse a status change.', { fields: { reason: 'Required' } });
     if (to === 'canceled' && !reason) throw new ApiError('VALIDATION_FAILED', 'A reason is required to cancel a tournament.', { fields: { reason: 'Required' } });
     const [t] = await tx
@@ -141,7 +148,8 @@ export async function transitionTournament(ctx: AuthedContext, id: string, versi
         status: to,
         version: cur.version + 1,
         updatedAt: new Date(),
-        publishedAt: to === 'published_open' && !cur.publishedAt ? new Date() : cur.publishedAt,
+        // Cleared when unpublished, so canceling a draft never makes it public.
+        publishedAt: to === 'draft' || (cur.status === 'draft' && to === 'canceled') ? null : publishes && !cur.publishedAt ? new Date() : cur.publishedAt,
       })
       .where(eq(tournaments.id, id))
       .returning();
@@ -157,6 +165,7 @@ const divisionRow = (d: DivisionInput) => ({
   name: d.name,
   ageLabel: d.ageLabel,
   classification: d.classification,
+  entryFeeCents: d.entryFeeCents,
   capacity: d.capacity,
   rosterMin: d.rosterMin,
   rosterMax: d.rosterMax,
@@ -171,12 +180,17 @@ const divisionRow = (d: DivisionInput) => ({
   sortOrder: d.sortOrder,
 });
 
+/** Clearing the limit while teams can register would stop registration without saying so. */
+function requireLimitWhileOpen(status: TournamentStatus | undefined, d: DivisionInput) {
+  if (status === 'published_open' && d.capacity === null) throw new ApiError('VALIDATION_FAILED', 'Registration is open, so this division needs a team limit.', { fields: { capacity: 'Required while registration is open' } });
+}
+
 export async function createDivision(ctx: AuthedContext, tournamentId: string, d: DivisionInput) {
   if (d.rosterMin !== null && d.rosterMax !== null && d.rosterMin > d.rosterMax) {
     throw new ApiError('VALIDATION_FAILED', 'Minimum roster size cannot exceed the maximum.', { fields: { rosterMin: 'Too large' } });
   }
   return db.transaction(async (tx) => {
-    await lockTournament(tx, tournamentId);
+    requireLimitWhileOpen((await lockTournament(tx, tournamentId)).status, d);
     try {
       const [row] = await tx.insert(divisions).values({ ...divisionRow(d), tournamentId }).returning();
       await audit(tx, ctx, { action: 'division.create', entityType: 'division', entityId: row!.id, tournamentId, summary: d.name });
@@ -193,8 +207,10 @@ export async function updateDivision(ctx: AuthedContext, divisionId: string, ver
     const [cur] = await tx.select().from(divisions).where(eq(divisions.id, divisionId)).for('update');
     if (!cur) throw notFound('Division');
     if (cur.version !== version) throw versionConflict();
+    const [t] = await tx.select({ status: tournaments.status }).from(tournaments).where(eq(tournaments.id, cur.tournamentId));
+    requireLimitWhileOpen(t?.status, d);
     const held = await heldSpots(tx, divisionId);
-    if (d.capacity < held) {
+    if (d.capacity !== null && d.capacity < held) {
       throw new ApiError('CONFLICT', `Capacity can't go below the ${held} teams already holding spots.`, { fields: { capacity: `Minimum ${held}` } });
     }
     const [row] = await tx
@@ -207,7 +223,7 @@ export async function updateDivision(ctx: AuthedContext, divisionId: string, ver
       entityType: 'division',
       entityId: divisionId,
       tournamentId: cur.tournamentId,
-      data: { before: { capacity: cur.capacity, tiebreakers: cur.tiebreakers, signedOff: cur.standingsSignedOff }, after: { capacity: d.capacity, tiebreakers: d.tiebreakers, signedOff: d.standingsSignedOff } },
+      data: { before: { entryFeeCents: cur.entryFeeCents, capacity: cur.capacity, tiebreakers: cur.tiebreakers, signedOff: cur.standingsSignedOff }, after: { entryFeeCents: d.entryFeeCents, capacity: d.capacity, tiebreakers: d.tiebreakers, signedOff: d.standingsSignedOff } },
     });
     return row!;
   });
@@ -254,6 +270,7 @@ export function toAdminDivision(d: DivisionRow, c?: { held: number; waitlisted: 
     name: d.name,
     ageLabel: d.ageLabel,
     classification: d.classification,
+    entryFeeCents: d.entryFeeCents,
     capacity: d.capacity,
     rosterMin: d.rosterMin,
     rosterMax: d.rosterMax,
@@ -294,7 +311,7 @@ export async function getAdminTournament(id: string): Promise<AdminTournament> {
     .from(games)
     .where(eq(games.tournamentId, id));
   return {
-    ...serializeTournament(t),
+    ...serializeTournament(t, isFull(divs, counts)),
     venueIds: venueRows.map((v) => v.venueId),
     divisions: divs.map((d) => toAdminDivision(d, counts.get(d.id))),
     counts: {
@@ -307,12 +324,17 @@ export async function getAdminTournament(id: string): Promise<AdminTournament> {
   };
 }
 
-export function serializeTournament(t: TournamentRow) {
+const isFull = (divs: DivisionRow[], counts: Awaited<ReturnType<typeof divisionCounts>>) => divs.length > 0 && divs.every((d) => d.capacity !== null && (counts.get(d.id)?.held ?? 0) >= d.capacity);
+
+export function serializeTournament(t: TournamentRow, allDivisionsFull: boolean) {
   return {
     id: t.id,
     slug: t.slug,
     title: t.title,
     status: t.status,
+    currentStatus: currentTournamentStatus(t),
+    registrationState: registrationState(t),
+    allDivisionsFull,
     startsOn: t.startsOn,
     endsOn: t.endsOn,
     region: t.region,
@@ -323,6 +345,8 @@ export function serializeTournament(t: TournamentRow) {
     registrationClosesAt: t.registrationClosesAt?.toISOString() ?? null,
     rosterLocksAt: t.rosterLocksAt?.toISOString() ?? null,
     feeInfo: t.feeInfo,
+    gameGuarantee: t.gameGuarantee,
+    ageCutoff: t.ageCutoff,
     refundPolicyUrl: t.refundPolicyUrl,
     rulesText: t.rulesText,
     operationalContacts: t.operationalContacts,
@@ -342,11 +366,15 @@ export function serializeTournament(t: TournamentRow) {
 
 export async function listAdminTournaments(scope: 'all' | string[]) {
   if (scope !== 'all' && scope.length === 0) return [];
+  const today = easternDateKey(new Date());
   const rows = await db
     .select()
     .from(tournaments)
     .where(scope === 'all' ? undefined : inArray(tournaments.id, scope))
-    .orderBy(sql`${tournaments.startsOn} desc`);
-  return rows.map(serializeTournament);
+    // Soonest first; finished events go below, most recent first.
+    .orderBy(sql`${tournaments.endsOn} < ${today}`, sql`case when ${tournaments.endsOn} >= ${today} then ${tournaments.startsOn} end`, desc(tournaments.startsOn), asc(tournaments.title));
+  const divs = rows.length ? await db.select().from(divisions).where(inArray(divisions.tournamentId, rows.map((t) => t.id))) : [];
+  const counts = await divisionCounts(db, divs.map((d) => d.id));
+  return rows.map((t) => serializeTournament(t, isFull(divs.filter((d) => d.tournamentId === t.id), counts)));
 }
 

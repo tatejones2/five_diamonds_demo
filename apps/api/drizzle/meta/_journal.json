@@ -8,6 +8,41 @@
       "when": 1792077651187,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798076526424,
+      "tag": "0001_double_elimination",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798130390599,
+      "tag": "0002_game_guarantee_age_cutoff",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798327735909,
+      "tag": "0003_division_fees_coming_soon",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798328949500,
+      "tag": "0004_division_bracket_generator",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798330954910,
+      "tag": "0005_homepage_photos",
+      "breakpoints": true
     }
   ]
 }

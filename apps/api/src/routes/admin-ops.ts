@@ -3,6 +3,7 @@ import {
   announcementInput,
   bracketCreate,
   bracketGameLink,
+  bracketGenerate,
   bracketOverride,
   bracketSeeding,
   gameAssignmentInput,
@@ -15,6 +16,7 @@ import {
 import { and, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { config } from '../config';
 import { db } from '../db/client';
 import { announcements, auditEvents, brackets, fields, gameAssignments, games, roleAssignments, teams, tournaments, user, venues } from '../db/schema';
 import { audit } from '../lib/audit';
@@ -25,8 +27,10 @@ import { assert, canManageStaff, canManageTournament, isSuperAdmin, managedTourn
 import { parse } from '../lib/validate';
 import { actOnAnnouncement, adminAnnouncements, createAnnouncement, updateAnnouncement } from '../services/announcements';
 import { bracketView, createBracket, deleteBracket, listBrackets, overrideSlot, publishBracket, scheduleMatchup, setSeeds } from '../services/brackets';
+import { bracketGenerator, generateBracket } from '../services/generate';
 import { gameHistory, loadGameForStaff, updateGame } from '../services/games';
 import { deleteDraftGame, listAdminGames, previewSchedule, publishSchedule, saveDraftGame, scheduleHistory, serializeAdminGame } from '../services/schedule';
+import { listAdminTournaments } from '../services/tournaments';
 
 const idParam = z.object({ id: z.uuid() });
 const tidParam = z.object({ id: z.uuid() });
@@ -169,6 +173,20 @@ export const adminOpsRoutes: FastifyPluginAsync = async (app) => {
     return reply.status(201).send(await bracketView(b, serializeAdminGame, { publicTeamNames: true }));
   });
 
+  app.get('/tournaments/:id/brackets/generate', async (req) => {
+    const ctx = await requireStaff(req);
+    const { id } = parse(tidParam, req.params);
+    assert(isSuperAdmin(ctx), 'Only admins can generate brackets.');
+    return bracketGenerator(id);
+  });
+
+  app.post('/tournaments/:id/brackets/generate', async (req) => {
+    const ctx = await requireStaff(req);
+    const { id } = parse(tidParam, req.params);
+    assert(isSuperAdmin(ctx), 'Only admins can generate brackets.');
+    return generateBracket(ctx, id, parse(bracketGenerate, req.body));
+  });
+
   const withBracket = async (req: FastifyRequest) => {
     const ctx = await requireStaff(req);
     const { id } = parse(idParam, req.params);
@@ -249,8 +267,8 @@ export const adminOpsRoutes: FastifyPluginAsync = async (app) => {
     assert(canManageStaff(ctx));
     const body = parse(roleAssignmentInput, req.body);
     const [u] = await db.select().from(user).where(eq(user.email, body.email.toLowerCase()));
-    if (!u) throw new ApiError('VALIDATION_FAILED', 'No verified account uses that email. Ask the person to create an account first.', { fields: { email: 'No account' } });
-    if (!u.emailVerified) throw new ApiError('VALIDATION_FAILED', 'That account has not verified its email yet.', { fields: { email: 'Not verified' } });
+    if (!u) throw new ApiError('VALIDATION_FAILED', 'No account uses that email. Ask the person to create an account first.', { fields: { email: 'No account' } });
+    if (config.EMAIL_VERIFICATION_REQUIRED && !u.emailVerified) throw new ApiError('VALIDATION_FAILED', 'That account has not verified its email yet.', { fields: { email: 'Not verified' } });
     try {
       const [r] = await db.insert(roleAssignments).values({ userId: u.id, role: body.role, tournamentId: body.tournamentId, grantedBy: ctx.user.id }).returning();
       await audit(db, ctx, { action: 'role.grant', entityType: 'user', entityId: u.id, tournamentId: body.tournamentId, summary: body.role });
@@ -306,15 +324,15 @@ export const adminOpsRoutes: FastifyPluginAsync = async (app) => {
   app.get('/overview', async (req) => {
     const ctx = await requireStaff(req);
     const scope = managedTournamentScope(ctx);
-    const where = scope === 'all' ? undefined : scope.length ? inArray(tournaments.id, scope) : sql`false`;
-    const ts = await db.select().from(tournaments).where(where).orderBy(desc(tournaments.startsOn)).limit(20);
+    // shortcut: loads every managed event to pick the first 20; page the query once there are hundreds.
+    const ts = (await listAdminTournaments(scope)).slice(0, 20);
     const ids = ts.map((t) => t.id);
     const live = ids.length ? await db.select().from(announcements).where(and(inArray(announcements.tournamentId, ids), eq(announcements.status, 'published'))) : [];
     const recent = ids.length
       ? await db.select({ e: auditEvents, actorName: user.name }).from(auditEvents).leftJoin(user, eq(user.id, auditEvents.actorUserId)).where(inArray(auditEvents.tournamentId, ids)).orderBy(desc(auditEvents.createdAt)).limit(15)
       : [];
     return {
-      tournaments: ts.map((t) => ({ id: t.id, title: t.title, slug: t.slug, status: t.status, startsOn: t.startsOn, endsOn: t.endsOn, isDemo: t.isDemo })),
+      tournaments: ts,
       activeNotices: live.length,
       recent: recent.map(({ e, actorName }) => ({ id: e.id, at: e.createdAt.toISOString(), actor: actorName, action: e.action, summary: e.summary, reason: e.reason, tournamentId: e.tournamentId })),
       roles: ctx.roles,

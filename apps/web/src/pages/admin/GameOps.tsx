@@ -1,5 +1,5 @@
-import type { AdminGame, AdminRegistrationDto, AnnouncementCategory, AnnouncementScope, AnnouncementSeverity, GameStatus, PublicAnnouncement } from '@fd/shared';
-import { ANNOUNCEMENT_CATEGORIES, ANNOUNCEMENT_SEVERITIES, easternDateKey, easternTimeKey, easternWallTimeToUtc, GAME_STATUSES, nextPowerOfTwo, STATUS_LABELS } from '@fd/shared';
+import type { AdminGame, AdminRegistrationDto, AnnouncementCategory, AnnouncementScope, AnnouncementSeverity, BracketFormat, GameStatus, PublicAnnouncement } from '@fd/shared';
+import { ANNOUNCEMENT_CATEGORIES, ANNOUNCEMENT_SEVERITIES, computeStandings, DEFAULT_TIEBREAKERS, easternDateKey, easternTimeKey, easternWallTimeToUtc, FORMAT_LABELS, GAME_STATUSES, nextPowerOfTwo, STATUS_LABELS, SUPPORTED_BRACKET_FORMATS } from '@fd/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Minus, Plus, Trophy } from 'lucide-react';
 import { useState } from 'react';
@@ -8,8 +8,10 @@ import { AlertBanner } from '../../components/alerts';
 import { GameStatusBadge } from '../../components/status';
 import { Alert, Badge, Button, Card, Checkbox, cx, Dialog, EmptyState, ErrorState, FormError, PageHeader, SelectField, SkeletonList, TextArea, TextField } from '../../components/ui';
 import { api, ApiRequestError } from '../../lib/api';
+import { useMe } from '../../lib/auth';
 import { formatEasternStamp, formatEasternTime, formatEasternDay } from '../../lib/format';
 import { useAdminT, useVenues } from './AdminCore';
+import GenerateBrackets from './GenerateBrackets';
 
 // ---- Score entry -----------------------------------------------------------------------------------
 
@@ -29,7 +31,7 @@ function Stepper({ label, value, onChange }: { label: string; value: number | nu
       <p className="mb-1.5 truncate text-sm font-semibold">{label}</p>
       <div className="flex items-center gap-2">
         <Button variant="secondary" size="lg" className="!px-0 size-14" onClick={() => onChange(Math.max(0, (value ?? 0) - 1))} aria-label={`${label}: one fewer run`}><Minus className="size-5" /></Button>
-        <input aria-label={`${label} runs`} inputMode="numeric" value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : Math.min(99, Math.max(0, Number(e.target.value.replace(/\D/g, '')) || 0)))} className="tabular h-14 w-20 rounded-xl border border-line-strong text-center font-display text-3xl font-bold focus:border-brand-sky focus:outline-none focus:ring-4 focus:ring-brand-sky/15" />
+        <input aria-label={`${label} runs`} inputMode="numeric" value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : Math.min(99, Math.max(0, Number(e.target.value.replace(/\D/g, '')) || 0)))} className="tabular h-14 w-20 rounded-xl border border-line-strong text-center text-3xl font-bold focus:border-brand-sky-ink focus:outline-none focus:ring-4 focus:ring-brand-sky/40" />
         <Button variant="secondary" size="lg" className="!px-0 size-14" onClick={() => onChange(Math.min(99, (value ?? 0) + 1))} aria-label={`${label}: one more run`}><Plus className="size-5" /></Button>
       </div>
     </div>
@@ -87,7 +89,7 @@ export function GameOps() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader eyebrow={<Link to={`/admin/tournaments/${q.data.tournament.id}/schedule`} className="hover:underline">{q.data.tournament.title}</Link>} title={`${awayName} @ ${homeName}`} description={`${g.startsAt ? `${formatEasternDay(g.startsAt)} ${formatEasternTime(g.startsAt)}` : 'Time TBD'} · ${q.data.fieldLabel ?? 'Field TBD'} · ${g.label ?? (g.stage === 'bracket' ? 'Bracket' : g.poolLabel ? `Pool ${g.poolLabel}` : 'Pool play')}`} actions={<GameStatusBadge status={g.status} forfeit={g.resultType === 'forfeit'} />} />
+      <PageHeader back={{ to: `/admin/tournaments/${q.data.tournament.id}/schedule`, label: q.data.tournament.title }} title={`${awayName} @ ${homeName}`} description={`${g.startsAt ? `${formatEasternDay(g.startsAt)} ${formatEasternTime(g.startsAt)}` : 'Time TBD'} · ${q.data.fieldLabel ?? 'Field TBD'} · ${g.label ?? (g.stage === 'bracket' ? 'Bracket' : g.poolLabel ? `Pool ${g.poolLabel}` : 'Pool play')}`} actions={<GameStatusBadge status={g.status} forfeit={g.resultType === 'forfeit'} />} />
       {!g.isPublished && <Alert tone="warn" title="This game isn't published yet" className="mb-4">Publish the schedule before entering results.</Alert>}
       <Card className="space-y-6 p-5 sm:p-6">
         <FormError error={conflict ? null : save.error} />
@@ -97,7 +99,7 @@ export function GameOps() {
         {d.status === 'final' && (
           <div role="radiogroup" aria-label="Result type" className="flex gap-2">
             {(['played', 'forfeit'] as const).map((r) => (
-              <button key={r} type="button" role="radio" aria-checked={d.resultType === r} onClick={() => setDraft({ ...draft, resultType: r })} className={cx('rounded-lg px-4 py-2 text-sm font-semibold ring-1', d.resultType === r ? 'bg-brand-navy text-white ring-brand-navy' : 'ring-line-strong')}>
+              <button key={r} type="button" role="radio" aria-checked={d.resultType === r} onClick={() => setDraft({ ...draft, resultType: r })} className={cx('rounded-lg px-4 py-2 text-sm font-semibold ring-1', d.resultType === r ? 'bg-brand-sky text-ink ring-brand-sky' : 'ring-line-strong')}>
                 {r === 'played' ? 'Played' : 'Forfeit'}
               </button>
             ))}
@@ -122,7 +124,7 @@ export function GameOps() {
         )}
         {wasFinal && !q.data.canManage && <Alert tone="info" title="Final results can only be corrected by a tournament director." />}
         <div className="flex flex-wrap gap-2">
-          <Button size="lg" variant={d.status === 'final' && !wasFinal ? 'flame' : 'primary'} onClick={() => save.mutate(undefined)} loading={save.isPending} disabled={!changed}>
+          <Button size="lg" onClick={() => save.mutate(undefined)} loading={save.isPending} disabled={!changed}>
             {d.status === 'final' && !wasFinal ? 'Finalize game' : wasFinal ? 'Save correction' : 'Save'}
           </Button>
           {changed && <Button variant="ghost" size="lg" onClick={() => setDraft(null)}>Discard</Button>}
@@ -131,7 +133,7 @@ export function GameOps() {
       </Card>
 
       <Card className="mt-6 p-5">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider">History</h2>
+        <h2 className="mb-3 text-sm font-bold">History</h2>
         <ol className="space-y-2 text-sm">
           {[...q.data.history].reverse().map((h) => (
             <li key={h.id} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2">
@@ -186,9 +188,9 @@ export function MyGames() {
       {q.isPending ? <SkeletonList /> : q.isError ? <ErrorState error={q.error} retry={() => q.refetch()} /> : q.data.length === 0 ? <EmptyState title="No games assigned">A tournament director assigns scorekeepers to games.</EmptyState> : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {q.data.map((g) => (
-            <li key={g.id} className="card relative p-4 hover:shadow-[var(--shadow-lift)]">
+            <li key={g.id} className="card relative p-4 hover:border-brand-sky">
               <div className="flex justify-between gap-2">
-                <Link to={`/admin/games/${g.id}`} className="font-display text-lg font-semibold after:absolute after:inset-0">{g.startsAt ? `${formatEasternDay(g.startsAt)} ${formatEasternTime(g.startsAt)}` : 'TBD'}</Link>
+                <Link to={`/admin/games/${g.id}`} className="text-lg font-semibold after:absolute after:inset-0">{g.startsAt ? `${formatEasternDay(g.startsAt)} ${formatEasternTime(g.startsAt)}` : 'TBD'}</Link>
                 <GameStatusBadge status={g.status} />
               </div>
               <p className="text-sm text-ink-muted">{g.label ?? (g.poolLabel ? `Pool ${g.poolLabel}` : g.stage)}</p>
@@ -209,6 +211,7 @@ interface AdminBracket {
   divisionName: string;
   name: string;
   size: number;
+  format: BracketFormat;
   entrants: number;
   status: string;
   version: number;
@@ -221,18 +224,22 @@ export function BracketAdmin() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['admin-brackets', t.id], queryFn: () => api<AdminBracket[]>(`/admin/tournaments/${t.id}/brackets`) });
   const [creating, setCreating] = useState(false);
+  const me = useMe();
   if (q.isPending) return <SkeletonList />;
   if (q.isError) return <ErrorState error={q.error} retry={() => q.refetch()} />;
   return (
     <>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold uppercase">Brackets</h2>
-          <p className="text-sm text-ink-muted">Single elimination with seeding and byes. Other formats (double elimination, consolation) are not supported yet.</p>
+          <h2 className="text-xl font-bold">Brackets</h2>
+          <p className="text-sm text-ink-muted">Generate a division's games and bracket together, or build one empty bracket by hand.</p>
         </div>
-        <Button onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden /> New bracket</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden /> New bracket</Button>
+        </div>
       </div>
-      {q.data.length === 0 ? <EmptyState icon={<Trophy className="size-6" />} title="No brackets yet" /> : q.data.map((b) => <BracketEditorCard key={b.id} b={b} onChange={() => qc.invalidateQueries({ queryKey: ['admin-brackets', t.id] })} />)}
+      {me.data?.roles.some((r) => r.role === 'super_admin') && <GenerateBrackets tournamentId={t.id} />}
+      {q.data.length === 0 ? <EmptyState title="No brackets yet" /> : q.data.map((b) => <BracketEditorCard key={b.id} b={b} onChange={() => ['admin-brackets', 'bracket-generator'].forEach((k) => qc.invalidateQueries({ queryKey: [k, t.id] }))} />)}
       {creating && <CreateBracketDialog onClose={() => setCreating(false)} />}
     </>
   );
@@ -241,15 +248,16 @@ export function BracketAdmin() {
 function CreateBracketDialog({ onClose }: { onClose: () => void }) {
   const t = useAdminT();
   const qc = useQueryClient();
-  const [f, setF] = useState({ divisionId: t.divisions[0]?.id ?? '', name: 'Championship Bracket', entrants: 4 });
+  const [f, setF] = useState({ divisionId: t.divisions[0]?.id ?? '', name: 'Championship Bracket', format: 'single_elimination' as BracketFormat, entrants: 4 });
   const size = nextPowerOfTwo(Math.max(2, f.entrants));
-  const m = useMutation({ mutationFn: () => api(`/admin/tournaments/${t.id}/brackets`, { body: { ...f, entrants: Number(f.entrants), size } }), onSuccess: () => (qc.invalidateQueries({ queryKey: ['admin-brackets', t.id] }), onClose()) });
+  const m = useMutation({ mutationFn: () => api(`/admin/tournaments/${t.id}/brackets`, { body: { ...f, entrants: Number(f.entrants), size } }), onSuccess: () => (['admin-brackets', 'bracket-generator'].forEach((k) => qc.invalidateQueries({ queryKey: [k, t.id] })), onClose()) });
   return (
-    <Dialog open onClose={onClose} title="New single-elimination bracket" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => m.mutate()} loading={m.isPending}>Create</Button></>}>
+    <Dialog open onClose={onClose} title="New bracket" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => m.mutate()} loading={m.isPending}>Create</Button></>}>
       <div className="space-y-4">
         <FormError error={m.error} />
         <SelectField label="Division" value={f.divisionId} onChange={(e) => setF({ ...f, divisionId: e.target.value })}>{t.divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</SelectField>
         <TextField label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <SelectField label="Format" value={f.format} onChange={(e) => setF({ ...f, format: e.target.value as BracketFormat })}>{SUPPORTED_BRACKET_FORMATS.map((x) => <option key={x} value={x}>{FORMAT_LABELS[x]}</option>)}</SelectField>
         <TextField label="Number of teams" type="number" min={2} max={64} value={f.entrants} onChange={(e) => setF({ ...f, entrants: Number(e.target.value) })} hint={`${size}-team draw${size > f.entrants ? ` with ${size - f.entrants} bye${size - f.entrants === 1 ? '' : 's'} for the top seeds` : ''}.`} />
       </div>
     </Dialog>
@@ -268,32 +276,59 @@ function BracketEditorCard({ b, onChange }: { b: AdminBracket; onChange: () => v
   const [reason, setReason] = useState('');
   const [sched, setSched] = useState<AdminBracket['matchups'][number] | null>(null);
   const saveSeeds = useMutation({ mutationFn: () => api(`/admin/brackets/${b.id}/seeds`, { body: { version: b.version, seeds: Object.entries(seeds).map(([seed, teamId]) => ({ seed: Number(seed), teamId: teamId || null })), reason: reason || null } }), onSuccess: onChange });
+  // Ranks the whole division together, across pools. Nothing is saved until "Save seeds".
+  const fill = useMutation({
+    mutationFn: async () => {
+      const division = t.divisions.find((d) => d.id === b.divisionId)!;
+      const pool = (await api<AdminGame[]>(`/admin/tournaments/${t.id}/games`)).filter((g) => g.divisionId === b.divisionId && g.stage === 'pool' && g.status !== 'canceled');
+      const finals = pool.flatMap((g) => (g.status === 'final' && g.homeTeamId && g.awayTeamId ? [{ ...g, homeTeamId: g.homeTeamId, awayTeamId: g.awayTeamId }] : []));
+      const { rows } = computeStandings(
+        regs.data!.map((r) => ({ id: r.team.id, name: r.team.name })),
+        finals,
+        { tiebreakers: division.tiebreakers.length ? division.tiebreakers : DEFAULT_TIEBREAKERS, runDifferentialCap: division.runDifferentialCap, signedOff: division.standingsSignedOff },
+      );
+      return { rows: finals.length ? rows : [], waiting: pool.length - finals.length };
+    },
+    onSuccess: ({ rows }) => rows.length > 0 && setSeeds(Object.fromEntries(Array.from({ length: b.entrants }, (_, i) => [i + 1, rows[i]?.teamId ?? '']))),
+  });
+  const fillNote = !fill.data ? null : !fill.data.rows.length ? 'No pool results yet. Enter final scores first.' : [
+    'Filled by record, then tie-breakers.',
+    fill.data.waiting > 0 && `${fill.data.waiting} pool ${fill.data.waiting === 1 ? 'game is' : 'games are'} not final yet, so this may change.`,
+    fill.data.rows.some((r) => r.unresolvedTie) && `Still tied, so check the order: ${fill.data.rows.filter((r) => r.unresolvedTie).map((r) => r.teamName).join(', ')}.`,
+    'Save seeds to keep this order.',
+  ].filter(Boolean).join(' ');
   const publish = useMutation({ mutationFn: () => api(`/admin/brackets/${b.id}/publish`, { body: { version: b.version } }), onSuccess: onChange });
   const anyStarted = b.matchups.some((m) => m.game && (m.game.status === 'final' || m.game.status === 'in_progress'));
   return (
     <Card className="mb-6 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="eyebrow">{b.divisionName}</p>
-          <h3 className="text-xl font-semibold uppercase">{b.name}</h3>
-          <p className="text-sm text-ink-muted">{b.entrants} teams · {b.size}-team draw · {b.rounds.map((r) => r.name).join(' → ')}</p>
+          <h3 className="text-xl font-bold">{b.name}</h3>
+          <p className="text-sm text-ink-muted">{b.divisionName} · {FORMAT_LABELS[b.format]} · {b.entrants} teams{b.size > b.entrants && ` · ${b.size - b.entrants} ${b.size - b.entrants === 1 ? 'bye' : 'byes'}`}</p>
         </div>
         <div className="flex items-center gap-2">
           {b.status === 'published' ? <Badge tone="ok">Published</Badge> : <Badge>Draft</Badge>}
-          {b.status !== 'published' && <Button size="sm" variant="flame" onClick={() => publish.mutate()} loading={publish.isPending}>Publish bracket</Button>}
+          {b.status !== 'published' && <Button size="sm" onClick={() => publish.mutate()} loading={publish.isPending}>Publish bracket</Button>}
         </div>
       </div>
       <FormError error={publish.error} />
       <div className="mt-5 grid gap-6 xl:grid-cols-[320px_1fr]">
         <div>
-          <h4 className="mb-2 text-sm font-semibold uppercase tracking-wider">Seeding</h4>
+          <h4 className="mb-2 text-sm font-bold">Seeding</h4>
           <p className="mb-3 text-xs text-ink-subtle">Set seeds manually. Standings are {t.divisions.find((d) => d.id === b.divisionId)?.standingsSignedOff ? 'official for this division.' : 'unofficial, so seeds are your call.'}</p>
+          {!anyStarted && (
+            <div className="mb-3">
+              <Button variant="secondary" size="sm" onClick={() => fill.mutate()} loading={fill.isPending} disabled={!regs.data}>Fill seeds from standings</Button>
+              {fillNote && <p role="status" className="mt-2 text-xs text-ink-muted">{fillNote}</p>}
+              <FormError error={fill.error} />
+            </div>
+          )}
           {anyStarted && <Alert tone="info" title="Seeds are locked after games start." className="mb-3" />}
           <ol className="space-y-2">
             {Array.from({ length: b.entrants }, (_, i) => i + 1).map((seed) => (
               <li key={seed} className="flex items-center gap-2">
-                <span className="tabular w-8 text-right font-display font-semibold text-ink-muted">{seed}</span>
-                <select aria-label={`Seed ${seed}`} disabled={anyStarted} value={seeds[seed] ?? ''} onChange={(e) => setSeeds({ ...seeds, [seed]: e.target.value })} className="h-10 flex-1 rounded-lg border border-line-strong bg-surface px-2 text-sm disabled:bg-surface-sunk disabled:text-ink-muted">
+                <span className="tabular w-8 text-right font-semibold text-ink-muted">{seed}</span>
+                <select aria-label={`Seed ${seed}`} disabled={anyStarted} value={seeds[seed] ?? ''} onChange={(e) => setSeeds({ ...seeds, [seed]: e.target.value })} className="h-10 flex-1 rounded-lg border border-line-strong bg-surface px-2 text-sm disabled:bg-surface-alt disabled:text-ink-muted">
                   <option value="">— Unassigned —</option>
                   {regs.data?.map((r) => <option key={r.team.id} value={r.team.id} disabled={Object.entries(seeds).some(([s, v]) => v === r.team.id && Number(s) !== seed)}>{r.team.name}</option>)}
                 </select>
@@ -307,7 +342,7 @@ function BracketEditorCard({ b, onChange }: { b: AdminBracket; onChange: () => v
         <div className="space-y-4 overflow-x-auto">
           {b.rounds.map((r) => (
             <div key={r.round}>
-              <h4 className="mb-2 text-sm font-semibold uppercase tracking-wider">{r.name}</h4>
+              <h4 className="mb-2 text-sm font-bold">{r.name}</h4>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {b.matchups.filter((m) => m.round === r.round).map((m) => {
                   const bye = m.slots.some((s) => s.isBye);
@@ -324,11 +359,11 @@ function BracketEditorCard({ b, onChange }: { b: AdminBracket; onChange: () => v
                           <>
                             <span>{m.game.startsAt ? `${formatEasternDay(m.game.startsAt)} ${formatEasternTime(m.game.startsAt)}` : 'Unscheduled'} {!m.game.isPublished && <Badge tone="warn">Unpublished</Badge>}</span>
                             <span className="flex gap-2">
-                              <button type="button" className="font-semibold text-brand-navy underline" onClick={() => setSched(m)}>Reschedule</button>
-                              {m.game.isPublished && <Link to={`/admin/games/${m.game.id}`} className="font-semibold text-brand-navy underline">Score</Link>}
+                              <button type="button" className="font-semibold text-brand-sky-ink underline" onClick={() => setSched(m)}>Reschedule</button>
+                              {m.game.isPublished && <Link to={`/admin/games/${m.game.id}`} className="font-semibold text-brand-sky-ink underline">Score</Link>}
                             </span>
                           </>
-                        ) : <button type="button" className="font-semibold text-brand-navy underline" onClick={() => setSched(m)}>Schedule game</button>}
+                        ) : <button type="button" className="font-semibold text-brand-sky-ink underline" onClick={() => setSched(m)}>Schedule game</button>}
                       </div>
                     </li>
                   );
@@ -373,8 +408,8 @@ export function NoticesAdmin() {
   return (
     <>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-semibold uppercase">Notices</h2>
-        <Button variant="flame" onClick={() => setComposing(true)}><Plus className="size-4" aria-hidden /> New notice</Button>
+        <h2 className="text-xl font-bold">Notices</h2>
+        <Button onClick={() => setComposing(true)}><Plus className="size-4" aria-hidden /> New notice</Button>
       </div>
       <FormError error={act.error} />
       {q.isPending ? <SkeletonList /> : q.isError ? <ErrorState error={q.error} /> : q.data.length === 0 ? <EmptyState title="No notices">Post weather delays, field closures and schedule changes here. They appear on public pages immediately when published.</EmptyState> : (
@@ -384,7 +419,7 @@ export function NoticesAdmin() {
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <Badge tone={a.status === 'published' ? 'ok' : a.status === 'draft' ? 'neutral' : a.status === 'all_clear' ? 'info' : 'neutral'}>{a.status.replace('_', ' ')}</Badge>
                 <div className="flex gap-2">
-                  {a.status === 'draft' && <Button size="sm" variant="flame" onClick={() => act.mutate({ a, action: 'publish' })}>Publish</Button>}
+                  {a.status === 'draft' && <Button size="sm" onClick={() => act.mutate({ a, action: 'publish' })}>Publish</Button>}
                   {a.status === 'published' && <Button size="sm" onClick={() => { const m = prompt('All-clear message', 'All clear. Play resumes as scheduled.'); if (m !== null) act.mutate({ a, action: 'all_clear', message: m }); }}>All clear</Button>}
                   {a.status !== 'withdrawn' && <Button size="sm" variant="ghost" onClick={() => { const m = a.status === 'draft' ? '' : prompt('Reason for withdrawing'); if (m !== null) act.mutate({ a, action: 'withdraw', message: m || null }); }}>Withdraw</Button>}
                 </div>
@@ -424,7 +459,7 @@ function NoticeDialog({ onClose }: { onClose: () => void }) {
   const todays = (games.data ?? []).filter((g) => g.isPublished && g.startsAt && easternDateKey(g.startsAt) >= easternDateKey(new Date()));
   void easternTimeKey;
   return (
-    <Dialog open onClose={onClose} wide title="New notice" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant={f.publishNow ? 'flame' : 'primary'} onClick={() => m.mutate()} loading={m.isPending}>{f.publishNow ? 'Publish notice' : 'Save draft'}</Button></>}>
+    <Dialog open onClose={onClose} wide title="New notice" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={() => m.mutate()} loading={m.isPending}>{f.publishNow ? 'Publish notice' : 'Save draft'}</Button></>}>
       <div className="space-y-4">
         <FormError error={m.error} />
         <div className="grid gap-4 sm:grid-cols-3">
@@ -462,7 +497,7 @@ function AssignScorekeeper({ gameId }: { gameId: string }) {
   const m = useMutation({ mutationFn: () => api('/admin/game-assignments', { body: { email, gameIds: [gameId] } }), onSuccess: () => setEmail('') });
   return (
     <Card className="mt-6 p-5">
-      <h2 className="mb-1 text-sm font-semibold uppercase tracking-wider">Assign a scorekeeper</h2>
+      <h2 className="mb-1 text-sm font-bold">Assign a scorekeeper</h2>
       <p className="mb-3 text-xs text-ink-subtle">The person needs the Scorekeeper role for this tournament (granted under Staff & roles). They can then score only assigned games.</p>
       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), m.mutate())}>
         <TextField label="Scorekeeper email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} error={m.error instanceof ApiRequestError ? m.error.fields.email : undefined} />

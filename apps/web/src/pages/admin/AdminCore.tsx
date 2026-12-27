@@ -1,10 +1,11 @@
 import type { AdminDivision, AdminTournament, TournamentStatus } from '@fd/shared';
-import { easternDateKey, easternTimeKey, easternWallTimeToUtc, STATUS_LABELS, TIEBREAKER_LABELS, TIEBREAKERS, TOURNAMENT_TRANSITIONS, type Tiebreaker } from '@fd/shared';
+import { auditActionLabel, auditSummaryText, easternDateKey, easternTimeKey, easternWallTimeToUtc, formatFee, STATUS_LABELS, TIEBREAKER_LABELS, TIEBREAKERS, TOURNAMENT_TRANSITIONS, type Tiebreaker } from '@fd/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, Building2, ClipboardCheck, FileText, Gauge, Handshake, HelpCircle, Inbox, Newspaper, Plus, ScrollText, Shield, Trophy } from 'lucide-react';
+import { Activity, Building2, ChevronDown, ClipboardCheck, FileText, Gauge, Handshake, HelpCircle, Images, Inbox, Newspaper, Plus, ScrollText, Shield, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router';
 import { Alert, Badge, Button, Card, Checkbox, cx, DemoTag, Dialog, EmptyState, ErrorState, FormError, LinkButton, PageHeader, SelectField, SkeletonList, TextArea, TextField } from '../../components/ui';
+import { TournamentBadges } from '../../components/status';
 import { api, ApiRequestError } from '../../lib/api';
 import { useMe } from '../../lib/auth';
 import { formatDateRange, formatEasternStamp } from '../../lib/format';
@@ -14,8 +15,8 @@ export const useAdminTournament = (id: string) => useQuery({ queryKey: ['admin-t
 export const useVenues = () =>
   useQuery({ queryKey: ['admin-venues'], queryFn: () => api<{ id: string; name: string; slug: string; city: string | null; state: string | null; isPublished: boolean; version: number; addressLine1: string | null; postalCode: string | null; directions: string | null; parking: string | null; policies: string | null; mapUrl: string | null; fields: { id: string; name: string; hasLights: boolean; isActive: boolean; notes: string | null }[] }[]>('/admin/venues') });
 
-const statusTone: Record<TournamentStatus, 'neutral' | 'ok' | 'info' | 'navy' | 'danger'> = { draft: 'neutral', published_open: 'ok', registration_closed: 'info', in_progress: 'navy', completed: 'neutral', canceled: 'danger' };
-export const TStatus = ({ s }: { s: TournamentStatus }) => <Badge tone={statusTone[s]} dot>{STATUS_LABELS.tournament[s]}</Badge>;
+/** Same status and wording as the public pages, plus staff-only detail such as "Registration Open - Full". */
+const TStatus = ({ t }: { t: AdminTournament }) => <TournamentBadges status={t.currentStatus} registrationState={t.registrationState} registrationOpensAt={t.registrationOpensAt} allDivisionsFull={t.allDivisionsFull} staff />;
 
 export function AdminLayout() {
   useSeo({ title: 'Admin', noindex: true });
@@ -24,35 +25,42 @@ export function AdminLayout() {
   const isAdmin = roles.some((r) => r.role === 'super_admin');
   const isDirector = isAdmin || roles.some((r) => r.role === 'tournament_director');
   const isEditor = isAdmin || roles.some((r) => r.role === 'content_editor');
+  const unseen = useQuery({ queryKey: ['admin-inquiries', 'unseen'], queryFn: () => api<{ count: number }>('/admin/inquiries/unseen-count'), enabled: isEditor, refetchInterval: 30_000 });
   const items = [
     { to: '/admin', label: 'Overview', icon: Gauge, end: true, show: true },
     { to: '/admin/tournaments', label: 'Tournaments', icon: Trophy, show: isDirector },
     { to: '/admin/my-games', label: 'Score entry', icon: ClipboardCheck, show: true },
     { to: '/admin/venues', label: 'Venues & fields', icon: Building2, show: isDirector },
+    { to: '/admin/homepage-photos', label: 'Homepage photos', icon: Images, show: isAdmin },
     { to: '/admin/content', label: 'Pages', icon: FileText, show: isEditor },
     { to: '/admin/news', label: 'News', icon: Newspaper, show: isEditor },
     { to: '/admin/partners', label: 'Partners & staff', icon: Handshake, show: isEditor },
     { to: '/admin/faqs', label: 'FAQs', icon: HelpCircle, show: isEditor },
-    { to: '/admin/inquiries', label: 'Inquiries', icon: Inbox, show: isEditor },
+    { to: '/admin/inquiries', label: 'Inquiries', icon: Inbox, show: isEditor, badge: unseen.data?.count },
     { to: '/admin/staff', label: 'Staff & roles', icon: Shield, show: isAdmin },
     { to: '/admin/audit-log', label: 'Audit log', icon: ScrollText, show: isAdmin },
   ];
   return (
     <div className="mx-auto grid w-full max-w-[1500px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[230px_1fr]">
       <nav aria-label="Admin" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-        <p className="mb-2 hidden px-3 text-xs font-semibold uppercase tracking-[0.14em] text-ink-subtle lg:block">Staff tools</p>
+        <p className="mb-2 hidden px-3 text-xs font-semibold text-ink-subtle lg:block">Staff tools</p>
         <ul className="flex gap-1 overflow-x-auto lg:flex-col">
-          {items.filter((i) => i.show).map(({ to, label, icon: Icon, end }) => (
+          {items.filter((i) => i.show).map(({ to, label, icon: Icon, end, badge }) => (
             <li key={to}>
-              <NavLink to={to} end={end} className={({ isActive }) => cx('flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold', isActive ? 'bg-brand-navy text-white' : 'text-ink-muted hover:bg-surface hover:text-ink')}>
-                <Icon className="size-4" aria-hidden /> {label}
+              <NavLink to={to} end={end} className={({ isActive }) => cx('flex items-center gap-2.5 whitespace-nowrap border-l-4 px-3 py-2 text-sm font-semibold', isActive ? 'border-brand-flame text-ink' : 'border-transparent text-ink-muted hover:border-brand-sky hover:text-ink')}>
+                <span className="relative">
+                  <Icon className="size-4" aria-hidden />
+                  {!!badge && <span aria-hidden className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-brand-flame px-1 text-[10px] font-bold leading-none text-ink">{badge > 99 ? '99+' : badge}</span>}
+                </span>
+                {label}
+                {!!badge && <span className="sr-only">, {badge} new</span>}
               </NavLink>
             </li>
           ))}
         </ul>
         {me.data?.user && !me.data.user.twoFactorEnabled && (
           <Alert tone="warn" className="mt-4 hidden lg:flex" title="Enable two-factor">
-            <Link to="/dashboard/profile" className="font-semibold text-brand-navy underline">Set up 2FA</Link> — required for staff at launch.
+            <Link to="/dashboard/profile" className="font-semibold text-brand-sky-ink underline">Set up 2FA</Link> — required for staff at launch.
           </Alert>
         )}
       </nav>
@@ -64,13 +72,14 @@ export function AdminLayout() {
 }
 
 export function AdminOverview() {
-  const q = useQuery({ queryKey: ['admin-overview'], queryFn: () => api<{ tournaments: { id: string; title: string; slug: string; status: TournamentStatus; startsOn: string; endsOn: string; isDemo: boolean }[]; activeNotices: number; recent: { id: string; at: string; actor: string | null; action: string; summary: string | null; reason: string | null }[] }>('/admin/overview'), refetchInterval: 30_000 });
+  const q = useQuery({ queryKey: ['admin-overview'], queryFn: () => api<{ tournaments: AdminTournament[]; activeNotices: number; recent: { id: string; at: string; actor: string | null; action: string; summary: string | null; reason: string | null; tournamentId: string }[] }>('/admin/overview'), refetchInterval: 30_000 });
   if (q.isPending) return <SkeletonList />;
   if (q.isError) return <ErrorState error={q.error} retry={() => q.refetch()} />;
-  const live = q.data.tournaments.filter((t) => t.status === 'in_progress');
+  const live = q.data.tournaments.filter((t) => t.currentStatus === 'in_progress');
+  const titles = new Map(q.data.tournaments.map((t) => [t.id, t.title]));
   return (
     <>
-      <PageHeader eyebrow="Operations" title="Overview" actions={<LinkButton to="/admin/tournaments/new"><Plus className="size-4" aria-hidden /> New tournament</LinkButton>} />
+      <PageHeader title="Overview" actions={<LinkButton to="/admin/tournaments/new"><Plus className="size-4" aria-hidden /> New tournament</LinkButton>} />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Stat label="Live now" value={live.length} />
         <Stat label="Active notices" value={q.data.activeNotices} />
@@ -78,7 +87,7 @@ export function AdminOverview() {
       </div>
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="p-5">
-          <h2 className="mb-3 text-lg font-semibold uppercase">Tournaments</h2>
+          <h2 className="mb-3 text-lg font-bold">Tournaments</h2>
           {q.data.tournaments.length === 0 ? <p className="text-sm text-ink-muted">None yet.</p> : (
             <ul className="divide-y divide-line">
               {q.data.tournaments.map((t) => (
@@ -87,22 +96,25 @@ export function AdminOverview() {
                     <Link to={`/admin/tournaments/${t.id}`} className="font-semibold hover:underline">{t.title}</Link> {t.isDemo && <DemoTag />}
                     <p className="text-xs text-ink-subtle">{formatDateRange(t.startsOn, t.endsOn)}</p>
                   </div>
-                  <TStatus s={t.status} />
+                  <TStatus t={t} />
                 </li>
               ))}
             </ul>
           )}
         </Card>
         <Card className="p-5">
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold uppercase"><Activity className="size-5" aria-hidden /> Recent changes</h2>
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Activity className="size-5" aria-hidden /> Recent changes</h2>
           {q.data.recent.length === 0 ? <p className="text-sm text-ink-muted">No activity yet.</p> : (
             <ul className="space-y-3 text-sm">
-              {q.data.recent.map((e) => (
-                <li key={e.id}>
-                  <p><span className="font-semibold">{e.actor ?? 'System'}</span> <span className="text-ink-muted">{e.action}</span> {e.summary && <span className="text-ink-muted">· {e.summary}</span>}</p>
-                  <p className="text-xs text-ink-subtle">{formatEasternStamp(e.at)}{e.reason ? ` · “${e.reason}”` : ''}</p>
-                </li>
-              ))}
+              {q.data.recent.map((e) => {
+                const detail = auditSummaryText(e.action, e.summary);
+                return (
+                  <li key={e.id}>
+                    <p><span className="font-semibold">{auditActionLabel(e.action)}</span>{detail && <span className="text-ink-muted"> · {detail}</span>}</p>
+                    <p className="text-xs text-ink-subtle">{[titles.get(e.tournamentId), e.actor ?? 'System', formatEasternStamp(e.at), e.reason && `“${e.reason}”`].filter(Boolean).join(' · ')}</p>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Card>
@@ -113,34 +125,47 @@ export function AdminOverview() {
 
 const Stat = ({ label, value }: { label: string; value: number }) => (
   <Card className="p-5">
-    <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">{label}</p>
-    <p className="tabular mt-1 font-display text-4xl font-bold text-brand-navy">{value}</p>
+    <p className="text-xs font-semibold text-ink-subtle">{label}</p>
+    <p className="tabular mt-1 text-4xl font-bold text-brand-sky-ink">{value}</p>
   </Card>
 );
 
+// About one screenful on a laptop.
+const LIST_SHORT = 8;
+
 export function AdminTournamentList() {
+  const [all, setAll] = useState(false);
   const q = useQuery({ queryKey: ['admin-tournaments'], queryFn: () => api<AdminTournament[]>('/admin/tournaments') });
   return (
     <>
       <PageHeader title="Tournaments" actions={<LinkButton to="/admin/tournaments/new"><Plus className="size-4" aria-hidden /> New tournament</LinkButton>} />
       {q.isPending ? <SkeletonList /> : q.isError ? <ErrorState error={q.error} retry={() => q.refetch()} /> : q.data.length === 0 ? <EmptyState title="No tournaments" action={<LinkButton to="/admin/tournaments/new">Create the first one</LinkButton>} /> : (
+        <>
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
-            <thead className="bg-surface-alt text-left text-xs uppercase tracking-wider text-ink-muted">
+            <thead className="bg-surface-alt text-left text-xs text-ink-muted">
               <tr><th className="px-4 py-2.5">Tournament</th><th className="px-4 py-2.5">Dates</th><th className="px-4 py-2.5">Status</th><th className="px-4 py-2.5">Review</th></tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {q.data.map((t) => (
+              {(all ? q.data : q.data.slice(0, LIST_SHORT)).map((t) => (
                 <tr key={t.id} className="hover:bg-surface-alt">
-                  <td className="px-4 py-3"><Link to={`/admin/tournaments/${t.id}`} className="font-semibold text-brand-navy hover:underline">{t.title}</Link> {t.isDemo && <DemoTag />}<div className="text-xs text-ink-subtle">/{t.slug}</div></td>
+                  <td className="px-4 py-3"><Link to={`/admin/tournaments/${t.id}`} className="font-semibold text-brand-sky-ink hover:underline">{t.title}</Link> {t.isDemo && <DemoTag />}<div className="text-xs text-ink-subtle">/{t.slug}</div></td>
                   <td className="px-4 py-3">{formatDateRange(t.startsOn, t.endsOn)}</td>
-                  <td className="px-4 py-3"><TStatus s={t.status} /></td>
+                  <td className="px-4 py-3"><TStatus t={t} /></td>
                   <td className="px-4 py-3 text-ink-muted">{t.reviewMode === 'auto_confirm' ? 'Auto-confirm' : 'Manual review'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </Card>
+        {q.data.length > LIST_SHORT && (
+          <div className="mt-2 text-center">
+            <Button variant="ghost" size="sm" aria-expanded={all} onClick={() => setAll(!all)}>
+              {all ? 'See less' : 'See more'} <ChevronDown className={cx('size-4', all && 'rotate-180')} aria-hidden />
+            </Button>
+          </div>
+        )}
+        </>
       )}
     </>
   );
@@ -153,13 +178,13 @@ type TForm = Record<string, any>;
 const toLocalInput = (iso: string | null) => (iso ? `${easternDateKey(iso)}T${easternTimeKey(iso)}` : '');
 const fromLocalInput = (v: string) => (v ? easternWallTimeToUtc(v.slice(0, 10), v.slice(11, 16)).toISOString() : null);
 
-const blank: TForm = { title: '', slug: '', startsOn: '', endsOn: '', region: '', category: '', summary: '', description: '', registrationOpensAt: '', registrationClosesAt: '', rosterLocksAt: '', feeInfo: '', refundPolicyUrl: '', rulesText: '', operationalContacts: '', reviewMode: 'manual_review', waitlistEnabled: true, paymentRequired: false, publicTeamNames: true, fieldBufferMinutes: 0, minTeamRestMinutes: 0, venueIds: [] as string[] };
+const blank: TForm = { title: '', slug: '', startsOn: '', endsOn: '', region: '', category: '', summary: '', description: '', registrationOpensAt: '', registrationClosesAt: '', rosterLocksAt: '', feeInfo: '', gameGuarantee: '', ageCutoff: '', refundPolicyUrl: '', rulesText: '', operationalContacts: '', reviewMode: 'manual_review', waitlistEnabled: true, paymentRequired: false, publicTeamNames: true, fieldBufferMinutes: 0, minTeamRestMinutes: 0, venueIds: [] as string[] };
 
 function toPayload(f: TForm) {
   const n = (v: string) => (v?.trim() ? v.trim() : null);
   return {
     ...f,
-    region: n(f.region), category: n(f.category), summary: n(f.summary), description: n(f.description), feeInfo: n(f.feeInfo), refundPolicyUrl: n(f.refundPolicyUrl), rulesText: n(f.rulesText), operationalContacts: n(f.operationalContacts),
+    region: n(f.region), category: n(f.category), summary: n(f.summary), description: n(f.description), feeInfo: n(f.feeInfo), gameGuarantee: n(f.gameGuarantee), ageCutoff: n(f.ageCutoff), refundPolicyUrl: n(f.refundPolicyUrl), rulesText: n(f.rulesText), operationalContacts: n(f.operationalContacts),
     registrationOpensAt: fromLocalInput(f.registrationOpensAt), registrationClosesAt: fromLocalInput(f.registrationClosesAt), rosterLocksAt: fromLocalInput(f.rosterLocksAt),
     fieldBufferMinutes: Number(f.fieldBufferMinutes) || 0, minTeamRestMinutes: Number(f.minTeamRestMinutes) || 0,
   };
@@ -185,7 +210,7 @@ function TournamentForm({ initial, onSubmit, pending, error, submitLabel, lockRe
       <TextArea label="Description (Markdown)" rows={5} value={f.description} onChange={set('description')} />
       <fieldset className="rounded-xl border border-line p-4">
         <legend className="px-1 text-sm font-semibold">Venues</legend>
-        {venues.data?.length === 0 && <p className="text-sm text-ink-muted">No venues yet. <Link to="/admin/venues" className="font-semibold text-brand-navy underline">Add a venue</Link>.</p>}
+        {venues.data?.length === 0 && <p className="text-sm text-ink-muted">No venues yet. <Link to="/admin/venues" className="font-semibold text-brand-sky-ink underline">Add a venue</Link>.</p>}
         <div className="grid gap-2 sm:grid-cols-2">
           {venues.data?.map((v) => (
             <Checkbox key={v.id} label={v.name} hint={`${v.fields.length} fields`} checked={f.venueIds.includes(v.id)} onChange={(e) => setF({ ...f, venueIds: e.target.checked ? [...f.venueIds, v.id] : f.venueIds.filter((x: string) => x !== v.id) })} />
@@ -204,7 +229,7 @@ function TournamentForm({ initial, onSubmit, pending, error, submitLabel, lockRe
         <div className="space-y-3 sm:col-span-2 sm:pt-6">
           <Checkbox label="Offer a waitlist when divisions are full" checked={f.waitlistEnabled} onChange={(e) => setF({ ...f, waitlistEnabled: e.target.checked })} />
           <Checkbox label="Payment required (tracked separately; no charges until a provider is configured)" checked={f.paymentRequired} onChange={(e) => setF({ ...f, paymentRequired: e.target.checked })} />
-          <Checkbox label="Show registered team names publicly" hint="Rosters are never public." checked={f.publicTeamNames} onChange={(e) => setF({ ...f, publicTeamNames: e.target.checked })} />
+          <Checkbox label="Show registered team names publicly" hint="Also shows each confirmed team's roster: player names and jersey numbers." checked={f.publicTeamNames} onChange={(e) => setF({ ...f, publicTeamNames: e.target.checked })} />
         </div>
       </fieldset>
       <fieldset className="grid gap-4 rounded-xl border border-line p-4 sm:grid-cols-2">
@@ -213,7 +238,9 @@ function TournamentForm({ initial, onSubmit, pending, error, submitLabel, lockRe
         <TextField label="Minimum team rest (minutes)" type="number" min={0} max={600} value={f.minTeamRestMinutes} onChange={set('minTeamRestMinutes')} />
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Fees (informational)" hint="Only enter confirmed fees." value={f.feeInfo} onChange={set('feeInfo')} />
+        <TextField label="Fee details" hint="Optional note. Set each fee on the Divisions tab." value={f.feeInfo} onChange={set('feeInfo')} />
+        <TextField label="Game guarantee" hint="e.g. 3 games. Blank = not shown." maxLength={100} value={f.gameGuarantee} onChange={set('gameGuarantee')} error={fe('gameGuarantee')} />
+        <TextField label="Age cutoff" hint="e.g. Age as of April 30. Blank = not shown." maxLength={100} value={f.ageCutoff} onChange={set('ageCutoff')} error={fe('ageCutoff')} />
         <TextField label="Refund / withdrawal policy URL" type="url" value={f.refundPolicyUrl} onChange={set('refundPolicyUrl')} error={fe('refundPolicyUrl')} />
       </div>
       <TextArea label="Event rules (Markdown)" rows={5} value={f.rulesText} onChange={set('rulesText')} />
@@ -232,7 +259,7 @@ export function AdminTournamentNew() {
   });
   return (
     <>
-      <PageHeader eyebrow={<Link to="/admin/tournaments" className="hover:underline">Tournaments</Link>} title="New tournament" description="Saved as a draft. Nothing is public until you publish." />
+      <PageHeader back={{ to: '/admin/tournaments', label: 'Tournaments' }} title="New tournament" description="Saved as a draft. Nothing is public until you publish." />
       <Card className="p-6"><TournamentForm initial={blank} onSubmit={(p) => m.mutate(p)} pending={m.isPending} error={m.error} submitLabel="Create draft" /></Card>
     </>
   );
@@ -263,7 +290,7 @@ export function AdminTournamentLayout() {
           <Link to="/admin/tournaments" className="text-sm text-ink-muted hover:underline">Tournaments</Link>
           <h1 className="mt-1 text-3xl font-semibold uppercase">{d.title} {d.isDemo && <DemoTag />}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-            <TStatus s={d.status} /> {formatDateRange(d.startsOn, d.endsOn)}
+            <TStatus t={d} /> {formatDateRange(d.startsOn, d.endsOn)}
             <span>· {d.counts.confirmed} confirmed · {d.counts.pending} pending · {d.counts.waitlisted} waitlisted</span>
           </div>
         </div>
@@ -301,32 +328,34 @@ export function AdminTournamentSetup() {
   return (
     <div className="grid gap-6 2xl:grid-cols-[1fr_340px]">
       <Card className="p-6">
-        <h2 className="mb-4 text-lg font-semibold uppercase">Event details</h2>
+        <h2 className="mb-4 text-lg font-bold">Event details</h2>
         {save.isSuccess && <Alert tone="ok" title="Saved" className="mb-4" />}
         <TournamentForm key={t.version} initial={initial} onSubmit={(p) => save.mutate(p)} pending={save.isPending} error={save.error} submitLabel="Save changes" lockReview={t.counts.confirmed + t.counts.pending + t.counts.waitlisted > 0} />
       </Card>
       <div className="space-y-4">
         <Card className="p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-wider">Lifecycle</h2>
-          <p className="mt-2 text-sm">Current: <TStatus s={t.status} /></p>
+          <h2 className="text-sm font-bold">Lifecycle</h2>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">Current: <TStatus t={t} /></div>
+          {t.currentStatus !== t.status && <p className="mt-2 text-xs text-ink-subtle">Set by staff to {STATUS_LABELS.tournament[t.status]}. Shown as {STATUS_LABELS.tournament[t.currentStatus]} because of the event dates.</p>}
           <div className="mt-3 flex flex-col gap-2">
             {TOURNAMENT_TRANSITIONS[t.status].map((s) => (
-              <Button key={s} variant={s === 'canceled' ? 'secondary' : s === 'published_open' ? 'flame' : 'primary'} size="sm" onClick={() => setTransition(s)}>
-                {s === 'published_open' ? (t.status === 'draft' ? 'Publish & open registration' : 'Reopen registration') : s === 'draft' ? 'Unpublish (back to draft)' : `Move to ${STATUS_LABELS.tournament[s]}`}
+              <Button key={s} variant={s === 'canceled' ? 'secondary' : 'primary'} size="sm" onClick={() => setTransition(s)}>
+                {s === 'published_open' ? (t.status === 'draft' ? 'Publish & open registration' : t.status === 'coming_soon' ? 'Open registration' : 'Reopen registration') : s === 'coming_soon' ? 'Publish, registration opening soon' : s === 'draft' ? 'Unpublish (back to draft)' : `Move to ${STATUS_LABELS.tournament[s]}`}
               </Button>
             ))}
           </div>
+          {t.divisions.some((d) => d.capacity === null) && <p className="mt-2 text-xs text-warn">Registration can't open until every division has a team limit.</p>}
           {t.status === 'draft' && t.divisions.length === 0 && <p className="mt-2 text-xs text-warn">Add a division before publishing.</p>}
         </Card>
         <Card className="p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-wider">Roster editing</h2>
+          <h2 className="text-sm font-bold">Roster editing</h2>
           <p className="mt-2 text-sm text-ink-muted">{rosterLocked ? `Locked since ${formatEasternStamp(t.rosterLocksAt!)}. Submitted rosters are frozen.` : t.rosterLocksAt ? `Locks ${formatEasternStamp(t.rosterLocksAt)}.` : 'No deadline set.'}</p>
           <FormError error={lockNow.error} />
           <Button size="sm" variant="secondary" className="mt-3" onClick={() => lockNow.mutate(!rosterLocked)} loading={lockNow.isPending}>{rosterLocked ? 'Reopen roster edits' : 'Lock rosters now'}</Button>
         </Card>
       </div>
       <Dialog open={!!transition} onClose={() => setTransition(null)} title="Change tournament status" footer={<><Button variant="secondary" onClick={() => setTransition(null)}>Cancel</Button><Button onClick={() => move.mutate()} loading={move.isPending}>Confirm</Button></>}>
-        <p className="text-sm text-ink-muted">{t.status} → <strong>{transition}</strong>. Closing registration never removes confirmed teams. All changes are logged.</p>
+        <p className="text-sm text-ink-muted">{STATUS_LABELS.tournament[t.status]} → <strong>{transition && STATUS_LABELS.tournament[transition]}</strong>. Closing registration never removes confirmed teams. All changes are logged.</p>
         <FormError error={move.error} />
         <TextArea className="mt-4" label="Reason" hint="Required for cancellations and reversals." rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Dialog>
@@ -336,7 +365,7 @@ export function AdminTournamentSetup() {
 
 // ---- Divisions -------------------------------------------------------------------------------------
 
-const blankDiv = { name: '', ageLabel: '', classification: '', capacity: 8, rosterMin: '', rosterMax: 15, allowDuplicateJersey: false, rulesText: '', gameFormat: '', defaultGameMinutes: 90, tiesAllowedInPool: true, tiebreakers: [] as Tiebreaker[], runDifferentialCap: '', standingsSignedOff: false, sortOrder: 0 };
+const blankDiv = { name: '', ageLabel: '', classification: '', entryFee: '', capacity: '', rosterMin: '', rosterMax: 15, allowDuplicateJersey: false, rulesText: '', gameFormat: '', defaultGameMinutes: 90, tiesAllowedInPool: true, tiebreakers: [] as Tiebreaker[], runDifferentialCap: '', standingsSignedOff: false, sortOrder: 0 };
 
 export function AdminDivisions() {
   const t = useAdminT();
@@ -346,7 +375,7 @@ export function AdminDivisions() {
   return (
     <>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-xl font-semibold uppercase">Divisions</h2>
+        <h2 className="text-xl font-bold">Divisions</h2>
         <Button onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden /> Add division</Button>
       </div>
       <FormError error={del.error} />
@@ -356,10 +385,10 @@ export function AdminDivisions() {
             <Card key={d.id} className="p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="font-display text-xl font-semibold uppercase">{d.name}</h3>
-                  <p className="text-sm text-ink-muted">{d.ageLabel}{d.classification ? ` · ${d.classification}` : ''} · {d.defaultGameMinutes} min games</p>
+                  <h3 className="text-xl font-bold">{d.name}</h3>
+                  <p className="text-sm text-ink-muted">{d.ageLabel}{d.classification ? ` · ${d.classification}` : ''} · {d.entryFeeCents === null ? 'No fee set' : `${formatFee(d.entryFeeCents)} per team`} · {d.defaultGameMinutes} min games</p>
                 </div>
-                <Badge tone={d.heldSpots >= d.capacity ? 'danger' : 'ok'}>{d.heldSpots} / {d.capacity} spots</Badge>
+                {d.capacity === null ? <Badge>No team limit yet</Badge> : <Badge tone={d.heldSpots >= d.capacity ? 'danger' : 'ok'}>{d.heldSpots} / {d.capacity} spots</Badge>}
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-ink-muted">
                 <div>Roster: {d.rosterMin ?? 0}–{d.rosterMax ?? '∞'}</div>
@@ -382,9 +411,9 @@ export function AdminDivisions() {
 
 function DivisionDialog({ t, d, onClose }: { t: AdminTournament; d: AdminDivision | null; onClose: () => void }) {
   const qc = useQueryClient();
-  const [f, setF] = useState<any>(d ? { ...d, classification: d.classification ?? '', rosterMin: d.rosterMin ?? '', rosterMax: d.rosterMax ?? '', rulesText: d.rulesText ?? '', gameFormat: d.gameFormat ?? '', runDifferentialCap: d.runDifferentialCap ?? '' } : blankDiv);
+  const [f, setF] = useState<any>(d ? { ...d, classification: d.classification ?? '', entryFee: d.entryFeeCents === null ? '' : d.entryFeeCents / 100, capacity: d.capacity ?? '', rosterMin: d.rosterMin ?? '', rosterMax: d.rosterMax ?? '', rulesText: d.rulesText ?? '', gameFormat: d.gameFormat ?? '', runDifferentialCap: d.runDifferentialCap ?? '' } : blankDiv);
   const num = (v: any) => (v === '' || v === null ? null : Number(v));
-  const body = { ...f, classification: f.classification || null, rulesText: f.rulesText || null, gameFormat: f.gameFormat || null, capacity: Number(f.capacity), rosterMin: num(f.rosterMin), rosterMax: num(f.rosterMax), runDifferentialCap: num(f.runDifferentialCap), defaultGameMinutes: Number(f.defaultGameMinutes), sortOrder: Number(f.sortOrder) };
+  const body = { ...f, classification: f.classification || null, rulesText: f.rulesText || null, gameFormat: f.gameFormat || null, entryFeeCents: num(f.entryFee) === null ? null : Math.round(Number(f.entryFee) * 100), capacity: num(f.capacity), rosterMin: num(f.rosterMin), rosterMax: num(f.rosterMax), runDifferentialCap: num(f.runDifferentialCap), defaultGameMinutes: Number(f.defaultGameMinutes), sortOrder: Number(f.sortOrder) };
   const m = useMutation({
     mutationFn: () => {
       const { id: _i, version: _v, heldSpots: _h, waitlisted: _w, ...data } = body;
@@ -402,7 +431,8 @@ function DivisionDialog({ t, d, onClose }: { t: AdminTournament; d: AdminDivisio
           <TextField label="Name" required value={f.name} onChange={set('name')} error={fe('name')} />
           <TextField label="Age label" required placeholder="10U" value={f.ageLabel} onChange={set('ageLabel')} error={fe('ageLabel')} />
           <TextField label="Classification" hint="Optional (e.g. AA)" value={f.classification} onChange={set('classification')} />
-          <TextField label="Team capacity" type="number" min={1} required value={f.capacity} onChange={set('capacity')} error={fe('capacity')} />
+          <TextField label="Entry fee ($ per team)" type="number" min={0} step="0.01" hint="Blank = not shown" value={f.entryFee} onChange={set('entryFee')} error={fe('entryFeeCents')} />
+          <TextField label="Team limit" type="number" min={1} hint="Needed before registration opens" value={f.capacity} onChange={set('capacity')} error={fe('capacity')} />
           <TextField label="Roster min" type="number" min={0} value={f.rosterMin} onChange={set('rosterMin')} />
           <TextField label="Roster max" type="number" min={1} value={f.rosterMax} onChange={set('rosterMax')} error={fe('rosterMin')} />
           <TextField label="Default game length (min)" type="number" min={15} value={f.defaultGameMinutes} onChange={set('defaultGameMinutes')} />
