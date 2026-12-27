@@ -16,7 +16,6 @@ export const PAGE_KEYS = {
   rules: { title: 'Rules', legal: false },
   get_involved: { title: 'Get Involved', legal: false },
   sponsorship: { title: 'Sponsorship', legal: false },
-  media: { title: 'Photos & Video', legal: false },
   privacy: { title: 'Privacy Policy', legal: true },
   terms: { title: 'Terms of Use', legal: true },
   accessibility: { title: 'Accessibility', legal: true },

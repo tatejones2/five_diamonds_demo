@@ -2,7 +2,7 @@
 
 Source of truth: `5_diamonds_website_development_spec_v1.md` (v1.0, 2026-10-15).
 This file is the working roadmap. Status markers are updated as work lands; see
-`DECISIONS.md` for rationale and the open owner-decision list.
+`DECISIONS.md` for rationale and `OWNER_QUESTIONS.md` for what the owner still has to answer.
 
 Legend: ✅ done & tested · 🟡 partial (see notes) · ⬜ not started · ⛔ blocked on owner
 
@@ -104,7 +104,7 @@ builds · Docker images smoke-tested together (proxy, SPA fallback, 301s, securi
 | 2 Rosters | ✅ | Manual, bulk paste, CSV/XLSX preview with row errors, atomic save, lock + immutable snapshots, staff revisions, safe CSV export, template |
 | 3 Brackets/scores/standings | ✅ | Single (2–64) and double (3–64) elimination with byes, pool/bracket/schedule generator, graph integrity, advancement on final only, `DOWNSTREAM_CONFLICT` resolution, configurable tie-breakers (unofficial until signed off), desktop tree + mobile list |
 | 4 Game day & notices | ✅ | Scoped notices, severity, expiry, all-clear, affected games, history, author; `/game-day`; 30 s polling; email outbox w/ retry + DLQ, opt-in |
-| 5 Content & SEO | 🟡 | Pages (draft/preview/publish/revisions, legal approval gate), news, partners, staff directory, FAQs, contact (honeypot + rate limit), sitemap, robots, canonical, 301 map. Homepage photo slideshow. **Other media uploads not built** (table only; `/media` is a CMS text page) |
+| 5 Content & SEO | 🟡 | Pages (draft/preview/publish/revisions, legal approval gate), news, partners, staff directory, FAQs, contact (honeypot + rate limit), sitemap, robots, canonical, 301 map. Homepage photo slideshow. **Other media uploads not built** (table only; no gallery page, see OWNER_QUESTIONS Q11) |
 | 6 Hardening | 🟡 | Automated a11y, IDOR, concurrency and permission tests done. **Not done:** load test run (script ready), manual keyboard + screen-reader review, backup/restore drill, monitoring, real SMTP deliverability, legal review |
 
 ### Known gaps / not implemented (do not treat as complete)
@@ -134,6 +134,6 @@ builds · Docker images smoke-tested together (proxy, SPA fallback, 301s, securi
 
 ## 5. Launch blockers (owner input required)
 
-See `DECISIONS.md §Pending owner decisions`. Highest risk to real-event operation:
+See `OWNER_QUESTIONS.md`. Highest risk to real-event operation:
 bracket formats beyond single and double elimination, tie-breaker hierarchy, age eligibility,
 registration review/waitlist/payment policy, official brand assets, venue data, legal copy.

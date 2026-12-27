@@ -68,16 +68,6 @@ Businesses and organizations can read about [sponsorship](/sponsorship).`,
 We'll reply to talk through what would work. Approved sponsors are listed on our [Partners page](/partners).`,
     'Support youth baseball tournaments in the North Carolina Triad as a 5 Diamonds sponsor.',
   ],
-  [
-    'media',
-    'Photos & Video',
-    `We don't have an album here yet. For now, the latest posts from 5 Diamonds are on our [Facebook page](${FACEBOOK}).
-
-## Is your player in a photo on this site?
-
-If you'd like a photo taken down, [contact us](/contact?topic=media) and tell us which page it's on.`,
-    'Photos and video from 5 Diamonds tournaments.',
-  ],
 ];
 
 export const FAQS: [question: string, answer: string][] = [

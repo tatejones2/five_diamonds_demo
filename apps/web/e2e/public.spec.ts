@@ -30,7 +30,7 @@ test.describe('public visitor @phone', () => {
   });
 
   test('More pages have real text, and their buttons open the contact form on the right topic', async ({ page }) => {
-    for (const path of ['/about', '/rules', '/faq', '/media', '/sponsorship', '/get-involved']) {
+    for (const path of ['/about', '/rules', '/faq', '/sponsorship', '/get-involved']) {
       await page.goto(path);
       await expect(page.locator('main .prose-fd, main details').first()).toBeAttached();
       await expect(page.locator('main')).not.toContainText(/\[DEMO/);

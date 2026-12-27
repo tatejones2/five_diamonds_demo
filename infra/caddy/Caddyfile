@@ -25,10 +25,11 @@
 	redir /calendar /tournaments?view=calendar permanent
 	redir /history /about permanent
 	redir /expansion /get-involved permanent
-	redir /photos /media permanent
-	redir /photos/* /media permanent
-	redir /videos /media permanent
-	redir /videos/* /media permanent
+	# Not permanent: a gallery page may come later (OWNER_QUESTIONS Q11).
+	redir /photos /
+	redir /photos/* /
+	redir /videos /
+	redir /videos/* /
 	redir /register /tournaments permanent
 	redir /stats /game-day permanent
 	redir /news.rss /news permanent

@@ -203,18 +203,8 @@ The box may mention Perfect Game (owner, 2026-12-26); the site's own pages and c
 | B8 | Registered **team names are public by default** (per-tournament `publicTeamNames` switch). Rosters are never public | Owner decides display policy |
 | B9 | A registration under review **holds a capacity slot** (no oversubscription in review mode) | Owner confirms waitlist/review policy |
 
-## Pending owner decisions (copied from spec §19 — launch blockers marked ⛔)
+## Pending owner decisions
 
-- ⛔ Logo as SVG (PNG received), photography + usage rights
-- ⛔ Rules per age group, classifications, eligibility, roster cutoffs, time limits
-- ⛔ Scheduling pattern: fields, game lengths, pool games, rest; a real anonymized example event
-- ⛔ Bracket formats in use (double-elim, consolation, guarantees), tie-breaker order, byes
-- ⛔ Staff roles and final-results approval policy
-- ⛔ Auto-confirm vs review; waitlist; payment-confirmation policy
-- ⛔ Official copy: venues, staff, partners, history, sponsors, privacy/terms (legal review)
-- ⛔ Public display policy for registered team names (default: names public only when approved)
-- ⛔ Contact channels; email at launch; mail provider
-- ⛔ Peak volume + uptime expectations; final hosting
-- ⛔ Historical data migration; domain ownership/access
-- Deferred: payment provider, hosting vendor, Perfect Game/3rd-party integration, SMS/push,
-  automatic schedule optimization
+Every open owner question, launch blockers in bold, is in [OWNER_QUESTIONS.md](OWNER_QUESTIONS.md).
+
+Deferred: online payment provider, Perfect Game/3rd-party integration, SMS/push, automatic schedule optimization.

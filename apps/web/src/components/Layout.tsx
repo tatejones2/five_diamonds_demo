@@ -21,7 +21,6 @@ const more = [
   { to: '/staff', label: 'Staff' },
   { to: '/rules', label: 'Rules' },
   { to: '/faq', label: 'FAQ' },
-  { to: '/media', label: 'Photos & Video' },
   { to: '/partners', label: 'Partners' },
   { to: '/sponsorship', label: 'Sponsorship' },
   { to: '/get-involved', label: 'Get Involved' },
@@ -200,7 +199,7 @@ function Footer() {
         </div>
         {[
           { h: 'Play', links: [['/tournaments', 'Find a Tournament'], ['/game-day', 'Game Day'], ['/facilities', 'Facilities'], ['/rules', 'Rules'], ['/faq', 'FAQ']] },
-          { h: 'Organization', links: [['/about', 'About'], ['/staff', 'Staff'], ['/news', 'News'], ['/media', 'Photos & Video'], ['/partners', 'Partners'], ['/sponsorship', 'Sponsorship']] },
+          { h: 'Organization', links: [['/about', 'About'], ['/staff', 'Staff'], ['/news', 'News'], ['/partners', 'Partners'], ['/sponsorship', 'Sponsorship']] },
           { h: 'Help', links: [['/contact', 'Contact'], ['/get-involved', 'Get Involved'], ['/dashboard', 'Coach Portal'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/accessibility', 'Accessibility']] },
         ].map((col) => (
           <div key={col.h}>

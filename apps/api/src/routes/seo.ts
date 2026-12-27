@@ -5,7 +5,7 @@ import { db } from '../db/client';
 import { newsPosts, tournaments, venues } from '../db/schema';
 import { isPublicTournament } from '../services/tournaments';
 
-const STATIC = ['/', '/tournaments', '/game-day', '/facilities', '/news', '/about', '/staff', '/rules', '/faq', '/media', '/partners', '/sponsorship', '/get-involved', '/contact'];
+const STATIC = ['/', '/tournaments', '/game-day', '/facilities', '/news', '/about', '/staff', '/rules', '/faq', '/partners', '/sponsorship', '/get-involved', '/contact'];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 /** Public, published URLs only. Private areas are excluded here and disallowed in robots.txt. */
