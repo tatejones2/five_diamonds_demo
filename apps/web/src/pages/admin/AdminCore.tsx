@@ -229,7 +229,7 @@ function TournamentForm({ initial, onSubmit, pending, error, submitLabel, lockRe
         <div className="space-y-3 sm:col-span-2 sm:pt-6">
           <Checkbox label="Offer a waitlist when divisions are full" checked={f.waitlistEnabled} onChange={(e) => setF({ ...f, waitlistEnabled: e.target.checked })} />
           <Checkbox label="Payment required (tracked separately; no charges until a provider is configured)" checked={f.paymentRequired} onChange={(e) => setF({ ...f, paymentRequired: e.target.checked })} />
-          <Checkbox label="Show registered team names publicly" hint="Rosters are never public." checked={f.publicTeamNames} onChange={(e) => setF({ ...f, publicTeamNames: e.target.checked })} />
+          <Checkbox label="Show registered team names publicly" hint="Also shows each confirmed team's roster: player names and jersey numbers." checked={f.publicTeamNames} onChange={(e) => setF({ ...f, publicTeamNames: e.target.checked })} />
         </div>
       </fieldset>
       <fieldset className="grid gap-4 rounded-xl border border-line p-4 sm:grid-cols-2">

@@ -140,5 +140,6 @@ Only use photos you have permission to publish, especially of children.
 
 ## Privacy reminders
 
-Rosters are never public. Collect only player names and jersey numbers. Don't paste players' personal
+Anyone can open a confirmed team from a tournament's Teams tab and see its roster: player names and jersey
+numbers only. To hide them for a tournament, turn off **Show registered team names publicly**. Collect only player names and jersey numbers. Don't paste players' personal
 details into notices, news or inquiries. Viewing a roster as staff is logged.

@@ -5,7 +5,7 @@ import { LinkButton, Spinner } from './components/ui';
 import { Login, RequireAuth, ResetPassword, SignUp, VerifyEmail } from './pages/auth/AuthPages';
 import Home from './pages/public/Home';
 import { Contact, ContentPage, Facilities, FacilityDetail, Faq, GameDay, NewsList, NewsPost, NotFound, Partners, Staff } from './pages/public/InfoPages';
-import { TournamentBrackets, TournamentLayout, TournamentOverview, TournamentSchedule, TournamentScores, TournamentStandings, TournamentTeams, TournamentUpdates } from './pages/public/TournamentPages';
+import { TournamentBrackets, TournamentLayout, TournamentOverview, TournamentSchedule, TournamentScores, TournamentStandings, TournamentTeam, TournamentTeams, TournamentUpdates } from './pages/public/TournamentPages';
 import Tournaments from './pages/public/Tournaments';
 
 // Code-split private areas so public visitors download less on game day.
@@ -73,6 +73,7 @@ export const router = createBrowserRouter([
           { path: 'brackets', element: <TournamentBrackets /> },
           { path: 'standings', element: <TournamentStandings /> },
           { path: 'teams', element: <TournamentTeams /> },
+          { path: 'teams/:teamId', element: <TournamentTeam /> },
           { path: 'updates', element: <TournamentUpdates /> },
         ],
       },

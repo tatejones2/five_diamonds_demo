@@ -50,6 +50,7 @@ behavior and permissions.
 | GET | `/tournaments/:slug` | Detail + divisions (spots shown only while registration is open) + active alerts. |
 | GET | `/tournaments/:slug/games?division&date&team&field` | **Published projection only.** `unpostedDivisionIds` lists divisions with only draft games (ids, never the games). |
 | GET | `/tournaments/:slug/teams` | Confirmed team names (if `publicTeamNames`). Never rosters. |
+| GET | `/tournaments/:slug/teams/:teamId` | One confirmed team with the `roster` it submitted to this event: `{playerName, jerseyNumber}` only. 404 if `publicTeamNames` is off. |
 | GET | `/tournaments/:slug/standings` | From final pool games. `official` false until tie-breakers are signed off. |
 | GET | `/tournaments/:slug/brackets` | Published brackets. Games use the published projection. |
 | GET | `/tournaments/:slug/announcements` | `{ active, history }` |

@@ -78,7 +78,7 @@ export const FAQS: [question: string, answer: string][] = [
   ['What happens after I register?', "You'll see your team's status in your account: confirmed, held for review or on the waitlist. We also email you when it changes, unless you've turned those emails off."],
   ['What if my division is full?', "If the tournament has a waitlist, you can join it when you register. Your place in line shows in your account."],
   ['Can I register more than one team?', 'Yes. One account can manage several teams, and you register each one separately.'],
-  ['Are player rosters public?', 'No. Rosters are visible only to the team manager and authorized tournament staff.'],
+  ['Are player rosters public?', 'Yes. Player names and jersey numbers for confirmed teams are shown on the tournament page. Contact details are never shown.'],
   ['Where do I find game times on game day?', 'Open [Game Day](/game-day), or open the tournament and choose Schedule. All times are Eastern.'],
   ['How will I know about rain delays?', "Check the Updates tab on the tournament's page. Active alerts also show on [Game Day](/game-day)."],
   ['Where are the ballparks?', 'Addresses and map links are on the [Facilities page](/facilities). Each tournament page lists the park it uses.'],

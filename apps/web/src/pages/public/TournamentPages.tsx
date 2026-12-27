@@ -1,9 +1,9 @@
-import type { PublicAnnouncement, PublicBracket, PublicGame, PublicSchedule, PublicStandingsDivision, PublicTeamRef, PublicTournamentDetail } from '@fd/shared';
+import type { PublicAnnouncement, PublicBracket, PublicGame, PublicSchedule, PublicStandingsDivision, PublicTeamPage, PublicTeamRef, PublicTournamentDetail } from '@fd/shared';
 import { ageRangeLabel, formatFee } from '@fd/shared';
 import { queryOptions, usePrefetchQuery, useQuery } from '@tanstack/react-query';
-import { ExternalLink, MapPin, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ExternalLink, MapPin, RefreshCw } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams, useSearchParams } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useMatch, useOutletContext, useParams, useSearchParams } from 'react-router';
 import { AlertBanner } from '../../components/alerts';
 import { BracketView } from '../../components/Bracket';
 import { GameCard } from '../../components/GameCard';
@@ -72,8 +72,9 @@ function TabBar() {
 export function TournamentLayout() {
   const { slug = '' } = useParams();
   const t = useTournament(slug);
+  const onTeamPage = !!useMatch('/tournaments/:slug/teams/:teamId'); // players' names stay out of search engines
   usePrefetchQuery(scheduleQuery(slug)); // alongside the tournament, so the Overview doesn't wait for one then the other
-  useSeo({ title: t.data?.title, description: t.data?.summary ?? undefined });
+  useSeo({ title: t.data?.title, description: t.data?.summary ?? undefined, noindex: onTeamPage });
 
   if (t.isPending)
     return (
@@ -502,8 +503,8 @@ export function TournamentTeams() {
           ) : (
             <ul className="mt-3 divide-y divide-line border-y border-line">
               {d.teams.map((x) => (
-                <li key={x.id} className="flex justify-between py-2 text-sm">
-                  <span className="font-semibold text-ink">{x.name}</span>
+                <li key={x.id} className="flex items-center justify-between gap-3 text-sm">
+                  <Link to={x.id} className="min-w-0 flex-1 break-words py-3 font-semibold text-brand-sky-ink hover:underline">{x.name}</Link>
                   {x.city && (
                     <span className="text-ink-muted">
                       {x.city}
@@ -514,9 +515,53 @@ export function TournamentTeams() {
               ))}
             </ul>
           )}
-          <p className="mt-3 text-xs text-ink-subtle">Rosters are private and never shown publicly.</p>
         </section>
       ))}
+    </div>
+  );
+}
+
+/** One team's roster. Only linked from its tournament's Teams tab. */
+export function TournamentTeam() {
+  const t = useT();
+  const { teamId = '' } = useParams();
+  const q = useQuery({ queryKey: ['team', t.slug, teamId], queryFn: () => api<PublicTeamPage>(`/tournaments/${t.slug}/teams/${teamId}`) });
+  return (
+    <div className="max-w-2xl">
+      <Link to={`/tournaments/${t.slug}/teams`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand-sky-ink hover:underline">
+        <ArrowLeft className="size-4" aria-hidden /> All teams
+      </Link>
+      {q.isPending ? (
+        <SkeletonList rows={2} />
+      ) : q.isError ? (
+        <ErrorState error={q.error} retry={() => q.refetch()} />
+      ) : (
+        <>
+          <h2 className="mt-2 break-words text-2xl font-bold">{q.data.name}</h2>
+          <p className="mt-1 text-sm text-ink-muted">{[q.data.divisions.join(', '), [q.data.city, q.data.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</p>
+          {q.data.roster.length === 0 ? (
+            <p className="mt-6 text-sm text-ink-muted">No roster yet.</p>
+          ) : (
+            <table className="mt-6 w-full text-left text-sm">
+              <caption className="sr-only">{q.data.name} roster</caption>
+              <thead className="border-b border-line text-xs text-ink-muted">
+                <tr>
+                  <th scope="col" className="w-20 py-2 font-semibold">Jersey</th>
+                  <th scope="col" className="py-2 font-semibold">Player</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {q.data.roster.map((p, i) => (
+                  <tr key={i}>
+                    <td className="tabular py-2.5 align-top">{p.jerseyNumber}</td>
+                    <td className="break-words py-2.5">{p.playerName}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
     </div>
   );
 }

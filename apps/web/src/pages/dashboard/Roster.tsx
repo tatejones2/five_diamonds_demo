@@ -65,7 +65,7 @@ export default function RosterPage() {
       <PageHeader
         back={{ to: `/dashboard/teams/${teamId}`, label: team.data.name }}
         title="Roster"
-        description="Player names and jersey numbers only. Rosters are private to you and authorized tournament staff."
+        description="Player names and jersey numbers only. Once your team is confirmed for a tournament, anyone can see its roster on the tournament page."
         actions={
           <>
             <a href="/api/me/roster-template.csv" className="inline-flex h-11 items-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-[15px] font-semibold text-ink hover:bg-surface-alt">

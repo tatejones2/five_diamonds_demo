@@ -17,7 +17,7 @@ import {
   publicGameLookups,
   publicSchedule,
   publicStandings,
-  publicTeams,
+  publicTeam, publicTeams,
   publicVenue,
   publicVenues,
   toPublicGame,
@@ -75,6 +75,12 @@ export const publicRoutes: FastifyPluginAsync = async (app) => {
     const { slug } = parse(slugParam, req.params);
     reply.header('cache-control', publicCache);
     return publicTeams(slug);
+  });
+
+  app.get('/tournaments/:slug/teams/:teamId', async (req, reply) => {
+    const { slug, teamId } = parse(slugParam.extend({ teamId: z.uuid() }), req.params);
+    reply.header('cache-control', publicCache);
+    return publicTeam(slug, teamId);
   });
 
   app.get('/tournaments/:slug/standings', async (req, reply) => {

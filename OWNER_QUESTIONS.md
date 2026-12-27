@@ -11,7 +11,7 @@ Everything the 5 Diamonds site still needs a yes, a no or an answer on. **Bold**
 
 | # | Question | Right now |
 |---|---|---|
-| Q1 | **Can we show team names publicly on schedules, scores and brackets?** Player names are never shown. | Yes, shown |
+| Q1 | **Can we show team names publicly on schedules, scores and brackets?** | Yes, shown |
 | Q2 | **Should someone review each team before its spot is confirmed?** The other choice is confirming automatically when there's room. | Reviewed by hand |
 | Q3 | Should a team waiting for review hold a spot in its division? | Yes, holds a spot |
 | Q4 | When a division is full, can teams join a waitlist? | Yes. Staff choose who gets in |
@@ -22,6 +22,7 @@ Everything the 5 Diamonds site still needs a yes, a no or an answer on. **Bold**
 | Q9 | Should the site mention Perfect Game anywhere? The Facebook box may, because it shows your page as it is. | No mention |
 | Q10 | Do we need anything from the old website, such as past results or news posts? | Nothing brought over |
 | Q11 | Do you want a photo and video gallery page? We'd need permission for any photo where a child can be recognized. | No page. Photos are on the homepage and Facebook |
+| Q42 | **Can anyone see each team's roster, with players' full names and jersey numbers?** These are children's names, so parents should know. The other choices are first name and last initial, or only people who sign in. | Yes, on each team's page inside a tournament |
 
 ## Tournaments
 
@@ -32,6 +33,13 @@ Everything the 5 Diamonds site still needs a yes, a no or an answer on. **Bold**
 - Q16. How long are games, and how much time is needed between games on a field? Does it change by age?
 - Q17. How much rest should a team get between games?
 - Q18. How are ties in the standings broken, and in what order? The site starts with fewest runs allowed, then most runs scored.
+- Q41. **How should we tell players apart?** Coaches only enter a name and jersey number today, so the site can't tell if two players named Jake Smith are the same kid, and it can't catch one kid on two teams in the same tournament.
+  - Can a kid play for two teams in the same tournament? Is it OK if the teams are in different age groups?
+  - What can we ask coaches for?
+    - **Name and date of birth:** quick for coaches, no profiles needed, and it also helps check ages. Twins and typos could still need a person to check.
+    - **A parent's email for each player:** a stronger match, but more work for coaches. Brothers and sisters may share one, and a parent may use two.
+    - **A profile for each player:** the most reliable, but coaches or parents have to set each one up.
+  - If the site finds a possible match, should it block the roster or warn staff so they can decide?
 - Q19. Will any 2027 tournaments use Carolyn Allen Park? All 11 are set at New Market.
 
 ## Rules and policies

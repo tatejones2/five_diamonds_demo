@@ -176,7 +176,7 @@ export const tournaments = pgTable(
     reviewMode: reviewMode('review_mode').notNull().default('manual_review'),
     waitlistEnabled: boolean('waitlist_enabled').notNull().default(true),
     paymentRequired: boolean('payment_required').notNull().default(false),
-    /** Owner decision pending (DECISIONS.md): show registered team names publicly. Rosters are never public. */
+    /** Owner decision pending (DECISIONS.md): show registered team names, and their rosters, publicly. */
     publicTeamNames: boolean('public_team_names').notNull().default(true),
     /** Schedule validation preferences (warnings). */
     fieldBufferMinutes: integer('field_buffer_minutes').notNull().default(0),

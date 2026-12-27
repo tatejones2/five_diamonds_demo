@@ -65,6 +65,23 @@ test.describe('public visitor @phone', () => {
     await expectNoA11yViolations(page);
   });
 
+  test('a team opens on its own page from the Teams tab, with names and jersey numbers', async ({ page }) => {
+    await page.route(/\/api\/tournaments\/walker-mill-classic\/teams\/.+/, async (route) => {
+      const r = await route.fetch();
+      await route.fulfill({ response: r, json: { ...(await r.json()), roster: [{ playerName: 'Sample Player', jerseyNumber: '00' }] } });
+    });
+    await page.goto('/tournaments/walker-mill-classic/teams');
+    await page.getByRole('link', { name: 'Cedar Fork Otters' }).click();
+    await expect(page.getByRole('heading', { name: 'Cedar Fork Otters' })).toBeVisible();
+    await expect(page.getByRole('row', { name: '00 Sample Player' })).toBeVisible();
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/);
+    await expectNoHorizontalScroll(page);
+    await expectNoA11yViolations(page);
+    await page.getByRole('link', { name: 'All teams' }).click();
+    await expect(page.getByRole('link', { name: 'Cedar Fork Otters' })).toBeVisible();
+    await expect(page.locator('meta[name=robots]')).toHaveCount(0);
+  });
+
   test('sample event: live game, matching tabs, and no staff tools when signed out', async ({ page }) => {
     await page.goto('/game-day');
     await expect(page.getByRole('heading', { name: 'Walker Mill Classic' })).toBeVisible();

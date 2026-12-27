@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { expectStatus, freshDb, getApp, json, makeTeam, makeUser, ORIGIN, register, setupTournament, type Client } from './helpers';
+import { eq } from 'drizzle-orm';
+import { db } from '../src/db/client';
+import { registrations, tournaments } from '../src/db/schema';
+import { anon, expectStatus, freshDb, getApp, json, makeTeam, makeUser, ORIGIN, register, setupTournament, type Client } from './helpers';
 
 let director: Client;
 beforeAll(async () => {
@@ -99,6 +102,18 @@ describe('roster lock and event snapshots (spec §16 coach 4)', () => {
     expect(snap.entries.map((e: any) => e.playerName)).toEqual(['Original Player', 'Added Before Lock']);
     const history = json(await m.get(`/api/me/registrations/${reg.id}/snapshots`));
     expect(history.map((s: any) => s.revision)).toEqual([1, 2]);
+
+    // Anyone can see a confirmed team's event roster: names and jerseys only, as locked.
+    const page = () => anon.get(`/api/tournaments/${t.slug}/teams/${team.id}`);
+    const setStatus = (status: 'confirmed' | 'pending_review') => db.update(registrations).set({ status }).where(eq(registrations.id, reg.id));
+    await setStatus('pending_review');
+    expectStatus(await page(), 404);
+    await setStatus('confirmed');
+    expect(json(expectStatus(await page(), 200))).toEqual({ id: team.id, name: team.name, city: null, state: null, divisions: ['10U'], roster: [{ playerName: 'Original Player', jerseyNumber: '1' }, { playerName: 'Added Before Lock', jerseyNumber: '2' }] });
+    const other = await setupTournament(director);
+    expectStatus(await anon.get(`/api/tournaments/${other.t.slug}/teams/${team.id}`), 404);
+    await db.update(tournaments).set({ publicTeamNames: false }).where(eq(tournaments.id, t.id));
+    expectStatus(await page(), 404);
 
     // Staff revision after lock requires a reason and is audited.
     expect((await director.put(`/api/admin/registrations/${reg.id}/roster`, { entries: [{ playerName: 'Late Add', jerseyNumber: '3' }] })).statusCode).toBe(400);

@@ -83,7 +83,7 @@ describe('scorekeeper scoping (spec §16 director 8)', () => {
 });
 
 describe('public responses never leak private data (spec §14)', () => {
-  it('omits player names, contact details and payment data from every public endpoint', async () => {
+  it('omits contact details and payment data everywhere, and player names outside team pages', async () => {
     const urls = ['/api/tournaments?when=all', `/api/tournaments/${s.t.slug}`, `/api/tournaments/${s.t.slug}/games`, `/api/tournaments/${s.t.slug}/teams`, `/api/tournaments/${s.t.slug}/standings`, `/api/tournaments/${s.t.slug}/brackets`, `/api/tournaments/${s.t.slug}/announcements`, '/api/game-day', '/api/facilities'];
     for (const u of urls) {
       const r = await anon.get(u);
@@ -97,6 +97,12 @@ describe('public responses never leak private data (spec §14)', () => {
     }
     const teams = json(await anon.get(`/api/tournaments/${s.t.slug}/teams`));
     expect(teams.divisions[0].teams.map((t: any) => Object.keys(t).sort())).toEqual(Array(4).fill(['city', 'id', 'name', 'state']));
+    // A team's page in the tournament is the one place players are named (ADR-029), and it shows nothing else private.
+    const pages = await Promise.all(teams.divisions[0].teams.map((t: any) => anon.get(`/api/tournaments/${s.t.slug}/teams/${t.id}`)));
+    for (const r of pages) expect(expectStatus(r, 200).body).not.toMatch(/555-0100|Private Manager|@|paymentStatus|coachContact|referenceCode|registrationId/);
+    const players = pages.flatMap((r) => json<any>(r).roster);
+    expect(players.length).toBeGreaterThan(0);
+    for (const p of players) expect(Object.keys(p).sort()).toEqual(['jerseyNumber', 'playerName']);
   });
 
   it('hides team names when the tournament opts out', async () => {

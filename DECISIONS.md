@@ -189,6 +189,12 @@ pages, but Facebook can still set cookies and see the visit: the privacy policy 
 facebook.com. Styling the posts ourselves would need a Facebook app and a page admin's access.
 The box may mention Perfect Game (owner, 2026-12-26); the site's own pages and content must not (B4).
 
+### ADR-029 Public rosters — Requested (2026-12-26), owner confirmation pending (Q42)
+Anyone can see player names and jersey numbers for a **confirmed** team on its page inside a tournament, without
+signing in. The page is linked only from that tournament's Teams tab, is not in the sitemap and is marked noindex; there
+is no site-wide team list or search. This replaces the earlier rule that rosters are never public. The list is the roster submitted to that event, so
+it stops changing at the roster lock. It is hidden when `publicTeamNames` is off. Contact details stay private.
+
 ## Content/brand assumptions
 
 | ID | Assumption | Replace when |
@@ -200,7 +206,7 @@ The box may mention Perfect Game (owner, 2026-12-26); the site's own pages and c
 | B5 | Legacy staff names/phones/emails are **not** seeded; staff page is CMS-driven | Owner confirms staff list |
 | B6 | The 2027 dates, park, divisions and fees are the client's; tournament names are temporary. Sample teams and players are fictional. The two real parks (New Market, Carolyn Allen) are listed by name, address and field count only | — |
 | B7 | Orange and blue are never used for small text on white, and always carry near-black text (white fails WCAG AA on both) | Owner changes the palette (re-check contrast) |
-| B8 | Registered **team names are public by default** (per-tournament `publicTeamNames` switch). Rosters are never public | Owner decides display policy |
+| B8 | Registered **team names are public by default** (per-tournament `publicTeamNames` switch). Rosters follow the same switch (ADR-029) | Owner decides display policy |
 | B9 | A registration under review **holds a capacity slot** (no oversubscription in review mode) | Owner confirms waitlist/review policy |
 
 ## Pending owner decisions

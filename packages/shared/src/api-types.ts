@@ -1,5 +1,5 @@
 // Response DTOs. Public types are deliberately narrow "safe projections" (spec §14):
-// they never contain player names, contact details or payment data.
+// they never contain contact details or payment data, and player names only in PublicTeamPage (ADR-029).
 import type { BracketFormat, BracketSide } from './bracket';
 import type {
   AnnouncementCategory,
@@ -93,6 +93,12 @@ export interface PublicTeamRef {
   name: string;
   city: string | null;
   state: string | null;
+}
+
+/** A confirmed team's page inside one tournament. */
+export interface PublicTeamPage extends PublicTeamRef {
+  divisions: string[];
+  roster: { playerName: string; jerseyNumber: string }[];
 }
 
 export interface PublicGame {

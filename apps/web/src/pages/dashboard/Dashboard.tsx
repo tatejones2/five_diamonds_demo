@@ -145,7 +145,7 @@ export function TeamsPage() {
   const teams = useMyTeams();
   return (
     <>
-      <PageHeader title="Teams" description="Each team keeps its own private roster." actions={<LinkButton to="/dashboard/teams/new"><Plus className="size-4" aria-hidden /> Add team</LinkButton>} />
+      <PageHeader title="Teams" description="Each team keeps its own roster. It's public on the page of any tournament the team is confirmed for." actions={<LinkButton to="/dashboard/teams/new"><Plus className="size-4" aria-hidden /> Add team</LinkButton>} />
       {teams.isPending ? <SkeletonList /> : teams.isError ? <ErrorState error={teams.error} retry={() => teams.refetch()} /> : <TeamList teams={teams.data} />}
     </>
   );
