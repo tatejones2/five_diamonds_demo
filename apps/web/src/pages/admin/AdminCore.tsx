@@ -1,7 +1,7 @@
 import type { AdminDivision, AdminTournament, TournamentStatus } from '@fd/shared';
 import { auditActionLabel, auditSummaryText, easternDateKey, easternTimeKey, easternWallTimeToUtc, formatFee, STATUS_LABELS, TIEBREAKER_LABELS, TIEBREAKERS, TOURNAMENT_TRANSITIONS, type Tiebreaker } from '@fd/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, Building2, ClipboardCheck, FileText, Gauge, Handshake, HelpCircle, Images, Inbox, Newspaper, Plus, ScrollText, Shield, Trophy } from 'lucide-react';
+import { Activity, Building2, ChevronDown, ClipboardCheck, FileText, Gauge, Handshake, HelpCircle, Images, Inbox, Newspaper, Plus, ScrollText, Shield, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router';
 import { Alert, Badge, Button, Card, Checkbox, cx, DemoTag, Dialog, EmptyState, ErrorState, FormError, LinkButton, PageHeader, SelectField, SkeletonList, TextArea, TextField } from '../../components/ui';
@@ -130,19 +130,24 @@ const Stat = ({ label, value }: { label: string; value: number }) => (
   </Card>
 );
 
+// About one screenful on a laptop.
+const LIST_SHORT = 8;
+
 export function AdminTournamentList() {
+  const [all, setAll] = useState(false);
   const q = useQuery({ queryKey: ['admin-tournaments'], queryFn: () => api<AdminTournament[]>('/admin/tournaments') });
   return (
     <>
       <PageHeader title="Tournaments" actions={<LinkButton to="/admin/tournaments/new"><Plus className="size-4" aria-hidden /> New tournament</LinkButton>} />
       {q.isPending ? <SkeletonList /> : q.isError ? <ErrorState error={q.error} retry={() => q.refetch()} /> : q.data.length === 0 ? <EmptyState title="No tournaments" action={<LinkButton to="/admin/tournaments/new">Create the first one</LinkButton>} /> : (
+        <>
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
             <thead className="bg-surface-alt text-left text-xs text-ink-muted">
               <tr><th className="px-4 py-2.5">Tournament</th><th className="px-4 py-2.5">Dates</th><th className="px-4 py-2.5">Status</th><th className="px-4 py-2.5">Review</th></tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {q.data.map((t) => (
+              {(all ? q.data : q.data.slice(0, LIST_SHORT)).map((t) => (
                 <tr key={t.id} className="hover:bg-surface-alt">
                   <td className="px-4 py-3"><Link to={`/admin/tournaments/${t.id}`} className="font-semibold text-brand-sky-ink hover:underline">{t.title}</Link> {t.isDemo && <DemoTag />}<div className="text-xs text-ink-subtle">/{t.slug}</div></td>
                   <td className="px-4 py-3">{formatDateRange(t.startsOn, t.endsOn)}</td>
@@ -153,6 +158,14 @@ export function AdminTournamentList() {
             </tbody>
           </table>
         </Card>
+        {q.data.length > LIST_SHORT && (
+          <div className="mt-2 text-center">
+            <Button variant="ghost" size="sm" aria-expanded={all} onClick={() => setAll(!all)}>
+              {all ? 'See less' : 'See more'} <ChevronDown className={cx('size-4', all && 'rotate-180')} aria-hidden />
+            </Button>
+          </div>
+        )}
+        </>
       )}
     </>
   );

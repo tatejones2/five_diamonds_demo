@@ -131,3 +131,20 @@ test('a new contact message puts a number on the Inquiries tab until staff open 
   await page.getByLabel('Status').selectOption('new');
   await expect(tab).toHaveAccessibleName(/1 new/);
 });
+
+test('admin tournament list opens to the full list and closes again', async ({ page }) => {
+  await login(page, 'admin');
+  await page.route('**/api/admin/tournaments', async (route) => {
+    const r = await route.fetch();
+    const [first] = await r.json();
+    await route.fulfill({ response: r, json: Array.from({ length: 11 }, (_, i) => ({ ...first, id: `${i}`, title: `Listed event ${i + 1}` })) });
+  });
+  await page.goto('/admin/tournaments');
+  const listed = page.getByRole('link', { name: /^Listed event/ });
+  await expect(listed).toHaveCount(8);
+  await page.getByRole('button', { name: 'See more' }).click();
+  await expect(listed).toHaveCount(11);
+  await page.getByRole('button', { name: 'See less' }).click();
+  await expect(listed).toHaveCount(8);
+  await expect(page.getByRole('button', { name: 'See more' })).toBeFocused();
+});
