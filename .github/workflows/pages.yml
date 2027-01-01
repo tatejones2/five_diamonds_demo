@@ -1,0 +1,44 @@
+# Read-only preview on GitHub Pages (see DEPLOYMENT.md). The database here is temporary and holds only the starting data.
+name: Preview site
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: fivediamonds
+          POSTGRES_PASSWORD: fivediamonds_dev_only
+          POSTGRES_DB: fivediamonds
+        ports: ["5442:5432"]
+        options: >-
+          --health-cmd "pg_isready -U fivediamonds" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://fivediamonds:fivediamonds_dev_only@localhost:5442/fivediamonds
+      AUTH_SECRET: ci-only-secret-ci-only-secret-0123456789
+      LOG_LEVEL: warn
+      VITE_STATIC_SITE: "true"
+      BASE_PATH: /${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - run: npm run build -w @fd/web
+      - run: npm run static-data -w @fd/api -- "$PWD/apps/web/dist/data"
+      # Pages shows 404.html for addresses it has no file for, which lets links like /tournaments/... open the site.
+      - run: cp apps/web/dist/index.html apps/web/dist/404.html
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: apps/web/dist }
+      - id: deploy
+        uses: actions/deploy-pages@v5

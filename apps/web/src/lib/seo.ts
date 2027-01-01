@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { STATIC_SITE } from './static-api';
 
 const SITE = '5 Diamonds Tournament Baseball';
 
@@ -26,7 +27,7 @@ export function useSeo({ title, description, noindex }: { title?: string; descri
     }
     setMeta('property', 'og:title', title ?? SITE);
     setMeta('property', 'og:type', 'website');
-    setMeta('name', 'robots', noindex ? 'noindex, nofollow' : null);
+    setMeta('name', 'robots', noindex || STATIC_SITE ? 'noindex, nofollow' : null);
     let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!link) {
       link = document.createElement('link');

@@ -16,6 +16,7 @@
     "schedule:2027": "tsx --env-file-if-exists=../../.env src/db/schedule-2027.ts",
     "test-tournament": "tsx --env-file-if-exists=../../.env src/db/test-tournament.ts",
     "photos:demo": "tsx --env-file-if-exists=../../.env src/db/demo-photos.ts",
+    "static-data": "tsx --env-file-if-exists=../../.env src/db/static-data.ts",
     "db:reset": "tsx --env-file-if-exists=../../.env src/db/reset.ts"
   },
   "devDependencies": {

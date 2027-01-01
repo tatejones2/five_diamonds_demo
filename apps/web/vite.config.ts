@@ -5,6 +5,8 @@ import { defineConfig } from 'vite';
 const api = `http://localhost:${process.env.API_PORT ?? 4000}`;
 
 export default defineConfig({
+  // GitHub Pages serves the preview from /<repository name>/.
+  base: process.env.BASE_PATH ?? '/',
   plugins: [react(), tailwindcss()],
   // Pre-bundle deps used only by lazy routes so the dev server never force-reloads mid-session.
   optimizeDeps: { include: ['react-markdown', 'lucide-react', 'clsx', '@tanstack/react-query', 'react-router'] },

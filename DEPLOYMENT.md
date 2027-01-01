@@ -1,8 +1,19 @@
 # Deployment
 
-**Nothing has been deployed.** DNS, production hosting and the payment provider all need explicit owner
+**No production deployment yet**, only the preview below. DNS, production hosting and the payment provider all need explicit owner
 approval (spec §20.8). This guide describes a portable container deployment. DigitalOcean is the leading
 candidate, but nothing here depends on it.
+
+## Preview on GitHub Pages
+
+`.github/workflows/pages.yml` publishes a read-only preview at https://tatejones2.github.io/five_diamonds_demo/ on every
+merge to `main`. Work on another branch with `npm start`, then open a pull request and merge it to publish. GitHub Pages can't run the API or database, so the workflow loads the starting data (`db:seed`), saves the
+public API answers as files (`static-data`) and builds the site to read those.
+
+- Works: every public page, tournament search and filters. Doesn't: sign-in, Admin, registration, the contact form.
+- Not included, because they exist only in the local database: staff profiles, homepage photos, and text edited in Admin.
+- Dates and statuses are as of the last deploy. Re-run the workflow in the Actions tab to refresh.
+- One-time setup: Settings → Pages → Source "GitHub Actions".
 
 ## Components
 

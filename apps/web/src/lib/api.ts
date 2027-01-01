@@ -1,4 +1,5 @@
 import type { ApiErrorBody, ErrorCode } from '@fd/shared';
+import { STATIC_SITE, staticFetch } from './static-api';
 
 export class ApiRequestError extends Error {
   constructor(
@@ -20,13 +21,14 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export async function api<T>(path: string, opts: { method?: Method; body?: unknown; signal?: AbortSignal; form?: FormData } = {}): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, {
+    const init: RequestInit = {
       method: opts.method ?? (opts.body !== undefined || opts.form ? 'POST' : 'GET'),
       credentials: 'same-origin',
       headers: opts.form ? undefined : opts.body !== undefined ? { 'content-type': 'application/json' } : undefined,
       body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
       signal: opts.signal,
-    });
+    };
+    res = await (STATIC_SITE ? staticFetch(path, init) : fetch(`/api${path}`, init));
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e;
     throw new ApiRequestError(0, 'NETWORK', "Can't reach the server. Check your connection and try again.");
