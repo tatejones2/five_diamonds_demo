@@ -5,9 +5,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { api } from '../lib/api';
 import { useMe } from '../lib/auth';
+import { STATIC_SITE } from '../lib/static-api';
 import { AlertBanner } from './alerts';
 import { BrandLogo, FullLogo } from './brand';
-import { cx } from './ui';
+import { Alert, cx } from './ui';
 
 const primary = [
   { to: '/', label: 'Home' },
@@ -155,6 +156,7 @@ export function SiteLayout() {
           </nav>
         )}
       </header>
+      {STATIC_SITE && <div className="container-page py-3"><Alert title="Preview site">Sign-in, registration and the contact form don't work here yet.</Alert></div>}
       <GlobalAlerts />
       <main id="main" className="flex-1">
         <Outlet />
