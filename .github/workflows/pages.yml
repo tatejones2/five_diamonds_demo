@@ -34,6 +34,7 @@ jobs:
       - run: npm ci
       - run: npm run db:migrate
       - run: npm run db:seed
+      - run: npm run photos:demo
       - run: npm run build -w @fd/web
       - run: npm run static-data -w @fd/api -- "$PWD/apps/web/dist/data"
       # Pages shows 404.html for addresses it has no file for, which lets links like /tournaments/... open the site.
