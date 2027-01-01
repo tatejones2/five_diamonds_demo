@@ -11,7 +11,8 @@ merge to `main`. Work on another branch with `npm start`, then open a pull reque
 public API answers as files (`static-data`) and builds the site to read those.
 
 - Works: every public page, tournament search and filters. Doesn't: sign-in, Admin, registration, the contact form.
-- Not included, because they exist only in the local database: staff profiles, homepage photos, and text edited in Admin.
+- Not included, because they exist only in the local database: staff profiles and text edited in Admin.
+- The homepage photos are the files in `demo-photos`, not the ones in Admin. The repository is public, so add only photos that are fine for anyone to see.
 - Dates and statuses are as of the last deploy. Re-run the workflow in the Actions tab to refresh.
 - One-time setup: Settings → Pages → Source "GitHub Actions".
 

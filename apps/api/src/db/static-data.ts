@@ -3,9 +3,10 @@
 // Team pages are left out on purpose: public rosters are waiting on the owner (Q42).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { PublicTournamentSummary } from '@fd/shared';
+import type { HomepagePhoto, PublicTournamentSummary } from '@fd/shared';
 import { buildApp } from '../app';
 import { PAGE_KEYS } from '../services/content';
+import { photoFile } from '../services/photos';
 import { pool } from './client';
 
 const out = process.argv[2];
@@ -31,8 +32,14 @@ try {
   for (const { slug } of await save<{ slug: string }[]>('/facilities')) await save(`/facilities/${slug}`);
   for (const { slug } of await save<{ slug: string }[]>('/content/news')) await save(`/content/news?key=${slug}`, `/content/news/${slug}`);
   for (const key of Object.keys(PAGE_KEYS)) await save(`/content/pages?key=${key}`, `/content/pages/${key}`);
-  for (const url of ['/content/staff', '/content/sponsors', '/content/faqs', '/homepage-photos', '/alerts', '/game-day']) await save(url);
-  console.log(`Saved public data for ${items.length} tournaments.`);
+  for (const url of ['/content/staff', '/content/sponsors', '/content/faqs', '/alerts', '/game-day']) await save(url);
+  const photos = await save<HomepagePhoto[]>('/homepage-photos');
+  for (const { url } of photos.flatMap((p) => p.sizes)) {
+    const [key, file] = url.split('/').slice(-2) as [string, string];
+    await mkdir(path.join(out, 'photos', key), { recursive: true });
+    await writeFile(path.join(out, 'photos', key, file), await photoFile(key, file));
+  }
+  console.log(`Saved public data for ${items.length} tournaments and ${photos.length} photos.`);
 } finally {
   await app.close();
   await pool.end();

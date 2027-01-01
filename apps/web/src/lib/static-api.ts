@@ -40,6 +40,7 @@ export async function staticFetch(path: string, init: RequestInit): Promise<Resp
   if (path === '/me') return json({ user: null, roles: [], isStaff: false });
   const res = await fetch(staticFile(path), { signal: init.signal });
   if (res.status === 404) return json({ error: { code: 'NOT_FOUND', message: 'Not found.' } }, 404);
+  if (path === '/homepage-photos') return new Response((await res.text()).replaceAll('"/api/photos/', `"${import.meta.env.BASE_URL}data/photos/`), { status: res.status });
   if (!res.ok || !path.startsWith('/tournaments?')) return res;
   const { items } = (await res.json()) as Paginated<PublicTournamentSummary>;
   return json(filterTournaments(items, new URL(path, 'http://x').searchParams));
