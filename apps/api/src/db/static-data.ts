@@ -33,6 +33,9 @@ try {
   for (const { slug } of await save<{ slug: string }[]>('/content/news')) await save(`/content/news?key=${slug}`, `/content/news/${slug}`);
   for (const key of Object.keys(PAGE_KEYS)) await save(`/content/pages?key=${key}`, `/content/pages/${key}`);
   for (const url of ['/content/staff', '/content/sponsors', '/content/faqs', '/alerts', '/game-day']) await save(url);
+  // Staff contact details stay out of Git: the workflow passes this page's data in from a GitHub secret (see DEPLOYMENT.md).
+  if (process.env.STAFF_JSON) await writeFile(path.join(out, 'content/staff.json'), JSON.stringify(JSON.parse(process.env.STAFF_JSON)));
+  else console.warn('No STAFF_JSON: the Staff page will say "coming soon".');
   const photos = await save<HomepagePhoto[]>('/homepage-photos');
   for (const { url } of photos.flatMap((p) => p.sizes)) {
     const [key, file] = url.split('/').slice(-2) as [string, string];
