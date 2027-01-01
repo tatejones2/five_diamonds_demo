@@ -37,6 +37,7 @@ jobs:
       - run: npm run photos:demo
       - run: npm run build -w @fd/web
       - run: npm run static-data -w @fd/api -- "$PWD/apps/web/dist/data"
+        env: { STAFF_JSON: "${{ secrets.STAFF_JSON }}" }
       # Pages shows 404.html for addresses it has no file for, which lets links like /tournaments/... open the site.
       - run: cp apps/web/dist/index.html apps/web/dist/404.html
       - uses: actions/upload-pages-artifact@v5
